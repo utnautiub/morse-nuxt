@@ -1,0 +1,47 @@
+{
+  "name": "morse-trainer-nuxt",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Huấn luyện thu tín hiệu báo Morse — Nuxt 4 + Tailwind 4, PWA offline-first",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "generate": "nuxt generate",
+    "preview": "npm run build && wrangler dev",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck",
+    "test": "tsx --test tests/unit/*.test.ts",
+    "check:sfc": "node scripts/check-sfc.mjs",
+    "check": "npm run test && npm run check:ts && npm run check:sfc",
+    "serve:static": "node backend/sync-server/server.mjs --static .output/public",
+    "icons": "python3 scripts/make_icons.py",
+    "check:ts": "node scripts/typecheck-ts.mjs",
+    "deploy": "npm run build && wrangler deploy",
+    "cf-typegen": "wrangler types"
+  },
+  "dependencies": {
+    "@pinia/nuxt": "^0.11.0",
+    "@tailwindcss/vite": "^4.1.0",
+    "@vite-pwa/nuxt": "^1.0.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-vue-next": ">=0.400.0 <1.0.0",
+    "nuxt": "^4.0.0",
+    "pinia": "^3.0.0",
+    "tailwind-merge": "^3.3.0",
+    "tailwindcss": "^4.1.0",
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "nitro-cloudflare-dev": "^0.2.2",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vue-tsc": "^3.0.0",
+    "wrangler": "^4.149.0"
+  }
+}

@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { Target } from 'lucide-vue-next'
+import { ALL_CHARS, buildTimeline } from '~/utils/morse'
+import { toPlayOpts, toTimingOpts } from '~/utils/audio'
+import { weakChars } from '~/utils/stats'
+
+/** Bản đồ độ chính xác từng ký tự (tính cả bài luyện và bài thi). */
+const emit = defineEmits<{ (e: 'practice', pool: string): void }>()
+const settings = useSettingsStore()
+const sessions = useSessionsStore()
+const player = useMorsePlayer()
+
+const entries = computed(() => Object.values(sessions.table))
+const total = computed(() => entries.value.reduce((t, e) => t + e.raw, 0))
+const ok = computed(() => entries.value.reduce((t, e) => t + e.rawOk, 0))
+const weak = computed(() => weakChars(sessions.table, { minN: 2, below: 0.85, limit: 8 }))
+const level = (c: string): 'good' | 'mid' | 'bad' | 'none' => {
+  const e = sessions.table[c]
+  if (!e || !e.raw) return 'none'
+  return e.acc >= 0.9 ? 'good' : e.acc >= 0.7 ? 'mid' : 'bad'
+}
+const label = (c: string) => { const e = sessions.table[c]; return e && e.raw ? Math.round(e.acc * 100) + '%' : '–' }
+const hear = (c: string) => player.play(buildTimeline(c, toTimingOpts(settings.s, { charSpace: 1, wordSpace: 1 })), toPlayOpts(settings.s))
+const cellClass = (c: string) => ({
+  'bg-success/15 border-success/40': level(c) === 'good',
+  'bg-accent/20 border-accent/50': level(c) === 'mid',
+  'bg-destructive/15 border-destructive/40': level(c) === 'bad',
+  'bg-card': level(c) === 'none',
+})
+</script>
+
+<template>
+  <Card>
+    <CardHeader>
+      <CardTitle>Độ chính xác từng ký tự</CardTitle>
+      <CardDescription>{{ total ? `${total} lần nhận ký tự · chính xác ${Math.round((ok / total) * 100)}% (tính cả bài luyện và bài thi)` : 'Chưa có dữ liệu. Làm vài lượt luyện nghe hoặc bài thu bản điện.' }}</CardDescription>
+    </CardHeader>
+    <CardContent class="flex flex-col gap-5">
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(54px,1fr))] gap-1.5 max-sm:grid-cols-[repeat(auto-fill,minmax(48px,1fr))]">
+        <button v-for="c in ALL_CHARS" :key="c" type="button" class="flex flex-col items-center rounded-lg border py-1.5" :class="cellClass(c)" :aria-label="`Ký tự ${c}`" @click="hear(c)">
+          <b class="font-mono text-base">{{ c }}</b><small class="text-[11px] text-muted-foreground">{{ label(c) }}</small>
+        </button>
+      </div>
+      <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <span class="inline-flex items-center gap-1"><i class="size-3.5 rounded border border-success/40 bg-success/15" />≥ 90%</span>
+        <span class="inline-flex items-center gap-1"><i class="size-3.5 rounded border border-accent/50 bg-accent/20" />70–89%</span>
+        <span class="inline-flex items-center gap-1"><i class="size-3.5 rounded border border-destructive/40 bg-destructive/15" />&lt; 70%</span>
+        <span class="inline-flex items-center gap-1"><i class="size-3.5 rounded border bg-card" />Chưa luyện</span>
+      </p>
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted p-3">
+        <div class="min-w-0">
+          <b class="text-sm">Ký tự nên ôn lại</b>
+          <p class="text-sm text-muted-foreground">{{ weak.length ? weak.join('  ') : 'Chưa có ký tự nào dưới 85% (cần ít nhất 2 lần).' }}</p>
+        </div>
+        <Button size="sm" :disabled="!weak.length" @click="emit('practice', 'weak')"><Target />Ôn ký tự hay sai</Button>
+      </div>
+    </CardContent>
+  </Card>
+</template>

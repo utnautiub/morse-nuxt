@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---- Biến màu kiểu shadcn (HSL) ---- */
+:root {
+  --background: 210 22% 97%; --foreground: 215 30% 11%;
+  --card: 0 0% 100%; --card-foreground: 215 30% 11%;
+  --primary: 187 62% 23%; --primary-foreground: 0 0% 100%;
+  --secondary: 210 20% 93%; --secondary-foreground: 215 30% 14%;
+  --muted: 210 18% 94%; --muted-foreground: 215 14% 41%;
+  --accent: 38 96% 52%; --accent-foreground: 30 80% 10%;
+  --destructive: 2 72% 46%; --success: 152 60% 28%;
+  --border: 214 18% 87%; --input: 214 18% 82%; --ring: 187 62% 33%;
+  --radius: 0.625rem;
+  --tape: 0 0% 100%; --ink: 215 30% 14%;
+}
+.dark {
+  --background: 215 28% 7%; --foreground: 210 20% 94%;
+  --card: 215 26% 10%; --card-foreground: 210 20% 94%;
+  --primary: 182 58% 52%; --primary-foreground: 215 30% 8%;
+  --secondary: 215 22% 16%; --secondary-foreground: 210 20% 94%;
+  --muted: 215 22% 14%; --muted-foreground: 215 12% 66%;
+  --accent: 38 96% 56%; --accent-foreground: 30 80% 10%;
+  --destructive: 2 72% 58%; --success: 152 50% 55%;
+  --border: 215 20% 19%; --input: 215 18% 25%; --ring: 182 58% 52%;
+  --tape: 215 26% 12%; --ink: 210 20% 92%;
+}
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-success: hsl(var(--success));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-ink: hsl(var(--ink));
+  --color-tape: hsl(var(--tape));
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+  /* Font hệ thống: không phụ thuộc mạng, hỗ trợ tiếng Việt trên iOS/Android/Windows/macOS */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace;
+}
+
+@layer base {
+  * { border-color: hsl(var(--border)); }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body {
+    background: hsl(var(--background)); color: hsl(var(--foreground));
+    font-family: var(--font-sans); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  svg { flex: none; }
+  a { color: hsl(var(--primary)); }
+  @media (max-width: 640px) { input, textarea, select { font-size: 16px; } }       /* tránh iOS tự phóng to khi chạm vào ô nhập */
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+}
+
+/* ---- Thanh trượt (input range) ---- */
+@layer components {
+  .range { -webkit-appearance: none; appearance: none; width: 100%; height: 1.4rem; background: transparent; margin: 0; cursor: pointer; }
+  .range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, hsl(var(--primary)) var(--pct), hsl(var(--input)) var(--pct)); }
+  .range::-moz-range-track { height: 6px; border-radius: 99px; background: hsl(var(--input)); }
+  .range::-moz-range-progress { height: 6px; border-radius: 99px; background: hsl(var(--primary)); }
+  .range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: hsl(var(--card)); border: 2px solid hsl(var(--primary)); box-shadow: 0 1px 3px #0003; }
+  .range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: hsl(var(--card)); border: 2px solid hsl(var(--primary)); }
+  .range:disabled { opacity: .5; }
+  @media (max-width: 640px) {
+    .range { height: 2rem; }
+    .range::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -9px; }
+  }
+
+  /* ---- Đèn tín hiệu ---- */
+  .lamp { width: 18px; height: 18px; border-radius: 50%; background: hsl(var(--muted)); border: 1px solid hsl(var(--input)); transition: background .03s, box-shadow .03s; }
+  .lamp.on { background: hsl(var(--accent)); border-color: hsl(var(--accent)); box-shadow: 0 0 0 4px hsl(var(--accent) / .25), 0 0 18px 4px hsl(var(--accent) / .7); }
+
+  /* ---- Ký hiệu chấm / vạch ---- */
+  .mark { display: block; height: 6px; border-radius: 99px; background: hsl(var(--ink)); }
+  .mark.dot { width: 6px; }
+  .mark.dash { width: 15px; }
+  .glyph-big .mark { height: 7px; }
+  .glyph-big .mark.dot { width: 7px; }
+  .glyph-big .mark.dash { width: 20px; }
+  .glyph.active { background: hsl(var(--accent) / .22); }
+  .glyph.active .mark { background: hsl(var(--accent)); }
+
+  /* ---- Băng giấy Morse: lỗ đục hai mép ---- */
+  .tape {
+    background-color: hsl(var(--tape));
+    background-image: radial-gradient(circle, hsl(var(--border)) 2px, transparent 2.5px), radial-gradient(circle, hsl(var(--border)) 2px, transparent 2.5px);
+    background-size: 14px 10px; background-position: 4px 3px, 4px calc(100% - 3px); background-repeat: repeat-x, repeat-x;
+  }
+
+  /* ---- Bản điện: ký tự đã phát / đang phát ---- */
+  .msg-grp span.played { color: hsl(var(--primary)); opacity: .75; }
+  .msg-grp span.cur { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); font-weight: 700; border-radius: 3px; }
+}
+
+/* ---- Nội dung trợ giúp (HTML tĩnh trong app/content/help.ts) ---- */
+@layer components {
+  .help-body ul { list-style: disc; padding-left: 1.25rem; display: flex; flex-direction: column; gap: .35rem; }
+  .help-body ol { list-style: decimal; padding-left: 1.25rem; display: flex; flex-direction: column; gap: .35rem; }
+  .help-body .mono { font-family: var(--font-mono); font-size: .85rem; word-break: break-word; }
+  .help-body kbd { border: 1px solid hsl(var(--border)); border-bottom-width: 2px; border-radius: 4px; padding: 0 .35rem; font-family: var(--font-mono); font-size: .75rem; }
+}
