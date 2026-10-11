@@ -11,7 +11,7 @@
     "dev": "nuxt dev",
     "build": "nuxt build",
     "generate": "nuxt generate",
-    "preview": "npm run build && wrangler dev",
+    "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
     "test": "tsx --test tests/unit/*.test.ts",
@@ -19,9 +19,7 @@
     "check": "npm run test && npm run check:ts && npm run check:sfc",
     "serve:static": "node backend/sync-server/server.mjs --static .output/public",
     "icons": "python3 scripts/make_icons.py",
-    "check:ts": "node scripts/typecheck-ts.mjs",
-    "deploy": "npm run build && wrangler deploy",
-    "cf-typegen": "wrangler types"
+    "check:ts": "node scripts/typecheck-ts.mjs"
   },
   "dependencies": {
     "@pinia/nuxt": "^0.11.0",
@@ -38,10 +36,8 @@
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
-    "nitro-cloudflare-dev": "^0.2.2",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
-    "vue-tsc": "^3.0.0",
-    "wrangler": "^4.149.0"
+    "vue-tsc": "^3.0.0"
   }
 }

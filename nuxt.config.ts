@@ -6,12 +6,11 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   ssr: false,
   devtools: { enabled: false },
-  modules: ['@pinia/nuxt', '@vite-pwa/nuxt', "nitro-cloudflare-dev"],
+  modules: ['@pinia/nuxt', '@vite-pwa/nuxt'],
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },
 
   // Hash routing (#/...) để chạy trên mọi máy chủ tĩnh mà không cần cấu hình rewrite.
-  router: { options: { hashMode: true } },
 
   // Tự động import: utils (các thư mục con có index.ts), stores, composables.
   imports: { dirs: ['utils/*/index.ts', 'stores'] },
@@ -61,13 +60,16 @@ export default defineNuxtConfig({
         { src: '/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       ],
       shortcuts: [
-        { name: 'Luyện thông minh', url: '/#/train/adaptive' },
-        { name: 'Tiến bộ', url: '/#/progress' },
-        { name: 'Tự kiểm tra', url: '/#/exam/self' },
+        { name: 'Luyện thông minh', url: '/train/adaptive' },
+        { name: 'Tiến bộ', url: '/progress' },
+        { name: 'Tự kiểm tra', url: '/exam/self' },
       ],
     },
     workbox: {
       navigateFallback: '/',
+      // Vercel trả HTML shell từ serverless function, nên Workbox không tự thấy
+      // một index.html tĩnh. Cache trang gốc trong lúc cài SW để app khởi động offline.
+      additionalManifestEntries: [{ url: '/', revision: null }],
       globPatterns: ['**/*.{js,css,html,png,svg,ico,mp3,webmanifest}'],     // lưu cả giọng đọc và nhiễu (public/audio)
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       cleanupOutdatedCaches: true,
@@ -80,13 +82,4 @@ export default defineNuxtConfig({
     client: { installPrompt: true },
     devOptions: { enabled: false },
   },
-
-  nitro: {
-    preset: "cloudflare_module",
-
-    cloudflare: {
-      deployConfig: true,
-      nodeCompat: true
-    }
-  }
 })
