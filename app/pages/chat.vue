@@ -21,6 +21,7 @@ interface Exercise {
 
 const config = useAiChatSettings()
 const history = useMorseChatHistory()
+const sessionsStore = useSessionsStore()
 const chatEngine = useMorseChatEngine(history)
 const messages = history.messages
 const conversations = history.conversations
@@ -134,6 +135,16 @@ function submitExercise() {
     userAnswer: given,
     message: correct ? `Đúng — ${shownAnswer}` : `Chưa đúng · Đáp án: ${shownAnswer}`,
   }
+  // Ghi nhận từng lượt bài tập chat vào tiến độ cục bộ để cá nhân hóa các lượt tiếp theo.
+  const per: Record<string, [number, number]> = { [current.target]: [1, correct ? 1 : 0] }
+  const conf = current.kind === 'decode' && !correct && /^[A-Z0-9]$/.test(given)
+    ? { [current.target]: { [given]: 1 } }
+    : {}
+  sessionsStore.record({
+    mode: 'chat-exercise', kind: current.kind, per, conf,
+    correct: correct ? 1 : 0, wrong: correct ? 0 : 1, missed: 0, extra: 0,
+    n: 1, acc: correct ? 1 : 0, sec: 0,
+  })
   exerciseAnswer.value = ''
 }
 

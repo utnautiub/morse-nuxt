@@ -119,8 +119,8 @@ async function openFullChat() {
           rows="1"
           maxlength="4000"
           class="max-h-28 min-h-10 min-w-0 flex-1 resize-y rounded-xl border bg-background px-3 py-2 text-sm leading-5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
-          placeholder="Hỏi về mã Morse…"
-          aria-label="Nhập câu hỏi Morse"
+          placeholder="Hỏi về Morse hoặc ứng dụng…"
+          aria-label="Nhập câu hỏi cho Trợ lý Morse"
           :disabled="busy"
           @keydown="onKeydown"
         />

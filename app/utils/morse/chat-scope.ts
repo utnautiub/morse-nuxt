@@ -28,7 +28,6 @@ function normalize(value: string): string {
     .trim()
 }
 
-const OUT_OF_SCOPE_REPLY = 'Mình tập trung vào **mã Morse và kỹ năng luyện tập**: bảng mã, nghe/phát tín hiệu, thao tác manip, tư thế ngồi, nhịp chấm–gạch và bài luyện. Bạn có thể chọn một chủ đề ở trên để bắt đầu nhé.'
 const MORSE_CONTEXT = /\b(morse|manip|paddle|keyer|koch|farnsworth|cw|tin hieu|ma morse|cham gach|gach cham|ky tu|bai luyen|dien tin)\b/
 const ACKNOWLEDGEMENT = /^(?:(?:roi|ok|oke|okay|duoc|uh|u|co|san sang|bat dau|tiep tuc|tiep di|lam di|hay|thu|tat nhien|vang|di|yes|yep)\s*)+$/
 const START_INVITATION = /\b(san sang(?: nghe thu)?|bat dau ngay|nhan bat dau|mo bai luyen|bai luyen dau tien|nghe thu am thanh|hoc thu chu e|hoc thu e va t|muon bat dau)\b/
@@ -38,16 +37,32 @@ const EXERCISE_ALREADY_OPEN = /\b(bai luyen (?:dau tien )?(?:dang mo|da mo|hien 
  * Trả lời câu hỏi phổ biến và các lượt tiếp nối ngay trên thiết bị.
  * Các câu trả lời ngắn được xét theo ngữ cảnh gần nhất, không bị nhầm thành chủ đề ngoài Morse.
  */
-export function resolveLocalMorseReply(question: string, priorContext = ''): LocalMorseReply | null {
+export function resolveLocalMorseReply(question: string, priorContext = '', weakCharacters: string[] = []): LocalMorseReply | null {
   const q = normalize(question)
   const context = normalize(priorContext)
-  const unrelated = /\b(ke hoach du lich|bong da|chinh tri|nau an|tieng anh|lap trinh|toan hoc|thoi tiet|dien thoai|mua hang|chung khoan|phim anh)\b/.test(q)
-  if (unrelated) return { content: OUT_OF_SCOPE_REPLY, outOfScope: true }
-
   // Chào hỏi / giới thiệu về trợ lý là thao tác điều hướng, không cần tốn một lượt AI.
   if (/\b(xin chao|chao ban|ban la ai|gioi thieu ve ban|ban co the lam gi|ban lam duoc gi)\b/.test(q)) {
     return {
       content: 'Mình là **Trợ lý Morse**. Mình hướng dẫn bạn học bảng mã, nhận diện và phát tín hiệu, sử dụng manip, giữ tư thế luyện tập thoải mái, rồi luyện từng câu để tăng phản xạ. Mình sẽ đi từng bước; phần chấm đúng/sai do ứng dụng kiểm tra theo bảng mã chuẩn. Bạn có thể nói **“Tôi muốn học Morse”** để bắt đầu từ đầu.',
+    }
+  }
+
+  // Tool cục bộ: yêu cầu tạo/luyện bài sẽ thực sự mở bài tập, không chỉ mô tả bằng lời.
+  const asksExercise = /\b(tao|cho|mo|ra|lam|bat dau|luyen|muon luyen|hay tao|hay cho)\b.*\b(bai tap|bai luyen|cau hoi|kiem tra|ky tu yeu)\b/.test(q)
+    || /\b(bai tap|bai luyen)\b.*\b(phu hop|ca nhan|tiep theo|ky tu yeu|cho toi|cho minh)\b/.test(q)
+    || /\b(luyen tiep|cau tiep theo)\b/.test(q)
+    || /\b(luyen|on tap|tap trung)\b.*\b(ky tu yeu|hay nham|nham nhieu|tien do)\b/.test(q)
+  if (asksExercise) {
+    const personalised = /\b(du lieu|tien do|ket qua|ca nhan|phu hop|ky tu yeu|hay nham|nham nhieu)\b/.test(q)
+    const validWeak = [...new Set(weakCharacters.map(char => char.toUpperCase()).filter(char => /^[A-Z0-9]$/.test(char) && MORSE[char]))].slice(0, 8)
+    const targets = personalised && validWeak.length ? validWeak : ['E', 'T', 'I', 'M'].filter(char => MORSE[char])
+    const wantsEncode = /\b(go ma|nhap ma|ma thanh ky tu|phat tin|thao tac phat)\b/.test(q)
+    const target = targets[0] || 'E'
+    return {
+      content: personalised && validWeak.length
+        ? `Mình đã tạo bài luyện ưu tiên các ký tự bạn còn yếu: **${validWeak.join(', ')}**. Kết quả sẽ được lưu vào tiến độ trên thiết bị để những bài sau có thể điều chỉnh tiếp.`
+        : `Mình đã mở bài luyện ${wantsEncode ? 'gõ mã Morse' : 'nhận diện ký tự'}. Bắt đầu với **${targets.join(', ')}**; sau vài lượt, ứng dụng sẽ có dữ liệu để cá nhân hóa tốt hơn.`,
+      action: { type: 'exercise', kind: wantsEncode ? 'encode' : 'decode', target, targets },
     }
   }
 
@@ -87,7 +102,8 @@ export function resolveLocalMorseReply(question: string, priorContext = ''): Loc
   const postureTerms = /\b(tu the ngoi|ngoi dung|cach ngoi|cam manip|giu manip|tu the tay|co tay khi go)\b/.test(q)
 
   if (!explicitMorse && !postureTerms && !followsMorseContext) {
-    return { content: OUT_OF_SCOPE_REPLY, outOfScope: true }
+    // Không chặn cứng câu hỏi chưa nhận diện được. Chuyển cho AI + RAG xử lý ngữ cảnh rộng hơn.
+    return null
   }
 
   if (characterLookup && explicitMorse) {
@@ -138,7 +154,7 @@ export function resolveLocalMorseReply(question: string, priorContext = ''): Loc
   return null
 }
 
-/** Dùng ở API demo để chặn câu hỏi ngoài phạm vi trước khi tiêu token. */
-export function isOutsideMorseScope(question: string, priorContext = ''): boolean {
-  return resolveLocalMorseReply(question, priorContext)?.outOfScope === true
+/** Deprecated: chatbot không còn chặn cứng câu hỏi chưa nhận diện; AI + RAG sẽ xử lý chúng. */
+export function isOutsideMorseScope(_question: string, _priorContext = ''): boolean {
+  return false
 }

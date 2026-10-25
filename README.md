@@ -201,3 +201,9 @@ Bộ mã hóa MP3 dùng `@breezystack/lamejs` và được đóng gói thành ch
 ## Chatbot Morse v31
 
 Bản v31 bổ sung ô chat mini sử dụng được khi thu nhỏ ở các trang khác, lưu và chọn lại lịch sử trò chuyện trên thiết bị, đồng thời tách hình minh họa tư thế ngồi/cầm manip thành asset độc lập trong `public/images/morse/`. Xem `docs/THAY-DOI-v31.md` để biết chi tiết.
+
+## Quản lý kho tri thức RAG (v37)
+
+Trang quản trị tài liệu nằm tại `/admin/rag`. Trang được bảo vệ bằng `NUXT_RAG_INGEST_TOKEN` ở mọi API quản trị; không đưa token hoặc R2 credentials vào frontend. R2 giữ file gốc, Upstash Vector giữ embedding và chunks, Gemini Embedding tạo vector.
+
+Xem hướng dẫn triển khai và CORS cho R2 tại [`docs/RAG-ADMIN-v37.md`](docs/RAG-ADMIN-v37.md). Sau khi cập nhật dependency, chạy `npm install` để đồng bộ lockfile; sau đó chạy `npm run check`, `npm run typecheck`, `npm run build`.

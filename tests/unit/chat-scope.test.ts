@@ -23,12 +23,13 @@ test('tra mã một ký tự không cần gọi AI', () => {
   assert.equal(reply?.guide, undefined)
 })
 
-test('câu hỏi ngoài Morse được chặn cục bộ', () => {
-  assert.equal(isOutsideMorseScope('Giúp tôi chọn điện thoại Samsung'), true)
+test('câu hỏi chưa nhận diện không bị chặn cứng; chuyển sang AI + RAG', () => {
+  assert.equal(isOutsideMorseScope('Giúp tôi chọn điện thoại Samsung'), false)
   assert.equal(isOutsideMorseScope('Tư thế ngồi khi luyện Morse'), false)
   assert.equal(isOutsideMorseScope('Làm sao phân biệt tín hiệu A và N?'), false)
   assert.equal(isOutsideMorseScope('Nói rõ hơn', 'Tôi đang học mã Morse và hay nhầm A với N.'), false)
-  assert.equal(isOutsideMorseScope('Nói rõ hơn', ''), true)
+  assert.equal(isOutsideMorseScope('Nói rõ hơn', ''), false)
+  assert.equal(resolveLocalMorseReply('Giúp tôi hiểu trang tiến bộ có ý nghĩa gì'), null)
 })
 
 
@@ -69,4 +70,19 @@ test('luồng nhập môn nối liền từ muốn học đến xác nhận bắ
   assert.equal(next?.action?.type, 'exercise')
   assert.equal(next?.action?.target, 'E')
   assert.deepEqual(next?.action?.targets, ['E', 'T'])
+})
+
+
+test('yêu cầu tạo bài tập dùng công cụ thật và ưu tiên ký tự yếu', () => {
+  const reply = resolveLocalMorseReply('Tạo bài tập phù hợp dựa trên dữ liệu của tôi', '', ['K', 'R', 'S'])
+  assert.equal(reply?.action?.type, 'exercise')
+  assert.equal(reply?.action?.kind, 'decode')
+  assert.equal(reply?.action?.target, 'K')
+  assert.deepEqual(reply?.action?.targets, ['K', 'R', 'S'])
+  assert.match(reply?.content ?? '', /K, R, S/)
+})
+
+test('yêu cầu luyện gõ mã chọn đúng dạng bài', () => {
+  const reply = resolveLocalMorseReply('Cho tôi bài tập gõ mã Morse', '')
+  assert.equal(reply?.action?.kind, 'encode')
 })

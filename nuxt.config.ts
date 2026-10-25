@@ -19,6 +19,16 @@ export default defineNuxtConfig({
     // Tùy chọn: Redis REST dùng chung để giới hạn lượt AI giữa các Vercel Function.
     upstashRedisRestUrl: '',
     upstashRedisRestToken: '',
+    // RAG: dùng Upstash Vector làm kho tri thức; tất cả secrets chỉ ở server runtime.
+    upstashVectorRestUrl: '',
+    upstashVectorRestToken: '',
+    ragIngestToken: '',
+    ragEmbeddingModel: 'gemini-embedding-001',
+    // Cloudflare R2: lưu file gốc giáo trình riêng tư (server-only).
+    r2AccountId: '',
+    r2AccessKeyId: '',
+    r2SecretAccessKey: '',
+    r2BucketName: '',
   },
   devtools: { enabled: false },
   modules: ['@pinia/nuxt', '@vite-pwa/nuxt'],
