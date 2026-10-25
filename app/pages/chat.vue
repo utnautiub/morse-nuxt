@@ -204,8 +204,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col bg-background">
-    <header class="z-10 flex min-h-14 shrink-0 items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6">
+  <div class="flex min-h-0 flex-1 flex-col bg-background" data-guide="page-root">
+    <header class="z-10 flex min-h-14 shrink-0 items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6" data-guide="chat-intro">
       <div class="flex min-w-0 items-center gap-2.5">
         <span class="grid size-8 shrink-0 place-items-center rounded-lg border bg-muted/50"><Bot class="size-4" /></span>
         <div class="min-w-0">
@@ -234,14 +234,14 @@ onMounted(async () => {
       </div>
     </section>
 
-    <div class="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2.5 sm:px-6">
+    <div class="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2.5 sm:px-6" data-guide="chat-shortcuts">
       <span class="mr-1 hidden text-[10px] font-semibold uppercase tracking-wide text-muted-foreground sm:inline">Thực hành</span>
       <button type="button" class="inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs hover:bg-muted" @click="createExercise('decode')"><Target class="size-3.5" />Đoán ký tự</button>
       <button type="button" class="inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs hover:bg-muted" @click="createExercise('encode')"><Sparkles class="size-3.5" />Gõ mã Morse</button>
       <span class="ml-auto hidden text-[11px] text-muted-foreground sm:inline">Bài luyện tự chấm · Không tốn lượt AI</span>
     </div>
 
-    <div ref="messageList" class="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6" role="log" aria-label="Nội dung trò chuyện" aria-live="polite">
+    <div ref="messageList" class="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6" role="log" aria-label="Nội dung trò chuyện" aria-live="polite" data-guide="chat-messages">
       <div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <div v-for="message in messages" :key="message.id" class="flex gap-3" :class="message.role === 'user' ? 'justify-end' : 'justify-start'">
           <span v-if="message.role === 'assistant'" class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border bg-muted/50"><Bot class="size-4" /></span>
@@ -284,7 +284,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <div class="shrink-0 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pt-4">
+    <div class="shrink-0 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pt-4" data-guide="chat-composer">
       <div class="mx-auto max-w-3xl">
         <form class="flex items-end gap-2 rounded-2xl border bg-card p-2 shadow-sm" @submit.prevent="sendMessage">
           <textarea id="chat-composer" ref="composer" v-model="draft" rows="1" maxlength="4000" class="max-h-36 min-h-11 min-w-0 flex-1 resize-y rounded-xl bg-transparent px-2.5 py-2 text-sm leading-6 outline-none" placeholder="Hỏi về mã Morse, thao tác manip, tư thế ngồi hoặc bài luyện…" :disabled="busy" @keydown="onComposerKeydown" />

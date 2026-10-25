@@ -19,16 +19,16 @@ const confusions = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <LayoutPageHead title="Thống kê thi" desc="Theo dõi kết quả các bài thi cơ bản và nâng cao đã hoàn thành trên thiết bị." />
+  <div class="flex flex-col gap-6" data-guide="page-root">
+    <div data-guide="exam-stats-intro"><LayoutPageHead title="Thống kê thi" desc="Theo dõi kết quả các bài thi cơ bản và nâng cao đã hoàn thành trên thiết bị." /></div>
     <div class="flex flex-wrap items-center justify-between gap-3"><NuxtLink to="/exam" class="inline-flex items-center gap-2 text-sm font-medium text-primary no-underline hover:underline"><ArrowLeft class="size-4" />Quay lại khu vực thi</NuxtLink><NuxtLink to="/progress" class="text-sm text-muted-foreground no-underline hover:text-foreground">Tất cả tiến bộ →</NuxtLink></div>
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-guide="exam-stats-summary">
       <div class="rounded-xl border bg-card p-4"><div class="text-xs text-muted-foreground">Bài thi hoàn thành</div><div class="mt-2 font-mono text-3xl font-semibold">{{ exams.length }}</div></div>
       <div class="rounded-xl border bg-card p-4"><div class="text-xs text-muted-foreground">Độ chính xác trung bình</div><div class="mt-2 font-mono text-3xl font-semibold">{{ exams.length ? avg + '%' : '–' }}</div></div>
       <div class="rounded-xl border bg-card p-4"><div class="text-xs text-muted-foreground">Kết quả cao nhất</div><div class="mt-2 font-mono text-3xl font-semibold">{{ exams.length ? best + '%' : '–' }}</div></div>
       <div class="rounded-xl border bg-card p-4"><div class="text-xs text-muted-foreground">Tổng ký tự đã thi</div><div class="mt-2 font-mono text-3xl font-semibold">{{ totalChars }}</div><div class="mt-1 text-xs text-muted-foreground">Đúng {{ totalCorrect }} ký tự</div></div>
     </div>
-    <Card>
+    <Card data-guide="exam-stats-history">
       <CardHeader><CardTitle class="flex items-center gap-2"><Trophy class="size-5 text-primary" />Lịch sử bài thi</CardTitle><CardDescription>Mỗi bài gồm 30 chữ cái và 30 chữ số. Mở bài thi để xem kết quả theo từng ký tự.</CardDescription></CardHeader>
       <CardContent>
         <div v-if="!exams.length" class="flex flex-col items-center gap-3 py-9 text-center"><span class="grid size-12 place-items-center rounded-full border bg-muted/50"><Trophy class="size-5 text-muted-foreground" /></span><div><p class="font-medium">Chưa có dữ liệu thi</p><p class="mt-1 text-sm text-muted-foreground">Hoàn thành bài thi cơ bản hoặc nâng cao, kết quả sẽ được ghi lại ở đây.</p></div><NuxtLink to="/exam" class="mt-1 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground no-underline">Chọn bài thi <ArrowLeft class="size-4 rotate-180" /></NuxtLink></div>

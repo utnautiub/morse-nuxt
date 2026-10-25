@@ -38,7 +38,7 @@ function playGroup() {
 
 <template>
   <div class="code-page flex flex-col gap-6">
-    <header class="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+    <header class="flex flex-wrap items-end justify-between gap-4 border-b pb-5" data-guide="code-intro">
       <div>
         <div class="eyebrow mb-2"><span class="status-dot" /> BẢNG MÃ / 01</div>
         <h1 class="text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.02] tracking-[-0.065em]">Bảng mã Morse<span class="text-muted-foreground">.</span></h1>
@@ -50,23 +50,23 @@ function playGroup() {
       </div>
     </header>
 
-    <section class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_270px]">
+    <section class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_270px]" data-guide="code-workspace">
       <div class="overflow-hidden rounded-lg border bg-card">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:px-5">
-          <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Nhóm ký tự">
+          <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Nhóm ký tự" data-guide="code-filters">
             <button v-for="item in groups" :key="item.value" type="button" role="tab" :aria-selected="category === item.value" class="rounded-md border px-3 py-1.5 text-xs font-medium transition-colors" :class="category === item.value ? 'border-foreground/50 bg-muted text-foreground' : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'" @click="category = item.value">{{ item.label }} <span class="ml-1 font-mono opacity-60">{{ item.count }}</span></button>
           </div>
           <span class="font-mono text-[10px] text-muted-foreground">{{ visibleChars.length }} KÝ TỰ</span>
         </div>
 
         <div class="border-b p-4 sm:px-5">
-          <label class="relative block">
+          <label class="relative block" data-guide="code-search">
             <Search class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input v-model="query" type="search" class="h-11 w-full rounded-md border bg-background pl-9 pr-3 text-sm outline-none transition-colors focus:border-ring" placeholder="Tìm ký tự hoặc mã chấm gạch (vd: A, 3, .-)…" aria-label="Tìm ký tự Morse" />
           </label>
         </div>
 
-        <div class="code-grid p-3 sm:p-4" aria-live="polite">
+        <div class="code-grid p-3 sm:p-4" aria-live="polite" data-guide="code-grid">
           <button v-for="char in visibleChars" :key="char" type="button" class="code-cell group" :aria-label="`Nghe mã Morse ${char}: ${patternOf(char, settings.s.abbrev) || MORSE[char]}`" @click="playChar(char)">
             <span class="code-cell-top"><b>{{ char === ' ' ? '␠' : char }}</b><Volume2 class="size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></span>
             <MorsePattern :ch="char" :abbrev="settings.s.abbrev" compact :label="`Mã Morse của ký tự ${char}`" preview class="code-cell-pattern" />
@@ -82,7 +82,7 @@ function playGroup() {
         </div>
       </div>
 
-      <aside class="flex flex-col gap-4">
+      <aside class="flex flex-col gap-4" data-guide="code-audio">
         <Card>
           <CardHeader><CardTitle>Nghe mẫu</CardTitle><CardDescription>Cấu hình âm thanh dùng chung trong toàn bộ ứng dụng.</CardDescription></CardHeader>
           <CardContent class="flex flex-col gap-3">

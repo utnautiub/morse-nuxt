@@ -83,7 +83,7 @@ watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.va
 </script>
 
 <template>
-  <header class="site-header sticky top-0 z-40 border-b bg-background/92 backdrop-blur-xl">
+  <header class="site-header sticky top-0 z-40 border-b bg-background/92 backdrop-blur-xl" data-guide="site-navigation">
     <div class="site-header-inner mx-auto flex min-h-[72px] w-full max-w-[1320px] items-center gap-5 px-6 max-xl:gap-4 max-lg:min-h-[62px] max-lg:px-4">
       <NuxtLink to="/" class="group flex shrink-0 items-center gap-3 text-foreground no-underline" aria-label="Về trang giới thiệu Morse">
         <span class="brand-mark"><img src="/icons/morse-logo.png" alt="" width="36" height="36" /></span>

@@ -62,11 +62,11 @@ const demo = () => player.play(buildTimeline('CQ CQ DE MORSE K', toTimingOpts(se
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <LayoutPageHead title="Cài đặt" desc="Âm thanh chuẩn, hoàn cảnh thu thực chiến, đồng bộ và cài ứng dụng." />
+  <div class="flex flex-col gap-6" data-guide="page-root">
+    <div data-guide="settings-intro"><LayoutPageHead title="Cài đặt" desc="Âm thanh chuẩn, hoàn cảnh thu thực chiến, đồng bộ và cài ứng dụng." /></div>
     <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div class="flex min-w-0 flex-col gap-5">
-        <Card>
+        <Card data-guide="settings-audio">
           <CardHeader><CardTitle>Tốc độ và âm thanh</CardTitle><CardDescription>Áp dụng cho mọi mục luyện tập.</CardDescription></CardHeader>
           <CardContent class="flex flex-col gap-4">
             <SettingsSpeedField />
@@ -76,13 +76,14 @@ const demo = () => player.play(buildTimeline('CQ CQ DE MORSE K', toTimingOpts(se
             <SwitchRow label="Phát số tắt" hint="Áp dụng cho các mục có phát chữ số; có thể bật/tắt riêng trước khi bắt đầu thi." :model-value="settings.s.abbrev" @update:model-value="settings.set({ abbrev: $event })" />
           </CardContent>
         </Card>
-        <Card>
+        <Card data-guide="settings-ai">
           <CardHeader>
             <CardTitle>Cấu hình AI</CardTitle>
             <CardDescription>Cấu hình này áp dụng cho chatbot, giải thích lỗi và cá nhân hóa kế hoạch. Có thể dùng lượt demo của website hoặc dùng API key cá nhân để tự chọn model.</CardDescription>
           </CardHeader>
           <CardContent>
             <div
+              data-guide="settings-ai-inner"
               id="ai-chat-settings"
               ref="aiChatTarget"
               tabindex="-1"
@@ -140,6 +141,7 @@ const demo = () => player.play(buildTimeline('CQ CQ DE MORSE K', toTimingOpts(se
             </div>
             <Separator class="my-3" />
             <div
+              data-guide="settings-consent"
               id="ai-sharing-consent"
               ref="aiConsentTarget"
               tabindex="-1"

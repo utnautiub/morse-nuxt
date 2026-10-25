@@ -47,6 +47,7 @@ watch(() => route.path, (p) => {
     </main>
     <LayoutBottomNav v-if="!isChatPage" class="lg:hidden" @more="drawer = true" />
     <LayoutDrawer v-model:open="drawer" />
+    <PageGuide />
     <ChatLauncher />
   </div>
   <SettingsDialog />

@@ -12,10 +12,10 @@ const dateOf = (ts: number) => new Date(ts).toLocaleDateString('vi-VN', { day: '
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <LayoutPageHead title="Thi kiểm tra Morse" desc="Bài kiểm tra cá nhân gồm hai đợt: chữ cái và chữ số. Nghe tín hiệu rồi nhập ngay vào bảng điện." />
+  <div class="flex flex-col gap-6" data-guide="page-root">
+    <div data-guide="exam-intro"><LayoutPageHead title="Thi kiểm tra Morse" desc="Bài kiểm tra cá nhân gồm hai đợt: chữ cái và chữ số. Nghe tín hiệu rồi nhập ngay vào bảng điện." /></div>
 
-    <section class="grid items-stretch gap-4 lg:grid-cols-2" aria-label="Chọn cấp độ thi">
+    <section class="grid items-stretch gap-4 lg:grid-cols-2" aria-label="Chọn cấp độ thi" data-guide="exam-levels">
       <Card class="flex flex-col">
         <CardHeader>
           <div class="mb-2 flex items-center gap-2"><span class="grid size-10 place-items-center rounded-xl border bg-muted/60"><BookOpen class="size-5" /></span><Badge variant="outline">Cấp độ 1</Badge></div>
@@ -51,7 +51,7 @@ const dateOf = (ts: number) => new Date(ts).toLocaleDateString('vi-VN', { day: '
       </Card>
     </section>
 
-    <Card>
+    <Card data-guide="exam-history">
       <CardHeader class="flex-row flex-wrap items-center justify-between gap-3">
         <div><CardTitle>Thống kê thi</CardTitle><CardDescription>{{ exams.length }} bài thi đã hoàn thành</CardDescription></div>
         <NuxtLink to="/exam/stats" class="inline-flex items-center gap-1.5 text-sm font-medium text-primary no-underline hover:underline">Xem chi tiết <ArrowRight class="size-4" /></NuxtLink>

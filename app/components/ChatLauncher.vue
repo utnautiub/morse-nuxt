@@ -8,7 +8,7 @@ const route = useRoute()
 const router = useRouter()
 const history = useMorseChatHistory()
 const engine = useMorseChatEngine(history)
-const isOpen = ref(false)
+const isOpen = useState<boolean>('morse-chat-launcher-open', () => false)
 const draft = ref('')
 const composer = ref<HTMLTextAreaElement | null>(null)
 const messageList = ref<HTMLElement | null>(null)
@@ -18,6 +18,7 @@ const messages = history.messages
 const recentMessages = computed(() => messages.value.slice(-10))
 
 watch(() => route.fullPath, () => { isOpen.value = false })
+watch(isChatPage, (value) => { if (value) isOpen.value = false })
 watch(() => messages.value.map(message => `${message.id}:${message.content.length}`).join('|'), () => {
   void nextTick(() => {
     const list = messageList.value

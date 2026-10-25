@@ -268,11 +268,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="exam-page flex flex-col gap-5" :class="{ 'is-running': isRunning, 'is-finished': state === 'finished', 'is-mobile': isMobile }">
-    <LayoutPageHead :title="mode === 'basic' ? 'Thi cơ bản' : 'Thi nâng cao'" :desc="mode === 'basic' ? 'Tốc độ 15–45 chữ/phút, mặc định 15. Hai đợt thi: chữ cái rồi chữ số.' : 'Tốc độ 45–250 chữ/phút, mặc định 65. Hai đợt thi: chữ cái rồi chữ số.'">
+  <div class="exam-page flex flex-col gap-5" data-guide="page-root" :class="{ 'is-running': isRunning, 'is-finished': state === 'finished', 'is-mobile': isMobile }">
+    <div data-guide="exam-mode-intro"><LayoutPageHead :title="mode === 'basic' ? 'Thi cơ bản' : 'Thi nâng cao'" :desc="mode === 'basic' ? 'Tốc độ 15–45 chữ/phút, mặc định 15. Hai đợt thi: chữ cái rồi chữ số.' : 'Tốc độ 45–250 chữ/phút, mặc định 65. Hai đợt thi: chữ cái rồi chữ số.'">
       <NuxtLink to="/exam" class="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-xs font-medium no-underline hover:bg-muted"><ArrowLeft class="size-3.5" />Chọn bài thi</NuxtLink>
       <NuxtLink to="/exam/stats" class="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-xs font-medium no-underline hover:bg-muted">Thống kê thi <ArrowRight class="size-3.5" /></NuxtLink>
-    </LayoutPageHead>
+    </LayoutPageHead></div>
 
     <div class="exam-stage-switch flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
       <div class="flex flex-wrap items-center gap-2">
@@ -283,7 +283,7 @@ onBeforeUnmount(() => {
       <div class="flex items-center gap-2 text-xs text-muted-foreground"><span class="size-2 rounded-full" :class="isRunning ? 'animate-pulse bg-primary' : state === 'finished' ? 'bg-emerald-500' : 'bg-border'" />{{ statusLabel }}<span v-if="isRunning" class="font-mono">{{ totalAnswered }}/60</span></div>
     </div>
 
-    <div v-if="state === 'ready'" class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div v-if="state === 'ready'" class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" data-guide="exam-mode-setup">
       <Card>
         <CardHeader><CardTitle>Chuẩn bị thi</CardTitle><CardDescription>Nghe từng ký tự và nhập bằng bàn phím. Mỗi ký tự sẽ được ghi tự động vào đúng ô trong bảng điện.</CardDescription></CardHeader>
         <CardContent class="flex flex-col gap-4">
@@ -292,7 +292,7 @@ onBeforeUnmount(() => {
             <div class="rounded-lg border p-4"><div class="text-xs text-muted-foreground">Đợt 2</div><div class="mt-1 font-semibold">30 chữ số 0–9</div><p class="mt-1 text-xs leading-5 text-muted-foreground">Mở sau khi hoàn thành đợt chữ cái.</p></div>
           </div>
           <div class="flex items-start gap-3 rounded-lg bg-muted/50 p-3 text-sm"><ShieldCheck class="mt-0.5 size-4 shrink-0 text-primary" /><p class="leading-6">Bài thi chạy trên thiết bị. Kết quả chỉ được lưu sau khi hoàn thành đủ cả hai đợt; có thể tắt hiệu ứng điền để tập trung.</p></div>
-          <MorseTransportControls state="idle" mode="activity" start-label="Bắt đầu thi" @start="startExam" />
+          <div data-guide="exam-mode-start"><MorseTransportControls state="idle" mode="activity" start-label="Bắt đầu thi" @start="startExam" /></div>
         </CardContent>
       </Card>
       <Card>

@@ -51,7 +51,7 @@ onBeforeUnmount(() => storyObserver?.disconnect())
       </button>
     </nav>
 
-    <section id="story-start" data-story-section data-story-index="0" class="story-screen story-hero">
+    <section id="story-start" data-guide="home-hero" data-story-section data-story-index="0" class="story-screen story-hero">
       <div class="story-hero-copy" data-story-reveal>
         <div class="eyebrow"><span class="status-dot" /> KHÔNG GIAN TỰ HỌC MORSE</div>
         <h1>Nghe tín hiệu.<br><span>Phản xạ nhanh.</span></h1>
@@ -80,7 +80,7 @@ onBeforeUnmount(() => storyObserver?.disconnect())
       </div>
     </section>
 
-    <section id="story-learn" data-story-section data-story-index="1" class="story-screen story-section">
+    <section id="story-learn" data-guide="home-learn" data-story-section data-story-index="1" class="story-screen story-section">
       <div class="story-section-meta" data-story-reveal><span class="eyebrow">01 / HỌC TÍN HIỆU</span><span class="story-section-count">HỌC KÝ HIỆU</span></div>
       <div class="story-feature-grid">
         <div class="story-feature-copy" data-story-reveal>
@@ -101,7 +101,7 @@ onBeforeUnmount(() => storyObserver?.disconnect())
       </div>
     </section>
 
-    <section id="story-reflex" data-story-section data-story-index="2" class="story-screen story-section story-section-focus">
+    <section id="story-reflex" data-guide="home-reflex" data-story-section data-story-index="2" class="story-screen story-section story-section-focus">
       <div class="story-section-meta" data-story-reveal><span class="eyebrow">02 / LUYỆN PHẢN XẠ</span><span class="story-section-count">TRÒ CHƠI PHẢN XẠ</span></div>
       <div class="story-feature-grid story-feature-reverse">
         <div class="story-feature-copy" data-story-reveal>
@@ -121,7 +121,7 @@ onBeforeUnmount(() => storyObserver?.disconnect())
       </div>
     </section>
 
-    <section id="story-training" data-story-section data-story-index="3" class="story-screen story-section">
+    <section id="story-training" data-guide="home-training" data-story-section data-story-index="3" class="story-screen story-section">
       <div class="story-section-meta" data-story-reveal><span class="eyebrow">03 / NHỊP ĐỘ CỦA BẠN</span><span class="story-section-count">LUYỆN TẬP CÁ NHÂN</span></div>
       <div class="story-training-intro" data-story-reveal><h2>Một lộ trình.<br><span>Nhiều cách tiến bộ.</span></h2><p>Không có lịch học chung áp cho tất cả. Chọn cách luyện hợp với bạn hôm nay, chuyển sang phương pháp khác khi đã sẵn sàng.</p></div>
       <div class="story-method-grid">
@@ -133,7 +133,7 @@ onBeforeUnmount(() => storyObserver?.disconnect())
       <div class="story-note-line" data-story-reveal><span>GỢI Ý</span><p>Chỉ cần luyện vài phút đều đặn. Quan trọng là lắng nghe chủ động và quay lại với ký tự chưa chắc.</p></div>
     </section>
 
-    <section id="story-progress" data-story-section data-story-index="4" class="story-screen story-section story-section-progress">
+    <section id="story-progress" data-guide="home-progress" data-story-section data-story-index="4" class="story-screen story-section story-section-progress">
       <div class="story-section-meta" data-story-reveal><span class="eyebrow">04 / TIẾN BỘ CÁ NHÂN</span><span class="story-section-count">TIẾN BỘ CỦA TÔI</span></div>
       <div class="story-feature-grid">
         <div class="story-feature-copy" data-story-reveal>

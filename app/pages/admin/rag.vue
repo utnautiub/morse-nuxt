@@ -72,6 +72,8 @@ const tourTarget = shallowRef<HTMLElement | null>(null)
 const tourBox = ref<{ x: number; y: number; width: number; height: number } | null>(null)
 const tourPanel = ref<HTMLElement | null>(null)
 const tourPanelTop = ref(16)
+const tourPanelLeft = ref(16)
+const tourPanelWidth = ref(440)
 const tourViewport = ref({ width: 1280, height: 800 })
 let tourResizeFrame = 0
 
@@ -322,12 +324,32 @@ function updateTourFocus() {
   const bottom = Math.min(window.innerHeight - 6, rect.bottom + pad)
   tourBox.value = { x, y, width: Math.max(24, right - x), height: Math.max(24, bottom - y) }
 
-  const panelHeight = tourPanel.value?.offsetHeight || 240
-  const gap = 18
-  let top = rect.bottom + gap
-  if (top + panelHeight > window.innerHeight - 12) top = rect.top - panelHeight - gap
-  if (top < 12) top = Math.max(12, (window.innerHeight - panelHeight) / 2)
-  tourPanelTop.value = Math.round(Math.min(window.innerHeight - panelHeight - 12, top))
+  const margin = 14
+  const panelWidth = Math.min(440, window.innerWidth - margin * 2)
+  const panelHeight = tourPanel.value?.offsetHeight || 260
+  const spaceLeft = rect.left - margin * 2
+  const spaceRight = window.innerWidth - rect.right - margin * 2
+  let left: number
+  let top: number
+  // Với hai thẻ cấu hình đặt cạnh nhau, luôn đưa hộp hướng dẫn sang bên đối diện mục tiêu.
+  const targetCenterX = rect.left + rect.width / 2
+  if (targetCenterX > window.innerWidth / 2 && spaceLeft >= panelWidth) {
+    left = rect.left - panelWidth - margin
+    top = rect.top + (rect.height - panelHeight) / 2
+  } else if (targetCenterX <= window.innerWidth / 2 && spaceRight >= panelWidth) {
+    left = rect.right + margin
+    top = rect.top + (rect.height - panelHeight) / 2
+  } else {
+    left = rect.left + rect.width / 2 - panelWidth / 2
+    const below = window.innerHeight - rect.bottom - margin
+    const above = rect.top - margin
+    if (below >= panelHeight + 12) top = rect.bottom + 12
+    else if (above >= panelHeight + 12) top = rect.top - panelHeight - 12
+    else top = rect.top > window.innerHeight * 0.55 ? margin : window.innerHeight - panelHeight - margin
+  }
+  tourPanelWidth.value = panelWidth
+  tourPanelLeft.value = Math.round(Math.max(margin, Math.min(window.innerWidth - panelWidth - margin, left)))
+  tourPanelTop.value = Math.round(Math.max(margin, Math.min(window.innerHeight - panelHeight - margin, top)))
 }
 
 function scheduleTourMeasure() {
@@ -587,11 +609,11 @@ onBeforeUnmount(() => {
         <svg class="rag-tour-scrim" :viewBox="`0 0 ${tourViewport.width} ${tourViewport.height}`" preserveAspectRatio="none" aria-hidden="true">
           <path :d="tourMaskPath" fill="rgba(8, 12, 24, .76)" fill-rule="evenodd" />
         </svg>
-        <section ref="tourPanel" class="rag-tour-card" role="dialog" aria-modal="true" aria-labelledby="rag-tour-title" tabindex="-1" :style="{ top: `${tourPanelTop}px` }">
+        <section ref="tourPanel" class="rag-tour-card" role="dialog" aria-modal="true" aria-labelledby="rag-tour-title" tabindex="-1" :style="{ top: `${tourPanelTop}px`, left: `${tourPanelLeft}px`, width: `${tourPanelWidth}px` }">
           <div class="flex items-start gap-3">
             <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><CircleHelp class="size-5" /></span>
             <div class="min-w-0 flex-1">
-              <div class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Hướng dẫn từng bước · {{ tourIndex + 1 }}/{{ ragTourSteps.length }}</div>
+              <div class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{{ tourIndex === 0 ? 'Giới thiệu' : `Bước ${tourIndex}` }} · {{ tourIndex + 1 }}/{{ ragTourSteps.length }}</div>
               <h2 id="rag-tour-title" class="text-base font-semibold leading-6">{{ activeTourStep?.title }}</h2>
             </div>
             <button type="button" class="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Đóng hướng dẫn" @click="finishGuide"><X class="size-4" /></button>
@@ -614,17 +636,16 @@ onBeforeUnmount(() => {
 <style>
 .rag-tour-target {
   position: relative !important;
-  z-index: 91 !important;
   outline: 3px solid #60a5fa !important;
   outline-offset: 5px !important;
   box-shadow: 0 0 0 9px rgba(96, 165, 250, .2) !important;
   border-radius: 12px;
 }
-.rag-tour-layer { position: fixed; inset: 0; z-index: auto; pointer-events: none; }
-.rag-tour-scrim { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; pointer-events: auto; }
+.rag-tour-layer { position: fixed; inset: 0; z-index: 19990; pointer-events: none; }
+.rag-tour-scrim { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: auto; }
 .rag-tour-card {
-  position: fixed; left: 50%; z-index: 100; width: min(440px, calc(100vw - 28px));
-  max-height: calc(100vh - 24px); overflow-y: auto; transform: translateX(-50%);
+  position: fixed; z-index: 2; width: min(440px, calc(100vw - 28px));
+  max-height: calc(100vh - 24px); overflow-y: auto; transform: none;
   border: 1px solid var(--border); border-radius: 18px; padding: 16px;
   background: hsl(var(--card)); color: hsl(var(--card-foreground)); border-color: hsl(var(--border));
   box-shadow: 0 22px 70px rgba(0, 0, 0, .32); pointer-events: auto;

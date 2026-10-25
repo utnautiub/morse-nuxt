@@ -243,12 +243,12 @@ function labelForKind(kind: PracticeStep['kind']) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <LayoutPageHead title="Huấn luyện viên của tôi" desc="Hiểu kết quả, phân biệt ký tự hay nhầm và tạo kế hoạch luyện vừa sức. Phân tích cơ bản chạy ngay trên thiết bị; AI trực tuyến là tùy chọn."><div class="flex flex-wrap gap-2"><NuxtLink to="/plans" class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium no-underline hover:bg-muted"><BookOpen class="size-4" />Bài luyện của tôi</NuxtLink><NuxtLink to="/chat" class="inline-flex items-center gap-2 rounded-lg border bg-primary px-3 py-2 text-sm font-medium text-primary-foreground no-underline hover:opacity-90"><MessageCircle class="size-4" />Chatbot luyện Morse</NuxtLink></div></LayoutPageHead>
+  <div class="flex flex-col gap-6" data-guide="page-root">
+    <div data-guide="coach-intro"><LayoutPageHead title="Huấn luyện viên của tôi" desc="Hiểu kết quả, phân biệt ký tự hay nhầm và tạo kế hoạch luyện vừa sức. Phân tích cơ bản chạy ngay trên thiết bị; AI trực tuyến là tùy chọn."><div class="flex flex-wrap gap-2"><NuxtLink to="/plans" class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium no-underline hover:bg-muted"><BookOpen class="size-4" />Bài luyện của tôi</NuxtLink><NuxtLink to="/chat" class="inline-flex items-center gap-2 rounded-lg border bg-primary px-3 py-2 text-sm font-medium text-primary-foreground no-underline hover:opacity-90"><MessageCircle class="size-4" />Chatbot luyện Morse</NuxtLink></div></LayoutPageHead></div>
 
     <section v-if="reviewAssessment" class="rounded-xl border border-primary/30 bg-primary/[.035] p-4" role="status"><div class="flex items-start gap-3"><span class="grid size-9 shrink-0 place-items-center rounded-lg border bg-background"><Target class="size-4" /></span><div class="min-w-0 flex-1"><b class="text-sm">Đánh giá sau bài luyện tập trung</b><p class="mt-1 text-sm leading-5 text-muted-foreground">Ký tự: <span class="font-mono text-foreground">{{ reviewAssessment.characters.join(' · ') }}</span>. Đúng {{ reviewAssessment.correct }}/{{ reviewAssessment.attempts }} lượt ({{ reviewAssessment.accuracy }}%), phản hồi trung bình {{ reviewAssessment.avgMs }} ms, hết giờ {{ reviewAssessment.timeouts }} lượt.</p><p v-if="reviewAssessment.mistakes.length" class="mt-2 text-xs text-muted-foreground">Lượt sai gần đây: {{ reviewAssessment.mistakes.map(row => `${row.target}→${row.answer || 'hết giờ'}`).join(' · ') }}</p><p class="mt-2 text-xs text-muted-foreground">Bạn có thể để ô câu hỏi trống để AI tự đánh giá số liệu này, hoặc nhập câu hỏi cụ thể bên dưới.</p></div></div></section>
 
-    <section class="rounded-xl border bg-card p-4 sm:p-5">
+    <section class="rounded-xl border bg-card p-4 sm:p-5" data-guide="coach-progress">
       <div class="mb-4 flex items-start gap-3">
         <span class="grid size-10 shrink-0 place-items-center rounded-lg border bg-muted/50"><Target class="size-5" /></span>
         <div class="min-w-0 flex-1"><div class="eyebrow">GIAI ĐOẠN 01</div><h2 class="mt-1 text-lg font-semibold tracking-tight">Phân tích tiến bộ trên thiết bị</h2><p class="mt-1 text-sm text-muted-foreground">Thống kê từ các buổi luyện gần đây, không gửi dữ liệu ra ngoài.</p></div>
@@ -294,7 +294,7 @@ function labelForKind(kind: PracticeStep['kind']) {
       </div>
     </section>
 
-    <section class="rounded-xl border bg-card p-4 sm:p-5">
+    <section class="rounded-xl border bg-card p-4 sm:p-5" data-guide="coach-explain">
       <div class="mb-4 flex items-start gap-3">
         <span class="grid size-10 shrink-0 place-items-center rounded-lg border bg-muted/50"><MessageCircle class="size-5" /></span>
         <div class="min-w-0 flex-1"><div class="eyebrow">GIAI ĐOẠN 02</div><h2 class="mt-1 text-lg font-semibold tracking-tight">Giải thích lỗi và cách sửa</h2><p class="mt-1 text-sm text-muted-foreground">Có thể hỏi về một cặp ký tự, hoặc lấy giải thích dựa trên thống kê ngoại tuyến.</p></div>
@@ -338,7 +338,7 @@ function labelForKind(kind: PracticeStep['kind']) {
       </div>
     </section>
 
-    <section class="rounded-xl border bg-card p-4 sm:p-5">
+    <section class="rounded-xl border bg-card p-4 sm:p-5" data-guide="coach-plan">
       <div class="mb-4 flex items-start gap-3">
         <span class="grid size-10 shrink-0 place-items-center rounded-lg border bg-muted/50"><Sparkles class="size-5" /></span>
         <div class="min-w-0 flex-1"><div class="eyebrow">GIAI ĐOẠN 03</div><h2 class="mt-1 text-lg font-semibold tracking-tight">Kế hoạch luyện tập thích ứng</h2><p class="mt-1 text-sm text-muted-foreground">Kế hoạch nền luôn tạo được ngoại tuyến; AI có thể cá nhân hóa thêm từ bản tóm tắt bạn đồng ý chia sẻ.</p></div>

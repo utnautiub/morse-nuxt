@@ -102,10 +102,10 @@ async function deletePlan(plan: PracticePlan) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <LayoutPageHead title="Bài luyện của tôi" desc="Lưu các lộ trình tự thiết kế hoặc kế hoạch được Huấn luyện viên AI đề xuất. Dữ liệu được giữ trên thiết bị." />
+  <div class="flex flex-col gap-6" data-guide="page-root">
+    <div data-guide="plans-intro"><LayoutPageHead title="Bài luyện của tôi" desc="Lưu các lộ trình tự thiết kế hoặc kế hoạch được Huấn luyện viên AI đề xuất. Dữ liệu được giữ trên thiết bị." /></div>
 
-    <section class="rounded-xl border bg-card p-4 sm:p-5">
+    <section class="rounded-xl border bg-card p-4 sm:p-5" data-guide="plans-user">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="flex items-start gap-3"><span class="grid size-10 shrink-0 place-items-center rounded-lg border bg-muted/40"><ClipboardList class="size-5" /></span><div><h2 class="font-semibold">Lộ trình do bạn tạo</h2><p class="mt-1 text-sm text-muted-foreground">Tự chọn phương pháp, ký tự, mục tiêu và thời lượng. Có thể sửa bất cứ lúc nào.</p></div></div>
         <Button @click="createPlan"><Plus class="size-4" />Tạo lộ trình</Button>
@@ -125,7 +125,7 @@ async function deletePlan(plan: PracticePlan) {
       <div v-else class="mt-4 rounded-lg border border-dashed p-6 text-center"><CopyPlus class="mx-auto size-6 text-muted-foreground" /><p class="mt-2 text-sm font-medium">Chưa có lộ trình tự tạo</p><p class="mt-1 text-xs text-muted-foreground">Tạo một lộ trình nhiều bước, ví dụ luyện S/H, sau đó thử phản xạ không gợi ý.</p><Button variant="outline" class="mt-3" @click="createPlan">Tạo lộ trình đầu tiên</Button></div>
     </section>
 
-    <section class="rounded-xl border bg-card p-4 sm:p-5">
+    <section class="rounded-xl border bg-card p-4 sm:p-5" data-guide="plans-ai">
       <div class="flex items-start gap-3"><span class="grid size-10 shrink-0 place-items-center rounded-lg border bg-muted/40"><BookOpen class="size-5" /></span><div><h2 class="font-semibold">Kế hoạch từ Huấn luyện viên AI</h2><p class="mt-1 text-sm text-muted-foreground">Các kế hoạch đã lưu từ AI là bản chỉ đọc. Có thể bắt đầu từng bước hoặc xóa khỏi danh sách, nhưng không có nút sửa.</p></div></div>
       <div v-if="aiPlans.length" class="mt-4 flex flex-col gap-3">
         <article v-for="plan in aiPlans" :key="plan.id" class="rounded-xl border border-primary/20 bg-primary/[.025] p-4">

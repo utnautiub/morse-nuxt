@@ -15,13 +15,13 @@ const modeLinks = [
 </script>
 
 <template>
-  <div class="training-view flex flex-col gap-6" :class="{ 'is-training-focus': t.focusMode }">
-    <div class="training-page-heading"><LayoutPageHead :title="head.title" :desc="head.desc" /></div>
+  <div class="training-view flex flex-col gap-6" data-guide="page-root" :class="{ 'is-training-focus': t.focusMode }">
+    <div class="training-page-heading" data-guide="training-intro"><LayoutPageHead :title="head.title" :desc="head.desc" /></div>
     <section v-if="t.focusCharacters.length" class="training-focus-banner flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/[.035] px-4 py-3">
       <div class="min-w-0"><b class="text-sm">Bài luyện theo đề xuất cá nhân</b><p class="mt-1 text-xs text-muted-foreground">Bản điện chỉ dùng các ký tự: <span class="font-mono font-semibold text-foreground">{{ t.focusCharacters.join(' · ') }}</span></p></div>
       <NuxtLink :to="`/train/${variant}`" class="shrink-0 text-xs font-medium text-primary underline-offset-4 hover:underline">Bỏ giới hạn ký tự</NuxtLink>
     </section>
-    <nav class="training-mode-switcher" aria-label="Chuyển phương pháp luyện tập">
+    <nav class="training-mode-switcher" aria-label="Chuyển phương pháp luyện tập" data-guide="training-methods">
       <span class="training-mode-switcher-label">ĐỔI CÁCH LUYỆN</span>
       <div class="training-mode-switcher-options">
         <NuxtLink
@@ -37,14 +37,14 @@ const modeLinks = [
     <div v-if="variant === 'koch'" class="training-focus-prelude"><TrainingKochCard :t="t" /></div>
     <div v-if="variant === 'adaptive'" class="training-focus-prelude"><TrainingAdaptiveCard :t="t" /></div>
     <div class="training-workspace grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" :class="{ 'is-focus-mode': t.focusMode }">
-      <div class="training-workspace-main flex min-w-0 flex-col gap-5">
+      <div class="training-workspace-main flex min-w-0 flex-col gap-5" data-guide="training-main">
         <div class="training-block training-block-message"><TrainingMessageCard :t="t" /></div>
         <div class="training-block training-block-typed"><TrainingTypedCard :t="t" /></div>
         <div class="training-block training-block-read"><TrainingReadCard :t="t" /></div>
       </div>
       <div class="training-workspace-side flex min-w-0 flex-col gap-5">
-        <div class="training-params-slot"><TrainingParamsCard :t="t" /></div>
-        <div class="training-audio-slot">
+        <div class="training-params-slot" data-guide="training-params"><TrainingParamsCard :t="t" /></div>
+        <div class="training-audio-slot" data-guide="training-audio">
           <Card>
             <CardHeader>
               <CardTitle>Tốc độ, âm thanh và nhiễu</CardTitle>

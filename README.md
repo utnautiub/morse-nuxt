@@ -1,5 +1,13 @@
 # Morse — Không gian tự học và phản xạ cá nhân
 
+## Cập nhật v39 — hướng dẫn theo từng trang
+
+- Thêm nút **Tham quan** nhỏ phía trên chatbot AI. Tại trang chủ, hướng dẫn đi qua từng khu vực chính; mỗi mục có đường dẫn **Chi tiết** để mở tour riêng của trang đó.
+- Các trang bảng mã, học ký hiệu, phản xạ, thi, thống kê, phương pháp luyện, lộ trình, huấn luyện viên, chatbot, tiến bộ, cài đặt và trợ giúp có kịch bản hướng dẫn riêng.
+- Sửa định vị spotlight trong quản trị RAG: thẻ hướng dẫn được chuyển sang phía đối diện vùng cần làm nổi bật khi có đủ không gian, và được giới hạn trong màn hình ở các bước cấu hình cuối.
+- Kiểm tra tĩnh: 97 tệp Vue, 67 tệp TypeScript và 55 điểm neo hướng dẫn đạt. Chưa xác nhận Nuxt production build hoặc tương tác trên trình duyệt thật trong môi trường đóng gói.
+- Chi tiết: [`docs/THAY-DOI-v39.md`](docs/THAY-DOI-v39.md); áp dụng bản vá: [`PATCH-HUONG-DAN-v39.md`](PATCH-HUONG-DAN-v39.md).
+
 ## Cập nhật v34 — sửa cache PWA trên Vercel
 
 - Sửa revision của HTML shell `/`: mỗi deployment dùng commit SHA (hoặc build timestamp) để Workbox nhận ra HTML đã thay đổi. Tránh giữ HTML cũ trong precache trong khi các chunk JS đã đổi, một nguyên nhân phù hợp với lỗi mở lại web bị trắng màn hình.
@@ -207,3 +215,7 @@ Bản v31 bổ sung ô chat mini sử dụng được khi thu nhỏ ở các tra
 Trang quản trị tài liệu nằm tại `/admin/rag`. Trang được bảo vệ bằng `NUXT_RAG_INGEST_TOKEN` ở mọi API quản trị; không đưa token hoặc R2 credentials vào frontend. R2 giữ file gốc, Upstash Vector giữ embedding và chunks, Gemini Embedding tạo vector.
 
 Xem hướng dẫn triển khai và CORS cho R2 tại [`docs/RAG-ADMIN-v37.md`](docs/RAG-ADMIN-v37.md). Sau khi cập nhật dependency, chạy `npm install` để đồng bộ lockfile; sau đó chạy `npm run check`, `npm run typecheck`, `npm run build`.
+
+## v40.1 — Chat Markdown / Morse symbols
+
+Bản cập nhật v40.1 giữ nguyên khả năng định dạng Markdown trong câu trả lời chatbot, đồng thời chuẩn hóa các ký hiệu Morse LaTeX phổ biến sang Unicode và yêu cầu model ưu tiên ký hiệu Unicode cho nội dung mới. Xem `PATCH-HUONG-DAN-v40.1.md` và `docs/CHAT-MARKDOWN-FIX-v40.md`.

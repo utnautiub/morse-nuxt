@@ -377,7 +377,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="reflex-page flex flex-col gap-6" :class="{ 'is-focus-mode': focusMode, 'is-playing': active, 'is-mobile-playing': isMobile && active, 'is-mobile-settings-open': mobileSettingsOpen }" :style="reflexStyle">
-    <header class="reflex-page-header flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+    <header class="reflex-page-header flex flex-wrap items-end justify-between gap-4 border-b pb-5" data-guide="reflex-intro">
       <div class="min-w-0">
         <div class="eyebrow mb-2">LUYỆN TẬP CÁ NHÂN / PHẢN XẠ</div>
         <h1 class="text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-[1.02] tracking-[-0.06em]">Trò chơi phản xạ<span class="text-muted-foreground"> Morse.</span></h1>
@@ -394,7 +394,7 @@ onBeforeUnmount(() => {
 
     <div v-if="isFocusedPractice && !active" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/25 bg-primary/[.035] px-3 py-2.5 text-sm"><span><b>Bài luyện tập trung:</b> <span class="font-mono">{{ focusedCharacters.join(' · ') }}</span></span><button type="button" class="text-xs font-medium text-primary underline-offset-4 hover:underline" @click="clearCharacterFocus">Bỏ giới hạn ký tự</button></div>
     <div class="reflex-layout grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_310px]" :class="{ 'is-focused': focusMode }">
-      <section class="reflex-arena flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card">
+      <section class="reflex-arena flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card" data-guide="reflex-arena">
         <div class="reflex-arena-toolbar flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3 max-sm:px-3">
           <div class="flex items-center gap-2 text-sm font-medium"><span class="size-2 rounded-full" :class="active ? 'animate-pulse bg-primary' : 'bg-border'" />{{ active ? 'Đang chơi' : phase === 'finished' ? 'Đã kết thúc' : 'Sẵn sàng' }}</div>
           <div class="flex items-center gap-3 text-xs text-muted-foreground"><span>{{ mode === 'fixed' ? 'Tốc độ cố định' : 'Tốc độ thích ứng' }}</span><span class="font-mono tabular-nums">{{ roundLabel }}</span></div>
@@ -427,7 +427,7 @@ onBeforeUnmount(() => {
             <div class="h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-foreground transition-[width] duration-500" :style="{ width: `${progress}%` }" /></div>
           </div>
 
-          <div v-if="phase === 'ready' || phase === 'finished'" class="reflex-primary-action flex min-h-10 flex-wrap justify-center gap-2">
+          <div v-if="phase === 'ready' || phase === 'finished'" class="reflex-primary-action flex min-h-10 flex-wrap justify-center gap-2" data-guide="reflex-start">
             <MorseTransportControls :state="phase === 'finished' ? 'finished' : 'idle'" size="lg" start-label="Bắt đầu phát" restart-label="Chơi lại" @start="startGame" />
             <NuxtLink v-if="phase === 'finished' && isFocusedPractice" :to="assessmentLink" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold no-underline hover:bg-muted"><Sparkles class="size-4" />Đánh giá lộ trình với AI</NuxtLink>
           </div>
@@ -435,7 +435,7 @@ onBeforeUnmount(() => {
           <div v-else-if="phase === 'feedback' && feedback" class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs" :class="feedback.correct ? 'border-success/35 bg-success/5 text-success' : 'border-destructive/30 bg-destructive/5 text-destructive'"><Check v-if="feedback.correct" class="size-3.5" /><X v-else class="size-3.5" />{{ feedback.text }}</div>
         </div>
 
-        <section class="reflex-receiver" aria-label="Bản điện đã thu">
+        <section class="reflex-receiver" aria-label="Bản điện đã thu" data-guide="reflex-receiver">
           <div class="reflex-receiver-head">
             <div><div class="eyebrow">BẢN ĐIỆN ĐANG THU</div><div class="mt-1 text-sm font-semibold">Ký tự đã nhận</div></div>
             <span class="font-mono text-[10px] text-muted-foreground">{{ answers.length }} / {{ roundsPerGame }}</span>
@@ -472,7 +472,7 @@ onBeforeUnmount(() => {
           @keydown.space.prevent="mobileSettingsDrag.dismiss()"
         ><span class="sheet-drag-handle" aria-hidden="true" /></button>
         <div v-if="isMobile && focusMode" class="flex items-center justify-between gap-3"><b class="text-sm">Thiết lập trò chơi</b><Button variant="ghost" size="sm" @click="mobileSettingsDrag.dismiss()">Đóng <X class="size-3.5" /></Button></div>
-        <Card class="reflex-settings-card">
+        <Card class="reflex-settings-card" data-guide="reflex-settings">
           <CardHeader><CardTitle>Chế độ chơi</CardTitle><CardDescription>Chọn loại tín hiệu và tốc độ phù hợp.</CardDescription></CardHeader>
           <CardContent class="flex flex-col gap-4">
             <div class="grid grid-cols-2 gap-2">

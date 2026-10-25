@@ -27,9 +27,9 @@ const bestCpm = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <LayoutPageHead title="Tiến bộ" desc="Lịch sử luyện tập, biểu đồ tiến bộ, ký tự yếu và mục tiêu của bạn. Dữ liệu lưu trên thiết bị, không cần mạng." />
-    <Card>
+  <div class="flex flex-col gap-6" data-guide="page-root">
+    <div data-guide="progress-intro"><LayoutPageHead title="Tiến bộ" desc="Lịch sử luyện tập, biểu đồ tiến bộ, ký tự yếu và mục tiêu của bạn. Dữ liệu lưu trên thiết bị, không cần mạng." /></div>
+    <Card data-guide="progress-exam">
       <CardHeader class="flex-row flex-wrap items-center justify-between gap-3">
         <div><CardTitle>Thống kê thi</CardTitle><CardDescription>{{ examSessions.length }} bài thi đã hoàn thành</CardDescription></div>
         <NuxtLink to="/exam/stats" class="inline-flex items-center gap-1.5 text-sm font-medium text-primary no-underline hover:underline">Mở thống kê <ArrowRight class="size-4" /></NuxtLink>
@@ -43,13 +43,13 @@ const bestCpm = computed(() => {
         <p v-else class="py-2 text-sm text-muted-foreground">Bạn chưa hoàn thành bài thi nào. <NuxtLink to="/exam" class="font-medium text-primary no-underline hover:underline">Chọn bài thi đầu tiên →</NuxtLink></p>
       </CardContent>
     </Card>
-    <div class="grid grid-cols-4 gap-3.5 max-lg:grid-cols-2">
+    <div class="grid grid-cols-4 gap-3.5 max-lg:grid-cols-2" data-guide="progress-summary">
       <ProgressTile :icon="Flame" label="Chuỗi ngày luyện" :value="st.current" unit="ngày" :sub="`Dài nhất ${st.best} ngày${st.today ? ' · hôm nay đã luyện' : ''}`" :hot="st.current >= 3" />
       <ProgressTile :icon="Clock" label="Thời gian luyện" :value="Math.round(minutes7)" unit="phút / 7 ngày" :sub="`Tổng cộng ${Math.round(st.totalMin)} phút`" />
       <ProgressTile :icon="Percent" :label="`Chính xác ${days} ngày`" :value="accAvg == null ? '–' : Math.round(accAvg * 100)" :unit="accAvg == null ? '' : '%'" :sub="`${inRange.c} bài trong khoảng`" />
       <ProgressTile :icon="Trophy" label="Tốc độ tốt nhất" :value="bestCpm || '–'" :unit="bestCpm ? 'chữ/phút' : ''" :sub="`Khi đạt ≥ ${settings.goals.acc}% (30 ngày)`" />
     </div>
-    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" data-guide="progress-details">
       <div class="flex min-w-0 flex-col gap-5">
         <ProgressChartsCard v-model:range="range" :series="series" :acc-target="settings.goals.acc" :cpm-target="settings.goals.cpm" />
         <ProgressHistoryCard :sessions="sessions.all" />
