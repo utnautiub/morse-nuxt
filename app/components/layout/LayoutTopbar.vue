@@ -1,20 +1,165 @@
 <script setup lang="ts">
-import { Moon, SlidersHorizontal, Sun } from 'lucide-vue-next'
-import { titleOf } from '~/config/navigation'
+import {
+  AudioLines, BookOpen, Check, ChartLine, ChevronDown, CircleHelp, Gauge, BrainCircuit,
+  Palette, Settings2, Sparkles, Timer, ClipboardCheck,
+} from '@lucide/vue'
+import type { PaletteId } from '~/composables/useAppTheme'
 
 const route = useRoute()
 const settings = useSettingsStore()
 const theme = useAppTheme()
-const title = computed(() => (route.path === '/' ? 'Huấn luyện Morse' : titleOf(route.path)))
+const themeMenuOpen = ref(false)
+const trainingMenuOpen = ref(false)
+const themeMenu = ref<HTMLElement | null>(null)
+const trainingMenu = ref<HTMLElement | null>(null)
+
+const desktopLinks = [
+  { to: '/code', label: 'Bảng mã', match: ['/code'] },
+  { to: '/learn', label: 'Học ký hiệu', match: ['/learn'] },
+  { to: '/reflex', label: 'Phản xạ', match: ['/reflex'] },
+  { to: '/progress', label: 'Tiến bộ', match: ['/progress'] },
+  { to: '/coach', label: 'Huấn luyện viên AI', match: ['/coach'] },
+]
+const progressLink = desktopLinks[3]!
+const coachLink = desktopLinks[4]!
+const trainingLinks = [
+  { to: '/plans', label: 'Bài luyện của tôi', desc: 'Tạo và quản lý lộ trình riêng', icon: BookOpen },
+  { to: '/train/speed', label: 'Theo tốc độ', desc: 'Luyện đều nhịp, tăng dần tốc độ', icon: Gauge },
+  { to: '/train/farnsworth', label: 'Farnsworth', desc: 'Kéo giãn khoảng nghỉ khi mới học', icon: Timer },
+  { to: '/train/koch', label: 'Học theo Koch', desc: 'Học thêm ký tự theo từng cấp độ', icon: AudioLines },
+  { to: '/train/adaptive', label: 'Luyện thông minh', desc: 'Tập trung vào ký tự hay nhầm', icon: Sparkles },
+  { to: '/exam', label: 'Thi kiểm tra', desc: 'Hai đợt: chữ cái và chữ số', icon: ClipboardCheck },
+]
+const fontScales = [0.9, 1, 1.1, 1.2] as const
+const palettes = [
+  { id: 'light' as const, label: 'Trắng', colors: ['#fafafa', '#e4e4e7', '#27272a'] },
+  { id: 'cream' as const, label: 'Kem', colors: ['#f8f4e9', '#dfd1b8', '#393026'] },
+  { id: 'signal' as const, label: 'Sĩ quan Thông tin', colors: ['#fff8e5', '#c51f32', '#ffd72e'] },
+  { id: 'dark' as const, label: 'Tối', colors: ['#101012', '#303036', '#f4f4f5'] },
+] as const
+const title = computed(() => route.path === '/exam/stats' ? 'Thống kê thi' : route.path.startsWith('/exam') ? 'Thi kiểm tra' : route.path === '/' ? 'Giới thiệu' : ({
+  '/code': 'Bảng mã Morse',
+  '/learn': 'Học ký hiệu',
+  '/train/speed': 'Luyện theo tốc độ',
+  '/train/farnsworth': 'Farnsworth',
+  '/train/koch': 'Phương pháp Koch',
+  '/train/adaptive': 'Luyện thông minh',
+  '/reflex': 'Trò chơi phản xạ',
+  '/exam': 'Thi kiểm tra',
+  '/progress': 'Tiến bộ cá nhân',
+  '/coach': 'Huấn luyện viên AI',
+  '/plans': 'Bài luyện của tôi',
+  '/settings': 'Cài đặt',
+  '/help': 'Trợ giúp',
+} as Record<string, string>)[route.path] ?? 'Luyện Morse')
+const active = (match: string[]) => match.some(p => route.path === p || route.path.startsWith(`${p}/`))
+const trainingActive = computed(() => trainingLinks.some(link => route.path === link.to || route.path.startsWith(`${link.to}/`)))
+const activePalette = computed(() => palettes.find(p => p.id === theme.palette.value) ?? palettes[0]!)
+
+function choosePalette(id: PaletteId) {
+  theme.setPalette(id)
+  themeMenuOpen.value = false
+}
+function closeOutside(event: PointerEvent) {
+  const target = event.target as Node
+  if (!themeMenu.value?.contains(target)) themeMenuOpen.value = false
+  if (!trainingMenu.value?.contains(target)) trainingMenuOpen.value = false
+}
+function onGlobalKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    themeMenuOpen.value = false
+    trainingMenuOpen.value = false
+  }
+}
+onMounted(() => {
+  document.addEventListener('pointerdown', closeOutside)
+  document.addEventListener('keydown', onGlobalKey)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', closeOutside)
+  document.removeEventListener('keydown', onGlobalKey)
+})
+watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.value = false })
 </script>
 
 <template>
-  <header class="sticky top-0 z-20 flex items-center justify-between gap-2 border-b bg-card px-3 py-2">
-    <b class="text-base">{{ title }}</b>
-    <div class="flex items-center gap-2">
-      <LayoutStatusLine />
-      <Button variant="ghost" size="icon" aria-label="Cài đặt nhanh" @click="settings.dialogOpen = true"><SlidersHorizontal /></Button>
-      <Button variant="ghost" size="icon" aria-label="Đổi giao diện" @click="theme.toggle()"><Sun v-if="theme.dark.value" /><Moon v-else /></Button>
+  <header class="site-header sticky top-0 z-40 border-b bg-background/92 backdrop-blur-xl">
+    <div class="site-header-inner mx-auto flex min-h-[72px] w-full max-w-[1320px] items-center gap-5 px-6 max-xl:gap-4 max-lg:min-h-[62px] max-lg:px-4">
+      <NuxtLink to="/" class="group flex shrink-0 items-center gap-3 text-foreground no-underline" aria-label="Về trang giới thiệu Morse">
+        <span class="brand-mark"><img src="/icons/morse-logo.png" alt="" width="36" height="36" /></span>
+        <span class="brand-copy flex flex-col leading-none">
+          <span class="text-[14px] font-semibold tracking-[-0.035em]">Morse</span>
+          <span class="mt-1.5 text-[9px] font-medium tracking-[0.13em] text-muted-foreground">LUYỆN TÍN HIỆU</span>
+        </span>
+      </NuxtLink>
+
+      <nav class="hidden min-w-0 flex-1 items-center gap-1 lg:flex" aria-label="Điều hướng chính">
+        <NuxtLink
+          v-for="link in desktopLinks.slice(0, 3)"
+          :key="link.to"
+          :to="link.to"
+          :aria-current="active(link.match) ? 'page' : undefined"
+          class="nav-link inline-flex h-10 items-center rounded-lg border px-3 text-xs font-medium no-underline transition-colors"
+          :class="active(link.match) ? 'nav-link-active' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'"
+        >{{ link.label }}</NuxtLink>
+
+        <div ref="trainingMenu" class="relative">
+          <button type="button" class="nav-link inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors" :class="trainingActive ? 'nav-link-active' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'" :aria-expanded="trainingMenuOpen" aria-haspopup="menu" @click="trainingMenuOpen = !trainingMenuOpen">
+            Luyện tập <ChevronDown class="size-3.5 transition-transform" :class="{ 'rotate-180': trainingMenuOpen }" />
+          </button>
+          <div v-if="trainingMenuOpen" class="header-popover training-popover" role="menu" aria-label="Các cách luyện tập">
+            <div class="popover-heading"><span>CÁC CÁCH LUYỆN</span><span class="font-mono">{{ String(trainingLinks.length).padStart(2, '0') }}</span></div>
+            <NuxtLink v-for="item in trainingLinks" :key="item.to" :to="item.to" role="menuitem" class="training-menu-item" :class="{ 'training-menu-item-active': route.path === item.to || route.path.startsWith(item.to + '/') }" @click="trainingMenuOpen = false">
+              <span class="training-menu-icon"><component :is="item.icon" class="size-4" /></span>
+              <span class="min-w-0 flex-1"><b>{{ item.label }}</b><small>{{ item.desc }}</small></span>
+              <span v-if="route.path === item.to" class="training-active-dot" />
+            </NuxtLink>
+          </div>
+        </div>
+
+        <NuxtLink
+          :to="progressLink.to"
+          :aria-current="active(progressLink.match) ? 'page' : undefined"
+          class="nav-link inline-flex h-10 items-center rounded-lg border px-3 text-xs font-medium no-underline transition-colors"
+          :class="active(progressLink.match) ? 'nav-link-active' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'"
+        >{{ progressLink.label }}</NuxtLink>
+        <NuxtLink
+          :to="coachLink.to"
+          :aria-current="active(coachLink.match) ? 'page' : undefined"
+          class="nav-link inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium no-underline transition-colors"
+          :class="active(coachLink.match) ? 'nav-link-active' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'"
+        ><BrainCircuit class="size-3.5" />{{ coachLink.label }}</NuxtLink>
+      </nav>
+
+      <div class="ml-auto flex shrink-0 items-center gap-2">
+        <div class="mr-1 hidden items-center border-r pr-4 text-[11px] text-muted-foreground xl:flex">
+          <span class="font-mono tabular-nums">{{ Math.round(settings.s.gpm * 5) }} chữ/phút</span>
+        </div>
+        <span class="mr-1 hidden max-w-[118px] truncate text-xs font-medium sm:block lg:hidden">{{ title }}</span>
+
+        <div ref="themeMenu" class="relative">
+          <button type="button" class="palette-trigger" :aria-expanded="themeMenuOpen" aria-haspopup="dialog" aria-label="Đổi màu giao diện" title="Đổi màu giao diện" @click="themeMenuOpen = !themeMenuOpen">
+            <span class="palette-trigger-swatch" :style="{ background: `linear-gradient(135deg, ${activePalette.colors[0]} 0 48%, ${activePalette.colors[1]} 49% 72%, ${activePalette.colors[2]} 73% 100%)` }" />
+            <Palette class="size-4" />
+            <ChevronDown class="size-3 transition-transform" :class="{ 'rotate-180': themeMenuOpen }" />
+          </button>
+          <div v-if="themeMenuOpen" class="header-popover palette-popover" role="dialog" aria-label="Chọn màu giao diện">
+            <div class="popover-heading"><span>MÀU GIAO DIỆN</span><span class="font-mono">{{ palettes.length }} kiểu</span></div>
+            <button v-for="item in palettes" :key="item.id" type="button" class="palette-menu-choice" :aria-pressed="theme.palette.value === item.id" @click="choosePalette(item.id)">
+              <span class="palette-menu-preview" :style="{ background: item.colors[0], borderColor: item.colors[1] }"><i :style="{ background: item.colors[1] }" /><i :style="{ background: item.colors[2] }" /></span>
+              <span class="flex-1 text-left text-sm font-medium">{{ item.label }}</span>
+              <Check v-if="theme.palette.value === item.id" class="size-4 text-primary" />
+            </button>
+            <div class="mx-2 my-2 border-t" />
+            <div class="popover-heading"><span>CỠ CHỮ</span><span class="font-mono">{{ Math.round(theme.fontScale.value * 100) }}%</span></div>
+            <div class="palette-scale-grid">
+              <button v-for="scale in fontScales" :key="scale" type="button" class="palette-scale-choice" :aria-pressed="Math.abs(theme.fontScale.value - scale) < 0.01" @click="theme.setFontScale(scale)">{{ Math.round(scale * 100) }}%</button>
+            </div>
+          </div>
+        </div>
+        <NuxtLink to="/help" class="header-action help-action no-underline" :aria-current="route.path === '/help' ? 'page' : undefined" aria-label="Trợ giúp" title="Trợ giúp"><CircleHelp class="size-4" /></NuxtLink>
+        <Button variant="outline" size="icon" class="header-action" aria-label="Cài đặt nhanh" title="Cài đặt nhanh" @click="settings.dialogOpen = true"><Settings2 class="size-4" /></Button>
+      </div>
     </div>
   </header>
 </template>

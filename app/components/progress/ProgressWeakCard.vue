@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Target } from 'lucide-vue-next'
+import { Target } from '@lucide/vue'
 import { confusions } from '~/utils/stats'
 
 /** Thống kê lỗi theo ký tự (ví dụ S 92%, H 61%, Q 48%) và các cặp hay nhầm. */

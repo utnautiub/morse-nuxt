@@ -10,12 +10,8 @@ const options = PROFILES.map(p => ({ value: p.id as string, label: p.label }))
 <template>
   <div class="flex flex-col gap-4">
     <SettingsSpeedField />
-    <Field label="Tần số tone" :right="settings.s.tone + ' Hz'">
-      <Slider :model-value="settings.s.tone" :min="300" :max="1200" :step="10" aria-label="Tần số tone" @update:model-value="settings.set({ tone: $event })" />
-    </Field>
-    <Field label="Âm lượng" :right="settings.s.vol + '%'">
-      <Slider :model-value="settings.s.vol" aria-label="Âm lượng" @update:model-value="settings.set({ vol: $event })" />
-    </Field>
+    <SettingsToneField />
+    <SettingsVolumeField />
     <Field label="Hoàn cảnh thu">
       <Select :model-value="settings.s.profile" :options="options" aria-label="Hoàn cảnh thu" @update:model-value="settings.set({ profile: $event as ProfileId })" />
     </Field>

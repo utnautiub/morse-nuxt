@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, RotateCcw, Save } from 'lucide-vue-next'
+import { Check, RotateCcw, Save } from '@lucide/vue'
 import { summarize } from '~/utils/settings-summary'
 
 /** Bộ mặc định của người dùng: lưu cài đặt hiện tại, áp dụng lại cho mọi mục, khôi phục gốc. */

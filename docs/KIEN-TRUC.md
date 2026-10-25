@@ -15,7 +15,7 @@
 
 ## Mô hình dữ liệu (`app/utils/db/idb.ts`)
 
-Mọi dữ liệu người dùng là **bản ghi** trong IndexedDB, đồng thời có bản sao trong bộ nhớ để đọc đồng bộ:
+Mọi dữ liệu cá nhân là **bản ghi** trong IndexedDB, đồng thời có bản sao trong bộ nhớ để đọc đồng bộ:
 
 ```ts
 { id, type, data, updatedAt, deleted, dirty }   // dirty = 1: chưa đồng bộ lên máy chủ
@@ -24,7 +24,7 @@ Mọi dữ liệu người dùng là **bản ghi** trong IndexedDB, đồng th�
 | `id` | `type` | Nội dung |
 |---|---|---|
 | `settings`, `settings-default` | pref | Cài đặt chung / bộ mặc định (`FACTORY` trong `stores/settings.ts`) |
-| `presets`, `goals`, `names`, `bank`, `last-page` | pref | Cấu hình đã lưu, mục tiêu, bảng tên chữ cái, bản điện của giáo viên, mục đang học |
+| `presets`, `goals`, `names`, `last-page` | pref | Cấu hình đã lưu, mục tiêu cá nhân, bảng tên chữ cái, mục đang học |
 | `tr-speed`, `tr-farnsworth`, `tr-koch`, `tr-adaptive` | pref | Tham số từng phương pháp luyện (có mức Koch) |
 | `s:<ts>:<rand>` | session | Một lần luyện/thi |
 
@@ -62,4 +62,4 @@ Ký tự < 90% (≥ 3 lần gặp) là “yếu”; nhóm yếu chiếm `min(80%
 
 ## PWA
 
-`@vite-pwa/nuxt` (Workbox) precache toàn bộ JS/CSS/HTML/icon/`public/audio`; `registerType: 'prompt'` để báo “Có bản mới” thay vì tự tải lại giữa lúc luyện; thư viện MP3 (cdnjs) được lưu runtime lần tải đầu. Định tuyến dùng hash (`#/…`) nên chạy trên mọi máy chủ tĩnh.
+`@vite-pwa/nuxt` (Workbox) precache các tệp JS/CSS/HTML/icon/`public/audio`; `registerType: 'prompt'` để báo “Có bản mới” thay vì tự tải lại giữa lúc luyện. Bộ mã hóa `@breezystack/lamejs` được đóng gói thành chunk JavaScript nội bộ và nằm trong danh sách precache, không tải từ CDN. Định tuyến dùng hash (`#/…`) nên chạy trên mọi máy chủ tĩnh.

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { alignGroups, alignStats, buildTimeline, gradeGroups, GROUPS, groupChars, KOCH, MORSE, mergeAlign } from '../../app/utils/morse'
+import { alignGroups, alignStats, buildTimeline, gradeGroups, GROUPS, groupChars, KOCH, MORSE, mergeAlign, normalizeKochFocusCharacters, patternOf } from '../../app/utils/morse'
 import { frame, generate, KINDS } from '../../app/utils/messages'
 
 const near = (a: number, b: number, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≉ ${b}`)
@@ -35,8 +35,15 @@ test('Farnsworth: giãn riêng ký tự và nhóm', () => {
 test('số tắt rút ngắn chữ số', () => {
   assert.ok(buildTimeline('0123456789', { cpm: 75, abbrev: true }).total < buildTimeline('0123456789', { cpm: 75 }).total)
 })
+test('số tắt chỉ tác động chữ số, không làm đổi mã chữ cái', () => {
+  assert.equal(patternOf('0', true), '-')
+  assert.equal(patternOf('5', true), '.')
+  assert.equal(patternOf('A', true), MORSE.A)
+  assert.equal(patternOf('5', false), MORSE['5'])
+  assert.ok(buildTimeline('A5', { cpm: 75, abbrev: true }).total < buildTimeline('A5', { cpm: 75, abbrev: false }).total)
+})
 test('khung bản điện mở đầu "=" và kết thúc "+"', () => {
-  assert.match(frame('AAAAA', { header: true, nr: '123', kind: 'letters' }), /^= MSG ENG NR 123 = AAAAA \+$/)
+  assert.equal(frame('AAAAA', { header: true, nr: '123', kind: 'letters' }), '= AAAAA +')
   assert.equal(frame('AAAAA', { header: false }), 'AAAAA')
 })
 test('mọi loại bản điện đều sinh được và mã hóa được thành Morse', () => {
@@ -49,4 +56,11 @@ test('mọi loại bản điện đều sinh được và mã hóa được thà
 test('nhóm ký tự học: mọi ký tự đều có mã; Koch có 40 ký tự', () => {
   for (const g of GROUPS) for (const c of groupChars(g)) assert.ok(MORSE[c], `${g.id}: thiếu mã của ${c}`)
   assert.equal(KOCH.length, 40); assert.ok(KOCH.every(c => MORSE[c]))
+})
+
+test('chuẩn hóa ký tự cho bài luyện Koch tùy chỉnh', () => {
+  assert.deepEqual(normalizeKochFocusCharacters('sh'), ['S', 'H'])
+  assert.deepEqual(normalizeKochFocusCharacters('S-H-S'), ['S', 'H'])
+  assert.deepEqual(normalizeKochFocusCharacters(['SH', 'KM']), ['S', 'H'])
+  assert.deepEqual(normalizeKochFocusCharacters('🙂'), [])
 })

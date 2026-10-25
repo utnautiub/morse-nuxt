@@ -4,10 +4,11 @@ defineProps<{ title: string; desc?: string }>()
 </script>
 
 <template>
-  <header class="flex flex-wrap items-start justify-between gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-3">
-    <div>
-      <h1 class="text-[1.75rem] font-bold leading-tight tracking-tight max-sm:text-2xl">{{ title }}</h1>
-      <p v-if="desc" class="mt-1.5 max-w-prose text-muted-foreground max-sm:text-sm">{{ desc }}</p>
+  <header class="page-heading flex flex-wrap items-end justify-between gap-5 border-b pb-5 max-sm:flex-col max-sm:items-stretch max-sm:gap-3">
+    <div class="min-w-0">
+      <div class="eyebrow mb-2">MORSE <span class="opacity-60">/</span> KHU VỰC LUYỆN TẬP</div>
+      <h1 class="text-[clamp(1.8rem,3vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.055em]">{{ title }}</h1>
+      <p v-if="desc" class="mt-2 max-w-[68ch] text-sm leading-6 text-muted-foreground">{{ desc }}</p>
     </div>
     <div class="flex flex-wrap items-center gap-2 max-sm:justify-between">
       <slot />

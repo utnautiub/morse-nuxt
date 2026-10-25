@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download } from 'lucide-vue-next'
+import { Download } from '@lucide/vue'
 import type { TrainingState } from '~/composables/useTraining'
 
 /** Ghi bản điện ra tệp .zip (MP3 + đáp án) để nghe trên máy nghe nhạc, điện thoại… */

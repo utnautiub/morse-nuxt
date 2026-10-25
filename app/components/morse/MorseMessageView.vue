@@ -17,10 +17,14 @@ const rows = computed(() => {
   for (let i = 0; i < groups.length; i += per.value) out.push(groups.slice(i, i + per.value))
   return out
 })
-/** Số thứ tự nhóm ở cuối hàng, chỉ hiện khi chia hết cho 10 (như phần mềm gốc). */
+/** Số thứ tự nhóm ở cuối hàng; bỏ dấu khung đầu/cuối khi đang phát đầu bản điện. */
 const countAt = (ri: number, len: number): number | '' => {
-  const last = ri * per.value + len - props.skip
-  return props.counts && last > 0 && last % 10 === 0 ? last : ''
+  if (!props.counts) return ''
+  const tokens = props.src.split(' ').filter(Boolean)
+  const rowEnd = Math.min(tokens.length, ri * per.value + len)
+  const countEnd = props.skip > 0 ? Math.min(rowEnd, tokens.length - 1) : rowEnd
+  const last = Math.max(0, countEnd - props.skip)
+  return last > 0 && last % 10 === 0 ? last : ''
 }
 </script>
 

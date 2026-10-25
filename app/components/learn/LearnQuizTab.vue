@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Dices, Eye, Repeat, Save } from 'lucide-vue-next'
+import { Dices, Eye, Repeat, Save } from '@lucide/vue'
 import { ALL_CHARS, buildTimeline, DIGITS, GROUPS, groupById, groupChars, LETTERS } from '~/utils/morse'
 import { toPlayOpts, toTimingOpts } from '~/utils/audio'
 import { weakChars } from '~/utils/stats'
 import type { PerChar, Confusions } from '~/types'
 
-/** Luyện nghe nhận ký tự: chọn nhóm, nghe rồi gõ hoặc xem mã rồi gõ. Kết quả được ghi vào lịch sử. */
+/** Luyện nhận diện Morse: nghe rồi gõ hoặc xem riêng mã chấm-gạch rồi nhập ký tự. */
 const props = defineProps<{ pool: string }>()
 const emit = defineEmits<{ (e: 'update:pool', v: string): void }>()
 
@@ -17,6 +17,7 @@ const player = useMorsePlayer()
 const mode = ref<'listen' | 'look'>('listen')
 const cur = ref<string | null>(null)
 const val = ref('')
+const answerInput = ref<HTMLInputElement | null>(null)
 const stat = ref({ ok: 0, n: 0 })
 const reveal = ref(false)
 const last = ref<{ ok: boolean; c: string } | null>(null)
@@ -41,9 +42,10 @@ const poolInfo = computed(() => {
   if (p === 'both') return { chars: [...LETTERS, ...DIGITS], abbrev: null }
   if (p === 'weak') return { chars: weakChars(sessions.table, { minN: 2, below: 0.85, limit: 8 }), abbrev: null }
   const g = groupById(p.slice(2))
-  return g ? { chars: groupChars(g), abbrev: !!g.abbrev } : { chars: LETTERS, abbrev: null }
+  return g ? { chars: groupChars(g), abbrev: g.abbrev ? true : null } : { chars: LETTERS, abbrev: null }
 })
 const abbrev = computed(() => poolInfo.value.abbrev ?? settings.s.abbrev)
+const poolHasDigits = computed(() => poolInfo.value.abbrev !== true && poolInfo.value.chars.some(char => /^\d$/.test(char)))
 const options = computed(() => [
   { value: 'letters', label: 'Tất cả chữ cái' }, { value: 'digits', label: 'Tất cả chữ số' }, { value: 'both', label: 'Chữ cái và chữ số' },
   ...GROUPS.filter(g => !['az', 'digits'].includes(g.id)).map(g => ({ value: 'g:' + g.id, label: 'Nhóm: ' + g.title })),
@@ -52,6 +54,12 @@ const options = computed(() => [
 const useAbbrev = (c: string) => abbrev.value && /[0-9]/.test(c)
 
 const say = (c: string) => player.play(buildTimeline(c, toTimingOpts(settings.s, { abbrev: useAbbrev(c), charSpace: 1, wordSpace: 1 })), toPlayOpts(settings.s))
+async function focusAnswerInput() {
+  await nextTick()
+  answerInput.value?.focus({ preventScroll: true })
+  answerInput.value?.select()
+}
+
 function next() {
   const chars = poolInfo.value.chars
   if (!chars.length) { push('Chưa có ký tự hay sai. Hãy luyện thêm vài lượt ở các nhóm khác.'); return }
@@ -59,10 +67,12 @@ function next() {
   do { c = chars[Math.floor(Math.random() * chars.length)]! } while (chars.length > 1 && c === cur.value)
   cur.value = c; val.value = ''; reveal.value = false; last.value = null
   if (mode.value === 'listen') say(c)
+  void focusAnswerInput()
 }
 function answer(e: Event) {
+  if (last.value) return
   const el = e.target as HTMLInputElement
-  const c = el.value.toUpperCase().slice(-1)
+  const c = el.value.toUpperCase().replace(/[^A-Z0-9.,?/=+()@]/g, '').slice(-1)
   val.value = c; el.value = c
   if (!cur.value || !c) return
   const ok = c === cur.value
@@ -74,13 +84,13 @@ function answer(e: Event) {
   stat.value = { ok: stat.value.ok + (ok ? 1 : 0), n: stat.value.n + 1 }
   last.value = { ok, c }
   if (ok) setTimeout(next, 600)
-  else { reveal.value = true; if (mode.value === 'look') say(cur.value) }
+  else { reveal.value = true }
 }
-function changePool(v: string) { flush(); emit('update:pool', v); cur.value = null; reveal.value = false }
-function changeMode(v: string) { mode.value = v as 'listen' | 'look'; cur.value = null; reveal.value = false }
+function changePool(v: string) { flush(); emit('update:pool', v); cur.value = null; val.value = ''; reveal.value = false; last.value = null }
+function changeMode(v: string) { mode.value = v as 'listen' | 'look'; cur.value = null; val.value = ''; reveal.value = false; last.value = null }
 const finish = () => { flush(); push('Đã lưu lượt luyện.', 'ok') }
 
-useHotkeys(() => ({ r: () => { if (cur.value) say(cur.value) }, enter: next, esc: () => player.stop() }))
+useHotkeys(() => ({ r: () => { if (mode.value === 'listen' && cur.value) say(cur.value) }, enter: next, esc: () => player.stop() }))
 </script>
 
 <template>
@@ -88,7 +98,7 @@ useHotkeys(() => ({ r: () => { if (cur.value) say(cur.value) }, enter: next, esc
     <CardHeader class="flex-row flex-wrap items-start justify-between gap-4 max-sm:flex-col">
       <div>
         <CardTitle>Luyện nghe nhận ký tự</CardTitle>
-        <CardDescription>{{ poolInfo.chars.length ? `${poolInfo.chars.length} ký tự: ${poolInfo.chars.join(' ')}` : 'Chưa có ký tự nào trong nhóm này.' }}</CardDescription>
+        <CardDescription>{{ poolInfo.chars.length ? `${poolInfo.chars.length} ký tự trong nhóm luyện` : 'Chưa có ký tự nào trong nhóm này.' }}</CardDescription>
       </div>
       <div class="flex items-center gap-2">
         <Badge variant="secondary">Đúng {{ stat.ok }}/{{ stat.n }}</Badge>
@@ -100,30 +110,52 @@ useHotkeys(() => ({ r: () => { if (cur.value) say(cur.value) }, enter: next, esc
       <Field label="Kiểu luyện">
         <Segmented :model-value="mode" :options="[{ value: 'listen', label: 'Nghe rồi gõ' }, { value: 'look', label: 'Xem mã rồi gõ' }]" @update:model-value="changeMode($event)" />
       </Field>
-      <div class="flex flex-wrap items-center gap-2">
-        <Button @click="next"><Dices />{{ cur ? 'Ký tự khác' : 'Bắt đầu' }}</Button>
-        <Button variant="outline" :disabled="!cur" @click="cur && say(cur)"><Repeat />Nghe lại</Button>
+      <SwitchRow v-if="poolHasDigits" label="Phát số tắt" hint="Chỉ rút gọn mã khi ký tự đang luyện là chữ số." :model-value="settings.s.abbrev" @update:model-value="settings.set({ abbrev: $event })" />
+      <p class="text-xs leading-5 text-muted-foreground">{{ mode === 'listen' ? 'Bắt đầu nghe, nhận diện âm thanh rồi gõ ký tự trên bàn phím. Con trỏ sẽ tự sẵn sàng — không cần chạm vào ô nhập.' : 'Mã chấm-gạch sẽ hiện ra, không hiện chữ cái. Hãy tự nhận diện mã rồi gõ ký tự tương ứng.' }}</p>
+      <div class="quiz-start-row flex flex-wrap items-center gap-2">
+        <Button @click="next"><Dices />{{ cur ? 'Ký tự tiếp theo' : (mode === 'listen' ? 'Bắt đầu nghe và gõ' : 'Bắt đầu xem mã rồi gõ') }}</Button>
+        <Button v-if="mode === 'listen'" variant="outline" :disabled="!cur" @click="cur && say(cur)"><Repeat />Nghe lại</Button>
         <Button variant="ghost" :disabled="!cur" @click="reveal = true"><Eye />Xem đáp án</Button>
-        <MorseLamp :on="player.lamp.value" />
+        <MorseLamp v-if="mode === 'listen'" :on="player.lamp.value" />
       </div>
-      <div v-if="mode === 'look' && cur" class="flex justify-center py-2"><MorseGlyph :ch="cur" :abbrev="useAbbrev(cur)" big :mask="!reveal" /></div>
+      <div v-if="mode === 'look' && cur" class="quiz-code-prompt" role="group" aria-label="Mã Morse cần nhận diện">
+        <span class="eyebrow">NHẬN DIỆN MÃ CHẤM — GẠCH</span>
+        <MorsePattern :ch="cur" :abbrev="useAbbrev(cur)" big :preview="mode === 'look'" :preview-character="mode !== 'look' || reveal" label="Mã Morse cần nhận diện, chưa hiện đáp án" />
+      </div>
+      <div v-if="cur && mode === 'listen'" class="quiz-typing-hint" aria-live="polite">
+        <span class="quiz-typing-hint-mark" aria-hidden="true">⌨</span>
+        <span><b>Gõ trực tiếp trên bàn phím</b><small>Ô nhập đã tự sẵn sàng — không cần bấm chuột vào ô.</small></span>
+      </div>
       <input
+        ref="answerInput"
         :value="val"
         :disabled="!cur"
+        :readonly="!!last"
         maxlength="2"
-        class="h-14 w-full rounded-md border border-input bg-card px-3 text-center font-mono text-2xl tracking-widest focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20 disabled:opacity-50"
-        :placeholder="cur ? '?' : 'Nhấn “Bắt đầu”'" autocomplete="off" autocapitalize="characters" aria-label="Ký tự nghe được"
+        class="quiz-answer-input h-14 w-full rounded-md border border-input bg-card px-3 text-center font-mono text-2xl tracking-widest focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20 disabled:opacity-50"
+        :class="{ 'is-correct': last?.ok, 'is-wrong': last && !last.ok }"
+        :placeholder="cur ? (mode === 'listen' ? 'Gõ ký tự bạn vừa nghe' : 'Gõ ký tự tương ứng với mã') : (mode === 'listen' ? 'Bấm “Bắt đầu nghe và gõ” để bắt đầu' : 'Bấm “Bắt đầu xem mã rồi gõ” để bắt đầu')" autocomplete="off" autocapitalize="characters" spellcheck="false" :aria-label="mode === 'listen' ? 'Gõ ký tự nghe được' : 'Nhập ký tự theo mã Morse đang hiển thị'"
         @input="answer"
       />
-      <div v-if="reveal && cur" class="flex items-center gap-4 rounded-lg bg-muted p-3">
-        <MorseGlyph v-if="mode === 'listen'" :ch="cur" :abbrev="useAbbrev(cur)" big />
-        <p class="text-sm">
-          <template v-if="last && !last.ok">Bạn gõ <b>{{ last.c }}</b>, đáp án đúng là <b>{{ cur }}</b>.</template>
-          <template v-else>Đáp án: <b>{{ cur }}</b>.</template>
-          <Button variant="link" size="sm" @click="next">Ký tự tiếp theo</Button>
-        </p>
+      <div v-if="reveal && cur && !last" class="quiz-answer-feedback quiz-reveal-answer" role="status" aria-live="polite">
+        <div class="min-w-0 flex-1">
+          <b>Đáp án: {{ cur }}</b>
+          <p>Mã Morse tương ứng với ký tự này:</p>
+          <div class="mt-2 flex flex-col items-start gap-2"><MorseGlyph :ch="cur" :abbrev="useAbbrev(cur)" big /></div>
+        </div>
+        <Button size="sm" variant="outline" @click="next">Ký tự tiếp theo</Button>
       </div>
-      <MorseHotkeyHint :items="[['R', 'nghe lại'], ['Enter', 'ký tự khác'], ['Esc', 'dừng']]" />
+      <div v-if="last && cur" class="quiz-answer-feedback" :class="last.ok ? 'is-correct' : 'is-wrong'" role="status" aria-live="polite">
+        <span class="quiz-feedback-icon" aria-hidden="true">{{ last.ok ? '✓' : '×' }}</span>
+        <div class="min-w-0 flex-1">
+          <b>{{ last.ok ? 'Chính xác!' : 'Chưa đúng' }}</b>
+          <p v-if="last.ok">Tốt lắm. Ký tự tiếp theo sẽ tự phát sau một chút.</p>
+          <p v-else>Bạn gõ <strong>{{ last.c }}</strong>, tín hiệu đúng là <strong>{{ cur }}</strong>. Hãy nghe lại hoặc chuyển sang ký tự tiếp theo.</p>
+          <div v-if="reveal" class="mt-2"><MorseGlyph :ch="cur" :abbrev="useAbbrev(cur)" big /></div>
+        </div>
+        <Button v-if="!last.ok" size="sm" variant="outline" @click="next">Ký tự tiếp theo</Button>
+      </div>
+      <MorseHotkeyHint :items="[['R', 'nghe lại'], ['Enter', 'ký tự tiếp theo'], ['Esc', 'dừng']]" />
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs text-muted-foreground">Kết quả được lưu vào “Tiến bộ” để gợi ý các ký tự bạn hay nhầm.</p>
         <Button variant="outline" size="sm" :disabled="pending < 3" @click="finish"><Save />Kết thúc lượt</Button>

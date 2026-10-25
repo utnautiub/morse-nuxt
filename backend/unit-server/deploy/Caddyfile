@@ -1,7 +1,0 @@
-# CHƯA CHẠY THỬ. HTTPS tự động (Let's Encrypt) khi DOMAIN là tên miền công khai trỏ về máy chủ.
-# Mạng nội bộ không có tên miền công khai: dùng "tls internal" bên dưới rồi cài chứng chỉ gốc của Caddy lên các thiết bị.
-{$DOMAIN} {
-  # tls internal
-  encode gzip
-  reverse_proxy morse:8080
-}

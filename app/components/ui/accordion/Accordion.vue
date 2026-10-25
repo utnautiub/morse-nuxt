@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown } from 'lucide-vue-next'
+import { ChevronDown } from '@lucide/vue'
 
 defineProps<{ items: { title: string; body: string }[] }>()
 const openIdx = ref(0)
@@ -13,7 +13,7 @@ const openIdx = ref(0)
         <ChevronDown class="size-4 text-muted-foreground transition-transform" :class="openIdx === i ? 'rotate-180' : ''" />
       </button>
       <!-- eslint-disable-next-line vue/no-v-html -->
-      <div v-if="openIdx === i" class="help-body flex max-w-prose flex-col gap-3 px-1 pb-4" v-html="it.body" />
+      <div v-if="openIdx === i" class="help-body flex w-full flex-col gap-3 px-1 pb-4" v-html="it.body" />
     </div>
   </div>
 </template>

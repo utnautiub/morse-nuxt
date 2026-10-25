@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Download, RefreshCw, Upload } from 'lucide-vue-next'
+import { Check, Download, RefreshCw, Upload } from '@lucide/vue'
 import { deviceId, exportJSON, getSyncCfg, importJSON, setSyncCfg, syncNow } from '~/utils/db'
 import { saveFile } from '~/utils/files'
 

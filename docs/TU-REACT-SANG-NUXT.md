@@ -25,7 +25,7 @@ Bản React (thư mục `morse-trainer/`, đã chạy thử đầy đủ) là th
 ## Các chỗ cần kiểm tra đầu tiên khi chạy thật
 
 1. `@vite-pwa/nuxt`: `$pwa.needRefresh` / `updateServiceWorker` (tên thuộc tính theo tài liệu; nếu khác, sửa ở `composables/usePwa.ts` — đã truy cập an toàn bằng `?.`).
-2. Tên icon lucide (`ChartLine`, `CircleHelp`, `House`…): đổi theo phiên bản `lucide-vue-next` đang cài nếu thiếu.
+2. Tên icon Lucide (`ChartLine`, `CircleHelp`, `House`…): kiểm tra exports của `@lucide/vue` đang cài nếu thiếu.
 3. `imports.dirs: ['utils/*/index.ts', 'stores']` và `components` trong `nuxt.config.ts`: nếu Nuxt cảnh báo trùng tên import, bỏ các tệp con khỏi `index.ts`.
 4. Lớp Tailwind 4 dùng giá trị số tùy ý (`min-h-22`, `max-w-295`, `bg-destructive/8`…): nếu một lớp không có tác dụng, thay bằng giá trị tương đương `[...]`.
 5. Hành vi `defineModel` với ô nhập tự lọc ký tự: các ô cần lọc dùng `<input>` thuần (xem `LearnQuizTab`, `ExamGroupGrid`) để tránh lệch trạng thái.

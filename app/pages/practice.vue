@@ -1,7 +1,6 @@
 <script setup lang="ts">
-useHead({ title: 'Bài tập thu bản điện' })
+await navigateTo('/reflex', { replace: true })
+useHead({ title: 'Trò chơi phản xạ Morse' })
 </script>
 
-<template>
-  <PracticeView />
-</template>
+<template><div /></template>

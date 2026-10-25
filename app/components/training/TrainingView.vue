@@ -1,33 +1,59 @@
 <script setup lang="ts">
-import { TRAIN_TITLES, type TrainVariant } from '~/config/training'
+import { AudioLines, Gauge, Sparkles, Timer } from '@lucide/vue'
+import { TRAIN_TITLES, TRAIN_VARIANTS, type TrainVariant } from '~/config/training'
 
-/** Trang luyện thu: ghép các thẻ; toàn bộ logic nằm trong composables/useTraining.ts. */
+/** Trang luyện thu: khi bắt đầu phát, bố cục chuyển sang vùng nhập tập trung thay vì cuộn xuống. */
 const props = defineProps<{ variant: TrainVariant }>()
 const t = useTraining(props.variant)
 const head = TRAIN_TITLES[props.variant]
+const modeLinks = [
+  { variant: 'speed' as const, label: 'Theo tốc độ', icon: Gauge },
+  { variant: 'farnsworth' as const, label: 'Farnsworth', icon: Timer },
+  { variant: 'koch' as const, label: 'Học theo Koch', icon: AudioLines },
+  { variant: 'adaptive' as const, label: 'Luyện thông minh', icon: Sparkles },
+].filter(item => TRAIN_VARIANTS.includes(item.variant))
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <LayoutPageHead :title="head.title" :desc="head.desc" />
-    <TrainingKochCard v-if="variant === 'koch'" :t="t" />
-    <TrainingAdaptiveCard v-if="variant === 'adaptive'" :t="t" />
-    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div class="flex min-w-0 flex-col gap-5">
-        <TrainingMessageCard :t="t" />
-        <TrainingTypedCard :t="t" />
-        <TrainingReadCard :t="t" />
+  <div class="training-view flex flex-col gap-6" :class="{ 'is-training-focus': t.focusMode }">
+    <div class="training-page-heading"><LayoutPageHead :title="head.title" :desc="head.desc" /></div>
+    <section v-if="t.focusCharacters.length" class="training-focus-banner flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/[.035] px-4 py-3">
+      <div class="min-w-0"><b class="text-sm">Bài luyện theo đề xuất cá nhân</b><p class="mt-1 text-xs text-muted-foreground">Bản điện chỉ dùng các ký tự: <span class="font-mono font-semibold text-foreground">{{ t.focusCharacters.join(' · ') }}</span></p></div>
+      <NuxtLink :to="`/train/${variant}`" class="shrink-0 text-xs font-medium text-primary underline-offset-4 hover:underline">Bỏ giới hạn ký tự</NuxtLink>
+    </section>
+    <nav class="training-mode-switcher" aria-label="Chuyển phương pháp luyện tập">
+      <span class="training-mode-switcher-label">ĐỔI CÁCH LUYỆN</span>
+      <div class="training-mode-switcher-options">
+        <NuxtLink
+          v-for="item in modeLinks"
+          :key="item.variant"
+          :to="`/train/${item.variant}`"
+          class="training-mode-switcher-link"
+          :class="{ 'is-active': variant === item.variant }"
+          :aria-current="variant === item.variant ? 'page' : undefined"
+        ><component :is="item.icon" class="size-4" /><span>{{ item.label }}</span></NuxtLink>
       </div>
-      <div class="flex min-w-0 flex-col gap-5">
-        <TrainingParamsCard :t="t" />
-        <Card>
-          <CardHeader>
-            <CardTitle>Tốc độ, âm thanh và nhiễu</CardTitle>
-            <CardDescription>Chọn hoàn cảnh thu để luyện sát điều kiện thật.</CardDescription>
-          </CardHeader>
-          <CardContent><SettingsAudioPanel /></CardContent>
-        </Card>
-        <TrainingExportCard :t="t" />
+    </nav>
+    <div v-if="variant === 'koch'" class="training-focus-prelude"><TrainingKochCard :t="t" /></div>
+    <div v-if="variant === 'adaptive'" class="training-focus-prelude"><TrainingAdaptiveCard :t="t" /></div>
+    <div class="training-workspace grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" :class="{ 'is-focus-mode': t.focusMode }">
+      <div class="training-workspace-main flex min-w-0 flex-col gap-5">
+        <div class="training-block training-block-message"><TrainingMessageCard :t="t" /></div>
+        <div class="training-block training-block-typed"><TrainingTypedCard :t="t" /></div>
+        <div class="training-block training-block-read"><TrainingReadCard :t="t" /></div>
+      </div>
+      <div class="training-workspace-side flex min-w-0 flex-col gap-5">
+        <div class="training-params-slot"><TrainingParamsCard :t="t" /></div>
+        <div class="training-audio-slot">
+          <Card>
+            <CardHeader>
+              <CardTitle>Tốc độ, âm thanh và nhiễu</CardTitle>
+              <CardDescription>Chọn hoàn cảnh thu để luyện sát điều kiện thật.</CardDescription>
+            </CardHeader>
+            <CardContent><SettingsAudioPanel /></CardContent>
+          </Card>
+        </div>
+        <div class="training-export-slot"><TrainingExportCard :t="t" /></div>
       </div>
     </div>
   </div>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="250" viewBox="0 0 620 250" role="img" aria-labelledby="title desc">
+  <title id="title">Ảnh tư thế ngồi luyện Morse đang cập nhật</title>
+  <desc id="desc">Vị trí chờ ảnh minh họa tư thế ngồi luyện Morse, kích thước 620 x 250.</desc>
+  <rect x="1" y="1" width="618" height="248" rx="16" fill="#f8f5ef" stroke="#d9d0c1" stroke-width="2" stroke-dasharray="8 7"/>
+  <g fill="none" stroke="#a69b8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".8">
+    <rect x="277" y="66" width="66" height="50" rx="8"/>
+    <path d="M290 129h40M310 116v13"/>
+    <path d="M287 87l15 14 30-30" opacity=".38"/>
+  </g>
+  <text x="310" y="166" text-anchor="middle" fill="#5f574d" font-family="Arial, sans-serif" font-size="21" font-weight="600">Ảnh minh họa đang cập nhật…</text>
+  <text x="310" y="192" text-anchor="middle" fill="#81776a" font-family="Arial, sans-serif" font-size="13">Tư thế ngồi luyện Morse · 620 × 250</text>
+</svg>

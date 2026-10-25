@@ -1,10 +1,18 @@
 import tailwindcss from '@tailwindcss/vite'
 
 // Ứng dụng chạy hoàn toàn ở trình duyệt (SPA, ssr: false) để mở và dùng được khi không có mạng.
-// `nuxt generate` tạo ra .output/public — thư mục tĩnh để đưa lên máy chủ HTTPS.
+// Dùng `nuxt build` trên Vercel để đóng gói PWA và route API máy chủ Gemini.
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   ssr: false,
+  runtimeConfig: {
+    // Chỉ phía máy chủ. Tuyệt đối không chuyển các khóa này vào runtimeConfig.public.
+    geminiApiKey: '',
+    geminiModel: 'gemini-3.5-flash-lite',
+    // Tùy chọn: Redis REST dùng chung để giới hạn lượt AI giữa các Vercel Function.
+    upstashRedisRestUrl: '',
+    upstashRedisRestToken: '',
+  },
   devtools: { enabled: false },
   modules: ['@pinia/nuxt', '@vite-pwa/nuxt'],
   css: ['~/assets/css/main.css'],
@@ -16,8 +24,8 @@ export default defineNuxtConfig({
   imports: { dirs: ['utils/*/index.ts', 'stores'] },
 
   components: [
-    { path: '~/components/ui', pathPrefix: false },           // shadcn-style: <Button>, <Card>…
-    { path: '~/components', pathPrefix: true, ignore: ['ui/**'] }, // components/morse/MorseTape.vue → <MorseTape>
+    { path: '~/components/ui', pathPrefix: false, extensions: ['.vue'] }, // Chỉ quét Vue SFC, tránh index.ts trùng tên với component.
+    { path: '~/components', pathPrefix: true, extensions: ['.vue'], ignore: ['ui/**'] }, // components/morse/MorseTape.vue → <MorseTape>
   ],
 
   app: {
@@ -27,7 +35,7 @@ export default defineNuxtConfig({
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'description', content: 'Luyện thu Morse offline: Koch, Farnsworth, luyện thông minh, thi và chấm điểm.' },
-        { name: 'theme-color', content: '#165f5f' },
+        { name: 'theme-color', content: '#fff8e5' },
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-title', content: 'Morse' },
@@ -51,8 +59,8 @@ export default defineNuxtConfig({
       scope: '/',
       display: 'standalone',
       orientation: 'any',
-      background_color: '#f4f6f8',
-      theme_color: '#165f5f',
+      background_color: '#fff8e5',
+      theme_color: '#fff8e5',
       categories: ['education'],
       icons: [
         { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -62,22 +70,26 @@ export default defineNuxtConfig({
       shortcuts: [
         { name: 'Luyện thông minh', url: '/train/adaptive' },
         { name: 'Tiến bộ', url: '/progress' },
-        { name: 'Tự kiểm tra', url: '/exam/self' },
+        { name: 'Thi cơ bản', url: '/exam/basic' },
+        { name: 'Thống kê thi', url: '/exam/stats' },
       ],
     },
     workbox: {
       navigateFallback: '/',
+      // API AI phải luôn đi mạng; không bao giờ trả shell offline thay cho phản hồi API.
+      navigateFallbackDenylist: [/^\/api\//],
       // Vercel trả HTML shell từ serverless function, nên Workbox không tự thấy
       // một index.html tĩnh. Cache trang gốc trong lúc cài SW để app khởi động offline.
       additionalManifestEntries: [{ url: '/', revision: null }],
-      globPatterns: ['**/*.{js,css,html,png,svg,ico,mp3,webmanifest}'],     // lưu cả giọng đọc và nhiễu (public/audio)
+      globPatterns: ['**/*.{js,css,html,png,svg,ico,mp3,webmanifest}'],     // gồm cả chunk mã hóa MP3 cục bộ và âm thanh (public/audio)
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       cleanupOutdatedCaches: true,
-      runtimeCaching: [{                                                       // bộ mã hóa MP3: tải một lần, dùng lại khi offline
-        urlPattern: /^https:\/\/cdnjs\.cloudflare\.com\/.*/i,
-        handler: 'CacheFirst',
-        options: { cacheName: 'cdn', cacheableResponse: { statuses: [0, 200] }, expiration: { maxEntries: 5, maxAgeSeconds: 60 * 60 * 24 * 365 } },
-      }],
+      runtimeCaching: [
+        { // API không được lưu cache; offline thì giao diện tự chuyển sang giải thích cục bộ.
+          urlPattern: /\/api\//,
+          handler: 'NetworkOnly',
+        },
+      ],
     },
     client: { installPrompt: true },
     devOptions: { enabled: false },

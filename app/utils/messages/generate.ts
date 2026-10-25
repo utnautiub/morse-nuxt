@@ -34,12 +34,11 @@ export function generate(kind: string, count: number, opts: { alphabet?: string[
   }
 }
 
-/** Khung bản điện theo quy ước: mở đầu "=", kết thúc "+". */
+/** Tạo khung bản điện khi chế độ mở đầu/kết thúc được bật. */
 export function frame(body: string, o: { header?: boolean; nr?: string; kind?: string }): string {
   if (!o.header) return body
-  const t = ['letters', 'mixed5', 'military'].includes(o.kind || '') ? 'ENG' : ['digits', 'num3'].includes(o.kind || '') ? 'FIG' : 'TXT'
-  return `= MSG ${t} NR ${o.nr} = ${body} +`
+  return `= ${body.trim()} +`
 }
-/** Số token của phần đầu điện "= MSG ENG NR n =". */
-export const FRAME_TOKENS = 6
+/** Số token mở đầu cần bỏ qua khi đếm nhóm (dấu "="). */
+export const FRAME_TOKENS = 1
 export const newNr = (): string => String(ri(10000, 99999))

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RotateCcw } from 'lucide-vue-next'
+import { RotateCcw } from '@lucide/vue'
 import { DEFAULT_NAMES } from '~/config/names'
 import { DIGITS, LETTERS } from '~/utils/morse'
 

@@ -14,8 +14,8 @@ const stepCount = computed(() => (props.t.kindId === 'military' ? 5 : 1))
 const changeKind = (v: string) => props.t.makeMsg({ kind: v, count: kindOf(v).def })
 const changeCount = (v: number) => { if (props.t.editing) props.t.setP({ count: v }); else props.t.makeMsg({ count: v }) }
 const SPEED_PRESETS = [
-  { label: 'Tốc độ thấp', gpm: 10, from: 5, to: 15 },
-  { label: 'Chuẩn 75 ký tự/phút', gpm: 15, from: 10, to: 25 },
+  { label: 'Tốc độ thấp · 50 chữ/phút', gpm: 10, from: 5, to: 15 },
+  { label: 'Chuẩn 75 chữ/phút', gpm: 15, from: 10, to: 25 },
   { label: 'Tốc độ cao', gpm: 35, from: 25, to: 50 },
 ]
 const applyPreset = (p: (typeof SPEED_PRESETS)[number]) => { settings.set({ gpm: p.gpm }); props.t.setP({ rampFrom: p.from, rampTo: p.to }) }
@@ -24,8 +24,8 @@ const SPACES = [8, 4, 2, 1]
 
 <template>
   <Card>
-    <CardHeader><CardTitle>Tham số bản điện</CardTitle></CardHeader>
-    <CardContent class="flex flex-col gap-4">
+    <CardHeader class="training-params-header"><CardTitle>Tham số bản điện</CardTitle></CardHeader>
+    <CardContent class="training-params-content flex flex-col gap-4">
       <Field v-if="!fixedKind" label="Loại bản điện">
         <Select :model-value="t.P.kind" :options="kindOptions" aria-label="Loại bản điện" @update:model-value="changeKind($event)" />
       </Field>
@@ -34,21 +34,21 @@ const SPACES = [8, 4, 2, 1]
       </Field>
 
       <template v-if="t.variant === 'speed'">
-        <SettingsSpeedField />
+        <SettingsSpeedField :show-presets="false" />
         <div class="flex flex-wrap gap-2">
           <Button v-for="p in SPEED_PRESETS" :key="p.label" variant="outline" size="sm" @click="applyPreset(p)">{{ p.label }}</Button>
         </div>
         <SwitchRow label="Tăng tốc độ dần trong bản điện" hint="Bắt đầu ở tốc độ ban đầu, kết thúc ở tốc độ cuối." :model-value="t.P.ramp" @update:model-value="t.setP({ ramp: $event })" />
         <template v-if="t.P.ramp">
-          <Field label="Tốc độ ban đầu" :right="t.P.rampFrom + ' nhóm/phút'">
-            <Slider :model-value="t.P.rampFrom" :min="5" :max="50" aria-label="Tốc độ ban đầu" @update:model-value="t.setP({ rampFrom: $event, rampTo: Math.max($event, t.P.rampTo) })" />
+          <Field label="Tốc độ ban đầu" :right="Math.round(t.P.rampFrom * 5) + ' chữ/phút'">
+            <Slider :model-value="t.P.rampFrom * 5" :min="25" :max="250" :step="1" aria-label="Tốc độ ban đầu, chữ/phút" @update:model-value="t.setP({ rampFrom: $event / 5, rampTo: Math.max($event / 5, t.P.rampTo) })" />
           </Field>
-          <Field label="Tốc độ cuối" :right="t.P.rampTo + ' nhóm/phút'">
-            <Slider :model-value="t.P.rampTo" :min="5" :max="50" aria-label="Tốc độ cuối" @update:model-value="t.setP({ rampTo: Math.max($event, t.P.rampFrom) })" />
+          <Field label="Tốc độ cuối" :right="Math.round(t.P.rampTo * 5) + ' chữ/phút'">
+            <Slider :model-value="t.P.rampTo * 5" :min="25" :max="250" :step="1" aria-label="Tốc độ cuối, chữ/phút" @update:model-value="t.setP({ rampTo: Math.max($event / 5, t.P.rampFrom) })" />
           </Field>
         </template>
       </template>
-      <SettingsSpeedField v-else label="Tốc độ phát ký tự" hint="Chuẩn của trường: 75 ký tự/phút (15 nhóm/phút)." />
+      <SettingsSpeedField v-else label="Tốc độ phát" hint="Mức tham khảo: 75 chữ/phút (15 nhóm/phút)." />
 
       <template v-if="t.variant === 'farnsworth'">
         <Field
@@ -68,13 +68,12 @@ const SPACES = [8, 4, 2, 1]
       </p>
 
       <SwitchRow
-        v-if="t.digitsOnly"
+        v-if="t.hasDigits"
         label="Phát số tắt"
-        hint="Chữ số được rút gọn (1 = ·–, 5 = ·, 0 = –). Dùng chung toàn ứng dụng."
+        hint="Có thể phát chữ số ở dạng rút gọn để luyện nghe nhanh hơn. Thiết lập này dùng chung toàn ứng dụng."
         :model-value="settings.s.abbrev"
         @update:model-value="settings.set({ abbrev: $event })"
       />
-      <SwitchRow label="Phát đầu bản điện" hint="Khung theo quy ước: mở đầu “=”, kết thúc “+” (= MSG … NR … = nội dung +)." :model-value="t.useHeader" @update:model-value="t.setP({ header: $event })" />
       <SwitchRow label="Tự động phát bản điện mới" hint="Phát xong sẽ tạo và phát tiếp bản điện khác." :model-value="t.P.autoNext" @update:model-value="t.setP({ autoNext: $event })" />
     </CardContent>
   </Card>

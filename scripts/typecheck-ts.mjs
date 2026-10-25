@@ -21,7 +21,7 @@ const VUE = 'ref computed reactive watch onMounted onBeforeUnmount onScopeDispos
 VUE.forEach(n => { seen.add(n); lines.push(`  const ${n}: typeof import('vue')['${n}']`) })
 lines.push('  type Ref<T = any> = import("vue").Ref<T>')
 lines.push('  const defineStore: typeof import("pinia")["defineStore"]')
-lines.push('  const useNuxtApp: () => any', '  const navigateTo: (p: string) => any', '  const defineNuxtPlugin: (x: any) => any', '  const useRoute: () => any', '  const useHead: (x: any) => void')
+lines.push('  const useNuxtApp: () => any', '  const useState: <T>(key: string, init: () => T) => import("vue").Ref<T>', '  const navigateTo: (p: string) => any', '  const defineNuxtPlugin: (x: any) => any', '  const useRoute: () => any', '  const useHead: (x: any) => void')
 for (const dir of ['composables', 'stores']) for (const f of walk(path.join(APP, dir)).filter(f => f.endsWith('.ts')))
   for (const m of fs.readFileSync(f, 'utf8').matchAll(/^export\s+(?:async\s+)?(?:function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm)) add(m[1], f)
 for (const f of fs.readdirSync(path.join(APP, 'utils')).filter(f => f.endsWith('.ts'))) for (const m of fs.readFileSync(path.join(APP, 'utils', f), 'utf8').matchAll(/^export\s+(?:async\s+)?(?:function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm)) add(m[1], path.join(APP, 'utils', f))
@@ -37,6 +37,11 @@ const files = [
   path.join(tmp, 'auto-imports.d.ts'), path.join(ROOT, 'scripts/stubs/vue-pinia-nuxt.d.ts'),
   ...['types', 'utils', 'composables', 'stores', 'config', 'plugins', 'content'].flatMap(d => walk(path.join(APP, d)).filter(f => f.endsWith('.ts'))),
 ]
+// Keep the repository's dependency-free strict check useful before npm install;
+// after installing the package, TypeScript uses the upstream declarations instead.
+if (!fs.existsSync(path.join(ROOT, 'node_modules/@breezystack/lamejs/package.json'))) {
+  files.push(path.join(ROOT, 'scripts/stubs/lamejs.d.ts'))
+}
 fs.writeFileSync(path.join(tmp, 'tsconfig.json'), JSON.stringify({
   compilerOptions: { target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', lib: ['ES2022', 'DOM', 'DOM.Iterable'], strict: true, noEmit: true, skipLibCheck: true, types: [], isolatedModules: true,
     paths: { '~/*': [APP + '/*'], '@/*': [APP + '/*'] } },

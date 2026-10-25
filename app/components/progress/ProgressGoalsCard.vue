@@ -16,7 +16,7 @@ const dayClass = (d: DayStat) => (d.min >= settings.goals.minutes ? 'bg-success 
       <CardDescription>{{ reached ? 'Bạn đã đạt mục tiêu tốc độ. Hãy nâng mục tiêu lên.' : 'Đặt mục tiêu để theo dõi tiến độ.' }}</CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-4">
-      <Field label="Tốc độ mục tiêu" :right="settings.goals.cpm + ' ký tự/phút'">
+      <Field label="Tốc độ mục tiêu" :right="settings.goals.cpm + ' chữ/phút'">
         <Slider :model-value="settings.goals.cpm" :min="25" :max="250" :step="5" aria-label="Tốc độ mục tiêu" @update:model-value="settings.setGoals({ cpm: $event })" />
       </Field>
       <Field label="Độ chính xác tối thiểu" :right="settings.goals.acc + '%'">

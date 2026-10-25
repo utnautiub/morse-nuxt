@@ -2,7 +2,7 @@ import type { Timeline, TimelineChar, TimelineEvent, TimingOpts } from '../../ty
 import { patternOf, unitSec } from './code'
 
 /**
- * Dựng dòng thời gian phát. cpm: ký tự/phút.
+ * Dựng dòng thời gian phát. cpm: chữ/phút.
  * charSpace / wordSpace: hệ số giãn cách giữa ký tự / giữa nhóm (1 = chuẩn; > 1 = Farnsworth).
  * ramp: tốc độ tăng dần theo tiến độ bản điện.
  */

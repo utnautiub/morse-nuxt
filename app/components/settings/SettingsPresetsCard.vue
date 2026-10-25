@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Save, Trash2 } from 'lucide-vue-next'
+import { Save, Trash2 } from '@lucide/vue'
 import { FACTORY } from '~/stores/settings'
 import { summarize } from '~/utils/settings-summary'
 

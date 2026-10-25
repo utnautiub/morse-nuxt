@@ -21,7 +21,7 @@ export async function playTimeline(tl: Timeline, o: PlayOpts): Promise<PlayHandl
   return { ...h, ctx: c, env }
 }
 
-/** Kết xuất ngoại tuyến ra mảng PCM (dùng khi ghi tệp MP3/WAV). */
+/** Kết xuất ngoại tuyến ra mảng PCM để mã hóa thành MP3. */
 export async function renderPCM(tl: Timeline, o: PlayOpts, rate = 16000): Promise<{ data: Float32Array; rate: number }> {
   const env = o.env || resolveEnv(o)
   const noiseBufs = await noiseFor(env)

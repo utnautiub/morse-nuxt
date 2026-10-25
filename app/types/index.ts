@@ -19,6 +19,8 @@ export interface Settings {
   noiseVol: number       // 0–100
   randomize: boolean
   abbrev: boolean        // phát số tắt
+  header: boolean        // phát dấu mở đầu/kết thúc bản điện
+  hideAnswerByDefault: boolean // ẩn mã và nội dung bản điện khi bắt đầu phát
 }
 export interface Preset { id: string; name: string; s: Partial<Settings>; builtin?: boolean }
 export interface Goals { cpm: number; acc: number; minutes: number }
@@ -62,7 +64,7 @@ export interface Session extends Partial<AlignResult> {
   n: number; acc: number; per: PerChar; conf: Confusions
   correct: number; wrong: number; missed: number
   kind?: string; profile?: string; name?: string; legacy?: boolean
-  sL?: number; sD?: number; avg?: number
+  sL?: number; sD?: number; avg?: number; avgMs?: number
 }
 
 /** Bản ghi trong kho offline. */

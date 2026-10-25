@@ -1,20 +1,12 @@
 <script setup lang="ts">
 defineProps<{ full?: boolean }>()
 const settings = useSettingsStore()
-const TONES = [400, 500, 600, 700, 800]
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
-    <Field label="Tần số tone" :right="settings.s.tone + ' Hz'">
-      <div class="flex flex-wrap gap-2">
-        <Button v-for="t in TONES" :key="t" size="sm" :variant="settings.s.tone === t ? 'secondary' : 'outline'" @click="settings.set({ tone: t })">{{ t }}</Button>
-      </div>
-      <Slider :model-value="settings.s.tone" :min="300" :max="1200" :step="10" aria-label="Tần số tone" @update:model-value="settings.set({ tone: $event })" />
-    </Field>
-    <Field label="Âm lượng" :right="settings.s.vol + '%'">
-      <Slider :model-value="settings.s.vol" aria-label="Âm lượng" @update:model-value="settings.set({ vol: $event })" />
-    </Field>
+    <SettingsToneField />
+    <SettingsVolumeField />
     <template v-if="full">
       <Field label="Thời gian lên/xuống xung (rise/fall)" :right="settings.s.rise + ' ms'" hint="Nhỏ: tiếng gắt, rõ. Lớn: tiếng mềm, ít lách tách.">
         <Slider :model-value="settings.s.rise" :min="1" :max="20" aria-label="Rise fall" @update:model-value="settings.set({ rise: $event })" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Repeat, Square } from 'lucide-vue-next'
+import { Repeat, Square } from '@lucide/vue'
 import { buildTimeline, patternOf } from '~/utils/morse'
 import { toPlayOpts, toTimingOpts } from '~/utils/audio'
 
@@ -8,6 +8,7 @@ const settings = useSettingsStore()
 const player = useMorsePlayer()
 const txt = ref('')
 const chars = computed(() => [...txt.value].filter(c => c !== ' ' && patternOf(c, settings.s.abbrev)))
+const hasDigits = computed(() => /\d/.test(txt.value))
 const timing = () => toTimingOpts(settings.s, { charSpace: 1, wordSpace: 1 })
 
 function onInput(e: Event) {

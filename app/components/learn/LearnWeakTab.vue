@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Target } from 'lucide-vue-next'
+import { Target } from '@lucide/vue'
 import { ALL_CHARS, buildTimeline } from '~/utils/morse'
 import { toPlayOpts, toTimingOpts } from '~/utils/audio'
 import { weakChars } from '~/utils/stats'
@@ -36,6 +36,7 @@ const cellClass = (c: string) => ({
       <CardDescription>{{ total ? `${total} lần nhận ký tự · chính xác ${Math.round((ok / total) * 100)}% (tính cả bài luyện và bài thi)` : 'Chưa có dữ liệu. Làm vài lượt luyện nghe hoặc bài thu bản điện.' }}</CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-5">
+      <SwitchRow label="Phát số tắt" hint="Chỉ ảnh hưởng khi nghe các ký tự 0–9; mã của chữ cái không thay đổi." :model-value="settings.s.abbrev" @update:model-value="settings.set({ abbrev: $event })" />
       <div class="grid grid-cols-[repeat(auto-fill,minmax(54px,1fr))] gap-1.5 max-sm:grid-cols-[repeat(auto-fill,minmax(48px,1fr))]">
         <button v-for="c in ALL_CHARS" :key="c" type="button" class="flex flex-col items-center rounded-lg border py-1.5" :class="cellClass(c)" :aria-label="`Ký tự ${c}`" @click="hear(c)">
           <b class="font-mono text-base">{{ c }}</b><small class="text-[11px] text-muted-foreground">{{ label(c) }}</small>

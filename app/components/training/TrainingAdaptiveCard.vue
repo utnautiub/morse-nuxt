@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Target } from 'lucide-vue-next'
+import { Target } from '@lucide/vue'
 import { adaptiveWeights, charTable, weakChars } from '~/utils/stats'
 import type { TrainingState } from '~/composables/useTraining'
 
