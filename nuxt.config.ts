@@ -1,5 +1,12 @@
 import tailwindcss from '@tailwindcss/vite'
 
+// Khóa phiên bản HTML shell theo commit/deploy. Không để revision=null cho '/',
+// nếu không Workbox có thể giữ HTML cũ trong khi các chunk JS cũ đã bị dọn cache,
+// gây trắng màn hình sau khi cập nhật Service Worker.
+const pwaShellRevision = process.env.VERCEL_GIT_COMMIT_SHA
+  || process.env.GITHUB_SHA
+  || `build-${Date.now()}`
+
 // Ứng dụng chạy hoàn toàn ở trình duyệt (SPA, ssr: false) để mở và dùng được khi không có mạng.
 // Dùng `nuxt build` trên Vercel để đóng gói PWA và route API máy chủ Gemini.
 export default defineNuxtConfig({
@@ -80,7 +87,7 @@ export default defineNuxtConfig({
       navigateFallbackDenylist: [/^\/api\//],
       // Vercel trả HTML shell từ serverless function, nên Workbox không tự thấy
       // một index.html tĩnh. Cache trang gốc trong lúc cài SW để app khởi động offline.
-      additionalManifestEntries: [{ url: '/', revision: null }],
+      additionalManifestEntries: [{ url: '/', revision: pwaShellRevision }],
       globPatterns: ['**/*.{js,css,html,png,svg,ico,mp3,webmanifest}'],     // gồm cả chunk mã hóa MP3 cục bộ và âm thanh (public/audio)
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       cleanupOutdatedCaches: true,

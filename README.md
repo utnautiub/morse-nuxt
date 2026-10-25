@@ -1,5 +1,13 @@
 # Morse — Không gian tự học và phản xạ cá nhân
 
+## Cập nhật v34 — sửa cache PWA trên Vercel
+
+- Sửa revision của HTML shell `/`: mỗi deployment dùng commit SHA (hoặc build timestamp) để Workbox nhận ra HTML đã thay đổi. Tránh giữ HTML cũ trong precache trong khi các chunk JS đã đổi, một nguyên nhân phù hợp với lỗi mở lại web bị trắng màn hình.
+- Thêm `vercel.json` để HTML gốc, `sw.js` và manifest được revalidate, đồng thời đặt `Service-Worker-Allowed: /` cho service worker.
+- Hướng dẫn xóa cache Service Worker cũ một lần, deploy lại và kiểm thử offline tại [`docs/VERCEL-OFFLINE-CACHE-v34.md`](docs/VERCEL-OFFLINE-CACHE-v34.md).
+- Chưa xác nhận production build hoặc kiểm thử trên domain Vercel trong môi trường đóng gói; cần thực hiện sau khi push bản sửa.
+
+
 ## Cập nhật v30
 
 - Giới hạn chatbot vào mã Morse và kỹ năng liên quan; câu ngoài phạm vi được xử lý tại thiết bị, đồng thời API demo chặn ở máy chủ trước khi gọi mô hình.
