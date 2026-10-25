@@ -25,7 +25,9 @@ const step = computed<PageGuideStep | null>(() => script.value.steps[stepIndex.v
 const guideCount = computed(() => script.value.steps.length)
 const progressPercent = computed(() => guideCount.value ? ((stepIndex.value + 1) / guideCount.value) * 100 : 0)
 const buttonLabel = computed(() => route.path === '/' ? 'Tham quan' : 'Hướng dẫn')
-const showLauncher = computed(() => !isAdminRoute.value && !chatWidgetOpen.value)
+const showLauncher = computed(
+  () => !isAdminRoute.value && !isChatPage.value && !chatWidgetOpen.value,
+)
 
 const maskPath = computed(() => {
   const { width, height } = viewport.value
@@ -133,6 +135,10 @@ function startGuide() {
   void activateStep()
 }
 
+function onStartGuideRequested() {
+  startGuide()
+}
+
 async function openDetailedGuide(path: string) {
   if (active.value) clearTarget()
   // Từ liên kết tổng quan trở về trang chủ phải mở lại chuyến tham quan từ đầu,
@@ -209,6 +215,7 @@ onMounted(() => {
   window.addEventListener('resize', scheduleMeasure)
   window.addEventListener('scroll', scheduleMeasure, true)
   window.addEventListener('keydown', onKeydown, true)
+  window.addEventListener('morse:start-page-guide', onStartGuideRequested)
   if (pendingDetailPath.value === route.path) {
     pendingDetailPath.value = null
     mode.value = pendingGuideMode.value ?? (route.path === '/' ? 'overview' : 'detail')
@@ -222,6 +229,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', scheduleMeasure)
   window.removeEventListener('scroll', scheduleMeasure, true)
   window.removeEventListener('keydown', onKeydown, true)
+  window.removeEventListener('morse:start-page-guide', onStartGuideRequested)
   if (measureFrame) cancelAnimationFrame(measureFrame)
 })
 </script>
