@@ -1,8 +1,8 @@
 import { useAiChatSettings, DEMO_AI_MODEL, DEMO_AI_OUTPUT_TOKENS } from '~/composables/useAiChatSettings'
-import { resolveLocalMorseReply } from '~/utils/morse/chat-scope'
+import { resolveLocalMorseReply, type LocalMorseAction, type LocalMorseReply } from '~/utils/morse/chat-scope'
 import { useMorseChatHistory } from '~/composables/useMorseChatHistory'
 
-const SYSTEM_PROMPT = `Bạn là trợ lý học mã Morse, chỉ trả lời về mã Morse và kỹ năng luyện Morse: bảng mã, nghe/phát tín hiệu, manip/keyer, tư thế ngồi khi luyện, nhịp chấm-gạch, thiết bị học, kỹ thuật và kế hoạch luyện tập. Với câu hỏi ngoài phạm vi, từ chối trong một câu và gợi ý hỏi về Morse. Trả lời tiếng Việt, ngắn gọn: thường 2–4 câu hoặc tối đa 3 gạch đầu dòng. Ưu tiên hướng dẫn có thể làm ngay và đặt câu hỏi luyện ngắn khi phù hợp. Không giả vờ nghe âm thanh/quan sát dữ liệu chưa được gửi; không tự nhận đã chấm bài vì ứng dụng tự chấm bằng bảng mã. Nếu không chắc, nói rõ.`
+const SYSTEM_PROMPT = `Bạn là trợ lý dạy mã Morse theo từng bước. Phạm vi: bảng mã, nghe/phát tín hiệu, thao tác manip/keyer, tư thế luyện, nhịp chấm-gạch, thiết bị và phương pháp luyện. Trả lời tiếng Việt ngắn gọn, ưu tiên bài tập tương tác và hướng dẫn làm ngay. QUAN TRỌNG: hãy xem các tin nhắn gần nhất là một hội thoại liên tục. Nếu người học trả lời ngắn như “rồi”, “ừ”, “ok”, “bắt đầu đi”, “tiếp tục”, “có” sau khi bạn vừa hỏi xác nhận hoặc đề nghị bài tập, hãy tiếp tục đúng việc vừa đề nghị; tuyệt đối không coi đó là câu hỏi ngoài phạm vi, không chào lại và không lặp phần giới thiệu. Nếu người học nói muốn học Morse, bắt đầu từ ký tự E và T, mỗi lượt chỉ đưa một bài nhỏ rồi chấm/giải thích. Với nội dung ngoài phạm vi Morse, từ chối gọn một câu. Không giả vờ nghe âm thanh/quan sát dữ liệu chưa được gửi; phần chấm đúng-sai do ứng dụng kiểm tra bằng bảng mã chuẩn. Nếu không chắc, nói rõ.`
 
 let activeController: AbortController | null = null
 
@@ -31,10 +31,11 @@ export function useMorseChatEngine(history = useMorseChatHistory()) {
   const config = useAiChatSettings()
   const busy = useState<boolean>('morse-chat-engine-busy-v1', () => false)
   const errorMessage = useState<string>('morse-chat-engine-error-v1', () => '')
+  const pendingAction = useState<LocalMorseAction | null>('morse-chat-pending-action-v1', () => null)
 
-  async function send(input: string) {
+  async function send(input: string): Promise<LocalMorseReply | null> {
     const text = input.trim().slice(0, 4000)
-    if (!text || busy.value) return
+    if (!text || busy.value) return null
     errorMessage.value = ''
     const priorContext = history.messages.value
       .filter(message => message.includeInContext !== false && message.content.trim())
@@ -47,7 +48,8 @@ export function useMorseChatEngine(history = useMorseChatHistory()) {
     const localReply = resolveLocalMorseReply(text, priorContext)
     if (localReply) {
       history.addMessage('assistant', localReply.content, 'local', !localReply.outOfScope, localReply.guide)
-      return
+      if (localReply.action) pendingAction.value = localReply.action
+      return localReply
     }
 
     const assistantMessage = history.addMessage('assistant', '', 'ai')
@@ -127,6 +129,7 @@ export function useMorseChatEngine(history = useMorseChatHistory()) {
       busy.value = false
       if (activeController === controller) activeController = null
     }
+    return null
   }
 
   function stop() { activeController?.abort() }
@@ -134,6 +137,7 @@ export function useMorseChatEngine(history = useMorseChatHistory()) {
   return {
     busy,
     errorMessage,
+    pendingAction,
     send,
     stop,
     hasPersonalKey: computed(() => Boolean(config.value.apiKey.trim())),

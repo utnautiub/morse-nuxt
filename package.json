@@ -1,6 +1,6 @@
 {
   "name": "morse-trainer-nuxt",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "private": true,
   "type": "module",
   "description": "Tự học Morse cá nhân — luyện phản xạ, thu tín hiệu và tiến bộ offline-first",

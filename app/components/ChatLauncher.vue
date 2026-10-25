@@ -42,7 +42,12 @@ async function sendPrompt() {
   const prompt = draft.value.trim()
   if (!prompt || busy.value) return
   draft.value = ''
-  await engine.send(prompt)
+  const result = await engine.send(prompt)
+  if (result?.action) {
+    isOpen.value = false
+    await router.push('/chat')
+    return
+  }
   void nextTick(() => composer.value?.focus())
 }
 

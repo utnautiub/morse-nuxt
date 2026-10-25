@@ -30,3 +30,43 @@ test('câu hỏi ngoài Morse được chặn cục bộ', () => {
   assert.equal(isOutsideMorseScope('Nói rõ hơn', 'Tôi đang học mã Morse và hay nhầm A với N.'), false)
   assert.equal(isOutsideMorseScope('Nói rõ hơn', ''), true)
 })
+
+
+test('lời chào và câu giới thiệu được xử lý tự nhiên tại máy', () => {
+  const reply = resolveLocalMorseReply('Xin chào bạn, bạn giới thiệu về bạn đi')
+  assert.equal(reply?.outOfScope, undefined)
+  assert.match(reply?.content ?? '', /Trợ lý Morse/)
+  assert.equal(isOutsideMorseScope('Xin chào bạn, bạn giới thiệu về bạn đi'), false)
+})
+
+test('yêu cầu học Morse bắt đầu bằng hướng dẫn nhập môn không tốn lượt AI', () => {
+  const reply = resolveLocalMorseReply('Tôi muốn học Morse')
+  assert.match(reply?.content ?? '', /E/)
+  assert.match(reply?.content ?? '', /T/)
+  assert.equal(reply?.action, undefined)
+  assert.equal(isOutsideMorseScope('Tôi muốn học Morse'), false)
+})
+
+test('xác nhận ngắn sau lời mời bắt đầu mở bài luyện thay vì bị chặn', () => {
+  const context = 'Bạn đã sẵn sàng nghe thử âm thanh của hai chữ cái E và T chưa?'
+  const reply = resolveLocalMorseReply('Rồi, bắt đầu đi', context)
+  assert.equal(reply?.outOfScope, undefined)
+  assert.deepEqual(reply?.action, { type: 'exercise', kind: 'decode', target: 'E', targets: ['E', 'T'] })
+  assert.equal(isOutsideMorseScope('Rồi, bắt đầu đi', context), false)
+})
+
+test('xác nhận khi bài luyện đang mở không tạo bài trùng', () => {
+  const context = 'Bắt đầu nhé! Mình đã mở bài luyện đầu tiên ngay bên dưới. Hãy nhập ký tự tương ứng rồi bấm Kiểm tra.'
+  const reply = resolveLocalMorseReply('Rồi', context)
+  assert.match(reply?.content ?? '', /Bài luyện đang mở/)
+  assert.equal(reply?.action, undefined)
+  assert.equal(isOutsideMorseScope('Rồi', context), false)
+})
+
+test('luồng nhập môn nối liền từ muốn học đến xác nhận bắt đầu', () => {
+  const first = resolveLocalMorseReply('Tôi muốn học Morse')
+  const next = resolveLocalMorseReply('Rồi, bắt đầu đi', first?.content ?? '')
+  assert.equal(next?.action?.type, 'exercise')
+  assert.equal(next?.action?.target, 'E')
+  assert.deepEqual(next?.action?.targets, ['E', 'T'])
+})

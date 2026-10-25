@@ -16,6 +16,7 @@ type MessageRole = 'user' | 'assistant'
 interface Exercise {
   kind: 'decode' | 'encode'
   target: string
+  targets?: string[]
 }
 
 const config = useAiChatSettings()
@@ -95,16 +96,25 @@ function formatConversationDate(timestamp: number) {
   return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(timestamp))
 }
 
-function createExercise(kind: Exercise['kind']) {
-  const choices = allowedTargets.value
-  if (!choices.length) return
-  let target = choices[Math.floor(Math.random() * choices.length)]!
-  if (choices.length > 1 && exercise.value?.target === target) target = choices[(choices.indexOf(target) + 1) % choices.length]!
-  exercise.value = { kind, target }
+function createExercise(kind: Exercise['kind'], preferredTarget?: string, targetPool?: string[]) {
+  const pool = (targetPool?.length ? targetPool : allowedTargets.value).filter(character => allowedTargets.value.includes(character))
+  if (!pool.length) return
+  let target = preferredTarget && pool.includes(preferredTarget)
+    ? preferredTarget
+    : pool[Math.floor(Math.random() * pool.length)]!
+  if (!preferredTarget && pool.length > 1 && exercise.value?.target === target) target = pool[(pool.indexOf(target) + 1) % pool.length]!
+  exercise.value = { kind, target, targets: pool.length < allowedTargets.value.length ? pool : undefined }
   exerciseAnswer.value = ''
   exerciseFeedback.value = null
   scrollToLatest()
 }
+
+// Nếu bài học được bắt đầu từ widget mini, action được giữ chung và thực thi ở trang chat đầy đủ.
+watch(chatEngine.pendingAction, (action) => {
+  if (!action) return
+  createExercise(action.kind, action.target, action.targets)
+  chatEngine.pendingAction.value = null
+}, { immediate: true })
 
 function normalizedMorse(value: string) {
   return value.replace(/[·•]/g, '.').replace(/[—–−_]/g, '-').replace(/\s+/g, '').replace(/[^.-]/g, '')
@@ -125,6 +135,16 @@ function submitExercise() {
     message: correct ? `Đúng — ${shownAnswer}` : `Chưa đúng · Đáp án: ${shownAnswer}`,
   }
   exerciseAnswer.value = ''
+}
+
+function continueExercise() {
+  const current = exercise.value
+  const result = exerciseFeedback.value
+  if (!current || !result) return
+  addMessage('assistant', result.correct
+    ? 'Tốt! Bạn đã nhận diện đúng. Sang câu tiếp theo nhé.'
+    : 'Không sao — học bằng cách thử và sửa lỗi là bình thường. Làm thêm một câu tương tự để củng cố phản xạ nhé.', 'local')
+  createExercise(current.kind, undefined, current.targets)
 }
 
 function askAboutExercise() {
@@ -249,7 +269,7 @@ onMounted(async () => {
           <input v-model="exerciseAnswer" class="min-h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 font-mono text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60" :maxlength="exercise.kind === 'decode' ? 4 : 16" :aria-label="exercise.kind === 'decode' ? 'Nhập ký tự giải mã' : 'Nhập mã Morse'" :placeholder="exercise.kind === 'decode' ? 'Nhập ký tự bạn đoán…' : 'Ví dụ: .-…'" :disabled="Boolean(exerciseFeedback)" autocomplete="off" autocapitalize="characters" />
           <button type="submit" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50" :disabled="!exerciseAnswer.trim() || Boolean(exerciseFeedback)"><Check class="size-4" />Kiểm tra</button>
         </form>
-        <div v-if="exerciseFeedback" class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-2.5 text-xs" role="status"><span>{{ exerciseFeedback.message }}</span><button class="font-medium text-primary hover:underline disabled:opacity-40" type="button" :disabled="busy" @click="askAboutExercise">Giải thích với AI</button></div>
+        <div v-if="exerciseFeedback" class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-2.5 text-xs" role="status"><span>{{ exerciseFeedback.message }}</span><div class="flex flex-wrap items-center gap-3"><button class="font-medium text-primary hover:underline" type="button" @click="continueExercise">Câu tiếp theo</button><button class="font-medium text-primary hover:underline disabled:opacity-40" type="button" :disabled="busy" @click="askAboutExercise">Giải thích với AI</button></div></div>
       </div>
     </section>
 

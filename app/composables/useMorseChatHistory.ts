@@ -25,7 +25,7 @@ interface MorseChatHistoryState {
   conversations: MorseChatConversation[]
 }
 
-const WELCOME = 'Mình chỉ hỗ trợ mã Morse và kỹ năng luyện tập như thao tác manip, tư thế ngồi, nghe/phát tín hiệu và nhịp chấm–gạch. Dùng các nút hướng dẫn nhanh để xem minh họa không tốn lượt AI, hoặc luyện đoán ký tự ngay tại đây.'
+const WELCOME = 'Chào bạn! Mình là Trợ lý Morse. Mình sẽ hướng dẫn bạn từng bước: học bảng mã, nhận diện tín hiệu, thao tác manip và luyện phản xạ. Các câu cơ bản và bài tập được xử lý ngay trên thiết bị, không tốn lượt AI. Bạn có thể nói “Tôi muốn học Morse” để bắt đầu từ E và T.'
 const STORAGE_KEY = 'morse:chat-history-v1'
 const MAX_CONVERSATIONS = 20
 const MAX_MESSAGES_PER_CONVERSATION = 100
