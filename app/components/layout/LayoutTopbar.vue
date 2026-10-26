@@ -59,16 +59,22 @@ const trainingActive = computed(() => trainingLinks.some(link => route.path === 
 const activePalette = computed(() => palettes.find(p => p.id === theme.palette.value) ?? palettes[0]!)
 
 function choosePalette(id: PaletteId) {
-  const enteringSignal = id === 'signal' && theme.palette.value !== 'signal'
   theme.setPalette(id)
   themeMenuOpen.value = false
-
-  if (enteringSignal) {
-    anniversaryFx.value = true
-    if (anniversaryTimer) clearTimeout(anniversaryTimer)
-    anniversaryTimer = setTimeout(() => { anniversaryFx.value = false }, 2200)
-  }
 }
+
+function showAnniversaryFx() {
+  anniversaryFx.value = true
+  if (anniversaryTimer) clearTimeout(anniversaryTimer)
+  anniversaryTimer = setTimeout(() => { anniversaryFx.value = false }, 2200)
+}
+
+// Theo dõi palette tập trung để cả menu trên cùng lẫn trang Cài đặt đều có cùng hiệu ứng.
+watch(() => theme.palette.value, (id, previous) => {
+  if (id !== 'signal' || previous === 'signal') return
+  showAnniversaryFx()
+})
+
 function closeAnniversaryFx() {
   anniversaryFx.value = false
   if (anniversaryTimer) clearTimeout(anniversaryTimer)
@@ -88,6 +94,10 @@ function onGlobalKey(event: KeyboardEvent) {
 onMounted(() => {
   document.addEventListener('pointerdown', closeOutside)
   document.addEventListener('keydown', onGlobalKey)
+
+  // Khi mở ứng dụng, nếu palette đã lưu là Sĩ quan Thông tin (hoặc bản cài mới
+  // đang dùng palette mặc định này), phát hiệu ứng kỷ niệm ngay lần vào đầu tiên.
+  if (theme.palette.value === 'signal') showAnniversaryFx()
 })
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', closeOutside)
@@ -193,6 +203,10 @@ watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.va
       <div class="anniversary-fx-content">
         <div class="anniversary-fx-signal" aria-hidden="true">
           <i /><i /><i /><b /><i /><i /><b /><i /><i /><i />
+        </div>
+        <div class="anniversary-fx-emblem" aria-hidden="true">
+          <span class="anniversary-fx-emblem-glow" />
+          <img src="/images/anniversary/logo-tsqtt.png" alt="" width="500" height="910" decoding="async" />
         </div>
         <div class="anniversary-fx-kicker">TRƯỜNG SĨ QUAN THÔNG TIN</div>
         <div class="anniversary-fx-number">75</div>

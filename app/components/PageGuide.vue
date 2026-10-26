@@ -18,9 +18,10 @@ const targetRect = ref<{ x: number; y: number; width: number; height: number } |
 const viewport = ref({ width: 1280, height: 800 })
 const panel = ref<HTMLElement | null>(null)
 const guideLauncherElement = ref<HTMLButtonElement | null>(null)
-const guideLauncherDrag = useDraggableFloating('morse-page-guide-launcher-position-v1', guideLauncherElement)
+const guideLauncherDrag = useDraggableFloating('morse-page-guide-launcher-position-v2', guideLauncherElement)
 const panelStyle = ref({ left: 16, top: 16, width: 440 })
 let measureFrame = 0
+let launcherPositionFrame = 0
 
 const script = computed<PageGuideScript>(() => mode.value === 'overview' ? OVERVIEW_GUIDE : resolvePageGuide(route.path))
 const step = computed<PageGuideStep | null>(() => script.value.steps[stepIndex.value] ?? null)
@@ -48,6 +49,23 @@ function clearTarget() {
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value))
+}
+
+/** Đặt nút hướng dẫn ngay trên bong bóng chatbot; vẫn cho phép kéo thả thủ công. */
+function placeGuideLauncherNearChat() {
+  if (!import.meta.client || guideLauncherDrag.position.value) return
+  const launcher = guideLauncherElement.value
+  const chatLauncher = document.querySelector<HTMLElement>('.chat-launcher-button')
+  if (!launcher || !chatLauncher) return
+
+  const guideRect = launcher.getBoundingClientRect()
+  const chatRect = chatLauncher.getBoundingClientRect()
+  const gap = 6
+  const left = clamp(chatRect.right - guideRect.width, 8, window.innerWidth - guideRect.width - 8)
+  let top = chatRect.top - guideRect.height - gap
+  if (top < 8) top = chatRect.bottom + gap
+  top = clamp(top, 8, window.innerHeight - guideRect.height - 8)
+  guideLauncherDrag.position.value = { left, top }
 }
 
 function updateSpotlight() {
@@ -228,6 +246,10 @@ onMounted(() => {
     active.value = true
     void nextTick(activateStep)
   }
+  // Dùng hai frame để vị trí thật của chatbot đã được tính sau khi layout dựng xong.
+  launcherPositionFrame = window.requestAnimationFrame(() => {
+    launcherPositionFrame = window.requestAnimationFrame(placeGuideLauncherNearChat)
+  })
 })
 onBeforeUnmount(() => {
   clearTarget()
@@ -236,6 +258,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('scroll', scheduleMeasure, true)
   window.removeEventListener('keydown', onKeydown, true)
   if (measureFrame) cancelAnimationFrame(measureFrame)
+  if (launcherPositionFrame) cancelAnimationFrame(launcherPositionFrame)
 })
 </script>
 
@@ -244,7 +267,7 @@ onBeforeUnmount(() => {
     <button
       ref="guideLauncherElement"
       type="button"
-      class="page-guide-launcher fixed right-4 z-[70] inline-flex min-h-9 items-center gap-2 rounded-full border bg-card/95 px-3 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur transition hover:border-primary/40 hover:bg-card focus-visible:outline-offset-4 cursor-grab touch-none active:cursor-grabbing sm:right-5"
+      class="page-guide-launcher fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[70] inline-flex min-h-9 items-center gap-2 rounded-full border bg-card/95 px-3 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur transition hover:border-primary/40 hover:bg-card focus-visible:outline-offset-4 cursor-grab touch-none active:cursor-grabbing sm:bottom-[4.5rem] sm:right-5"
       :class="{ 'is-dragging': guideLauncherDrag.dragging.value }"
       :style="guideLauncherDrag.style.value"
       aria-label="Kéo để di chuyển nút hướng dẫn"
