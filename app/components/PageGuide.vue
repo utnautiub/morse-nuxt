@@ -17,6 +17,8 @@ const targetElement = shallowRef<HTMLElement | null>(null)
 const targetRect = ref<{ x: number; y: number; width: number; height: number } | null>(null)
 const viewport = ref({ width: 1280, height: 800 })
 const panel = ref<HTMLElement | null>(null)
+const guideLauncherElement = ref<HTMLButtonElement | null>(null)
+const guideLauncherDrag = useDraggableFloating('morse-page-guide-launcher-position-v1', guideLauncherElement)
 const panelStyle = ref({ left: 16, top: 16, width: 440 })
 let measureFrame = 0
 
@@ -25,9 +27,7 @@ const step = computed<PageGuideStep | null>(() => script.value.steps[stepIndex.v
 const guideCount = computed(() => script.value.steps.length)
 const progressPercent = computed(() => guideCount.value ? ((stepIndex.value + 1) / guideCount.value) * 100 : 0)
 const buttonLabel = computed(() => route.path === '/' ? 'Tham quan' : 'Hướng dẫn')
-const showLauncher = computed(
-  () => !isAdminRoute.value && !isChatPage.value && !chatWidgetOpen.value,
-)
+const showLauncher = computed(() => !isAdminRoute.value && !isChatPage.value && !chatWidgetOpen.value)
 
 const maskPath = computed(() => {
   const { width, height } = viewport.value
@@ -136,6 +136,11 @@ function startGuide() {
 }
 
 function onStartGuideRequested() {
+  if (!isAdminRoute.value) startGuide()
+}
+
+function onGuideLauncherClick(event: MouseEvent) {
+  if (guideLauncherDrag.consumeClick(event)) return
   startGuide()
 }
 
@@ -212,10 +217,10 @@ watch(() => route.path, async (path) => {
 })
 
 onMounted(() => {
+  window.addEventListener('morse:start-page-guide', onStartGuideRequested)
   window.addEventListener('resize', scheduleMeasure)
   window.addEventListener('scroll', scheduleMeasure, true)
   window.addEventListener('keydown', onKeydown, true)
-  window.addEventListener('morse:start-page-guide', onStartGuideRequested)
   if (pendingDetailPath.value === route.path) {
     pendingDetailPath.value = null
     mode.value = pendingGuideMode.value ?? (route.path === '/' ? 'overview' : 'detail')
@@ -226,10 +231,10 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   clearTarget()
+  window.removeEventListener('morse:start-page-guide', onStartGuideRequested)
   window.removeEventListener('resize', scheduleMeasure)
   window.removeEventListener('scroll', scheduleMeasure, true)
   window.removeEventListener('keydown', onKeydown, true)
-  window.removeEventListener('morse:start-page-guide', onStartGuideRequested)
   if (measureFrame) cancelAnimationFrame(measureFrame)
 })
 </script>
@@ -237,11 +242,18 @@ onBeforeUnmount(() => {
 <template>
   <template v-if="showLauncher">
     <button
+      ref="guideLauncherElement"
       type="button"
-      class="page-guide-launcher fixed right-4 z-[70] inline-flex min-h-9 items-center gap-2 rounded-full border bg-card/95 px-3 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur transition hover:border-primary/40 hover:bg-card focus-visible:outline-offset-4 sm:right-5"
-      :class="isChatPage ? 'top-[78px]' : 'bottom-[calc(5.25rem+env(safe-area-inset-bottom)+3.15rem)] sm:bottom-[4.75rem]'"
-      :aria-label="route.path === '/' ? 'Bắt đầu tham quan website' : 'Hướng dẫn trang hiện tại'"
-      @click="startGuide"
+      class="page-guide-launcher fixed right-4 z-[70] inline-flex min-h-9 items-center gap-2 rounded-full border bg-card/95 px-3 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur transition hover:border-primary/40 hover:bg-card focus-visible:outline-offset-4 cursor-grab touch-none active:cursor-grabbing sm:right-5"
+      :class="{ 'is-dragging': guideLauncherDrag.dragging.value }"
+      :style="guideLauncherDrag.style.value"
+      aria-label="Kéo để di chuyển nút hướng dẫn"
+      title="Hướng dẫn · Kéo để di chuyển"
+      @pointerdown="guideLauncherDrag.onPointerDown"
+      @pointermove="guideLauncherDrag.onPointerMove"
+      @pointerup="guideLauncherDrag.onPointerUp"
+      @pointercancel="guideLauncherDrag.onPointerUp"
+      @click="onGuideLauncherClick"
     >
       <Compass v-if="route.path === '/'" class="size-4 text-primary" />
       <CircleHelp v-else class="size-4 text-primary" />

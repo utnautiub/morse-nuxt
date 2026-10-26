@@ -12,13 +12,17 @@ const isOpen = useState<boolean>('morse-chat-launcher-open', () => false)
 const draft = ref('')
 const composer = ref<HTMLTextAreaElement | null>(null)
 const messageList = ref<HTMLElement | null>(null)
+const launcherElement = ref<HTMLButtonElement | null>(null)
+const miniPanelElement = ref<HTMLElement | null>(null)
+const launcherDrag = useDraggableFloating('morse-chat-launcher-position-v1', launcherElement)
+const miniPanelStyle = ref<Record<string, string>>({})
 const isChatPage = computed(() => route.path === '/chat')
 const busy = engine.busy
 const messages = history.messages
 const recentMessages = computed(() => messages.value.slice(-10))
 
-watch(() => route.fullPath, () => { isOpen.value = false })
-watch(isChatPage, (value) => { if (value) isOpen.value = false })
+watch(() => route.fullPath, () => { isOpen.value = false; miniPanelStyle.value = {} })
+watch(isChatPage, (value) => { if (value) { isOpen.value = false; miniPanelStyle.value = {} } })
 watch(() => messages.value.map(message => `${message.id}:${message.content.length}`).join('|'), () => {
   void nextTick(() => {
     const list = messageList.value
@@ -26,17 +30,38 @@ watch(() => messages.value.map(message => `${message.id}:${message.content.lengt
   })
 }, { flush: 'post' })
 
+async function placeMiniPanelNearBubble() {
+  await nextTick()
+  const bubble = launcherDrag.position.value
+  const panel = miniPanelElement.value
+  if (!bubble || !panel || typeof window === 'undefined') { miniPanelStyle.value = {}; return }
+  const rect = panel.getBoundingClientRect()
+  const margin = 8
+  const left = Math.max(margin, Math.min(window.innerWidth - rect.width - margin, bubble.left + 48 - rect.width))
+  let top = bubble.top - rect.height - 12
+  if (top < margin) top = bubble.top + 48 + 12
+  top = Math.max(margin, Math.min(window.innerHeight - rect.height - margin, top))
+  miniPanelStyle.value = { left: `${Math.round(left)}px`, top: `${Math.round(top)}px`, right: 'auto', bottom: 'auto' }
+}
+
 function openWidget() {
   isOpen.value = true
   void nextTick(() => {
+    void placeMiniPanelNearBubble()
     composer.value?.focus()
     const list = messageList.value
     if (list) list.scrollTop = list.scrollHeight
   })
 }
 
+function onLauncherClick(event: MouseEvent) {
+  if (launcherDrag.consumeClick(event)) return
+  openWidget()
+}
+
 function closeWidget() {
   isOpen.value = false
+  miniPanelStyle.value = {}
 }
 
 async function sendPrompt() {
@@ -77,10 +102,17 @@ async function openFullChat() {
     <button
       v-if="!isOpen"
       type="button"
-      class="chat-launcher-button fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-[65] grid size-12 place-items-center rounded-full border border-primary/15 bg-primary text-primary-foreground transition hover:scale-[1.03] focus-visible:outline-offset-4 sm:bottom-5 sm:right-5"
-      aria-label="Mở Trợ lý Morse"
-      title="Hỏi Morse"
-      @click="openWidget"
+      ref="launcherElement"
+      class="chat-launcher-button fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-[65] grid size-12 place-items-center rounded-full border border-primary/15 bg-primary text-primary-foreground transition hover:scale-[1.03] focus-visible:outline-offset-4 cursor-grab touch-none active:cursor-grabbing sm:bottom-5 sm:right-5"
+      :class="{ 'is-dragging': launcherDrag.dragging.value }"
+      :style="launcherDrag.style.value"
+      aria-label="Mở Trợ lý Morse; kéo để di chuyển"
+      title="Hỏi Morse · Kéo để di chuyển"
+      @pointerdown="launcherDrag.onPointerDown"
+      @pointermove="launcherDrag.onPointerMove"
+      @pointerup="launcherDrag.onPointerUp"
+      @pointercancel="launcherDrag.onPointerUp"
+      @click="onLauncherClick"
     >
       <Bot class="size-5" />
       <span class="absolute right-0 top-0 size-2.5 rounded-full border-2 border-background bg-emerald-500" aria-hidden="true" />
@@ -88,7 +120,9 @@ async function openFullChat() {
 
     <section
       v-else
+      ref="miniPanelElement"
       class="chat-launcher-panel fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-3 z-[65] flex h-[min(70dvh,560px)] max-h-[calc(100dvh-6rem)] w-[min(26rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl sm:bottom-5 sm:right-5"
+      :style="miniPanelStyle"
       aria-label="Trợ lý Morse mini"
     >
       <header class="flex shrink-0 items-center gap-2.5 border-b px-3 py-2.5">

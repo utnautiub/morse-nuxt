@@ -109,8 +109,14 @@ export function useTraining(variant: TrainVariant) {
   const skip = computed(() => (useHeader.value ? FRAME_TOKENS : 0))
   function timingFor(body: string) {
     const kindCanContainDigits = ['digits', 'num3', 'mixed5', 'military', 'stamp'].includes(kindId.value)
+    // Khớp quy ước phần mềm luyện bản điện cũ: nhóm 5 chữ (hoặc 3 số)
+    // ngăn nhau bằng khoảng nghỉ xấp xỉ 12 đơn vị; nội dung văn bản thường
+    // vẫn dùng chuẩn 7 đơn vị. 11.9 bù sai số làm tròn thời lượng của bản cũ.
+    const groupSize = GROUP_KINDS.includes(kindId.value) ? 5 : kindId.value === 'num3' ? 3 : undefined
     return toTimingOpts(settings.s, {
       abbrev: settings.s.abbrev && (kindCanContainDigits || /\d/.test(body)),
+      groupSize,
+      groupSpaceUnits: groupSize ? 11.9 : undefined,
       ramp: variant === 'speed' && P.value.ramp ? { from: P.value.rampFrom * 5, to: P.value.rampTo * 5 } : null,
     })
   }

@@ -30,6 +30,8 @@ export interface TimelineChar { idx: number; ch: string; s: number; e: number }
 export interface Timeline { src: string; events: TimelineEvent[]; chars: TimelineChar[]; total: number }
 export interface TimingOpts {
   cpm?: number; farn?: number; charSpace?: number; wordSpace?: number; abbrev?: boolean
+  /** Với bản điện chia nhóm ký tự cố định, số đơn vị nghỉ giữa hai nhóm. */
+  groupSize?: number; groupSpaceUnits?: number
   ramp?: { from: number; to: number } | null
 }
 

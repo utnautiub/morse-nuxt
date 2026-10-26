@@ -4,6 +4,16 @@ import type { TrainingState } from '~/composables/useTraining'
 
 const props = defineProps<{ t: TrainingState }>()
 const settings = useSettingsStore()
+const timingSummary = computed(() => {
+  const timing = props.t.timing
+  const speed = props.t.P.ramp
+    ? `${Math.round(props.t.P.rampFrom * 5)}–${Math.round(props.t.P.rampTo * 5)}`
+    : `${Math.round(timing.cpm ?? 75)}`
+  const charSpace = timing.charSpace ?? 1
+  const wordSpace = timing.wordSpace ?? 1
+  const gaps = charSpace > 1 || wordSpace > 1 ? ` · giãn cách ×${charSpace}/×${wordSpace}` : ''
+  return `${speed} chữ/phút${gaps}`
+})
 const revealDialogOpen = ref(false)
 const rememberVisible = ref(false)
 const pendingEdit = ref(false)
@@ -61,7 +71,7 @@ function makeNew() {
     <CardHeader class="training-message-card-header flex-row flex-wrap items-start justify-between gap-3 max-sm:flex-col">
       <div class="min-w-0">
         <CardTitle>Bản điện</CardTitle>
-        <CardDescription>{{ t.tokenCount }} {{ t.isGroup ? 'nhóm' : 'từ' }} · thời gian phát {{ fmtTime(t.tl.total) }} · bài {{ t.hi + 1 }}/{{ t.hist.length }}</CardDescription>
+        <CardDescription>{{ t.tokenCount }} {{ t.isGroup ? 'nhóm' : 'từ' }} · {{ timingSummary }} · thời gian phát {{ fmtTime(t.tl.total) }} · bài {{ t.hi + 1 }}/{{ t.hist.length }}</CardDescription>
       </div>
       <div class="flex flex-wrap gap-2 training-message-actions">
         <Button class="training-history-control" variant="outline" size="icon" aria-label="Bài trước" :disabled="t.hi === 0" @click="t.go(-1)"><ChevronLeft /></Button>

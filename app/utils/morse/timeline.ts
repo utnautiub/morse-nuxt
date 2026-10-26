@@ -9,6 +9,8 @@ import { patternOf, unitSec } from './code'
 export function buildTimeline(text: string, opts: TimingOpts = {}): Timeline {
   const { cpm = 75, farn, abbrev = false, ramp = null } = opts
   const cs = opts.charSpace ?? farn ?? 1, ws = opts.wordSpace ?? farn ?? 1
+  const groupSize = Number.isFinite(opts.groupSize) && (opts.groupSize ?? 0) > 0 ? Math.round(opts.groupSize!) : 0
+  const groupSpaceUnits = Number.isFinite(opts.groupSpaceUnits) && (opts.groupSpaceUnits ?? 0) > 0 ? opts.groupSpaceUnits! : 7
   const src = text.toUpperCase().replace(/\s+/g, ' ').trim()
   const events: TimelineEvent[] = [], chars: TimelineChar[] = []
   const n = src.replace(/ /g, '').length || 1
@@ -16,7 +18,20 @@ export function buildTimeline(text: string, opts: TimingOpts = {}): Timeline {
   for (let i = 0; i < src.length; i++) {
     const ch = src[i]!
     if (ch === ' ') {
-      if (!lastWasSpace) t += Math.max(0, 7 * lastU * ws - 3 * lastU * cs)
+      if (!lastWasSpace) {
+        // Bản điện nhóm 3/5 ký tự dùng khoảng cách nhóm dài hơn văn bản thường.
+        // Chỉ áp dụng giữa hai token có đúng kích thước nhóm; khoảng trống quanh
+        // dấu đầu/cuối bản điện vẫn giữ chuẩn từ thông thường.
+        const leftToken = src.slice(0, i).trimEnd().split(' ').at(-1) || ''
+        const rightToken = src.slice(i + 1).trimStart().split(' ')[0] || ''
+        const isGroupBoundary = groupSize > 0
+          && leftToken.length === groupSize
+          && rightToken.length === groupSize
+          && /^[A-Z0-9]+$/.test(leftToken)
+          && /^[A-Z0-9]+$/.test(rightToken)
+        const gapUnits = isGroupBoundary ? groupSpaceUnits : 7
+        t += Math.max(0, gapUnits * lastU * ws - 3 * lastU * cs)
+      }
       lastWasSpace = true
       continue
     }

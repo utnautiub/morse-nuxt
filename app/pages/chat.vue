@@ -51,10 +51,6 @@ function scrollToLatest() {
   })
 }
 
-function requestPageGuide() {
-  window.dispatchEvent(new Event('morse:start-page-guide'))
-}
-
 watch(() => messages.value.map(message => `${message.id}:${message.content.length}`).join('|'), scrollToLatest, { flush: 'post' })
 
 function addMessage(role: MessageRole, content: string, source: 'ai' | 'local' | 'welcome', includeInContext = true, guide?: MorseGuideKind) {
@@ -182,6 +178,10 @@ async function sendMessage() {
   scrollToLatest()
 }
 
+function requestPageGuide() {
+  window.dispatchEvent(new Event('morse:start-page-guide'))
+}
+
 function onComposerKeydown(event: KeyboardEvent) {
   if (event.isComposing) return
   if (event.key === 'Enter' && !event.shiftKey) {
@@ -219,19 +219,10 @@ onMounted(async () => {
       </div>
       <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <span class="hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] sm:inline-flex" :class="hasApiKey ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'"><span class="size-1.5 rounded-full" :class="hasApiKey ? 'bg-emerald-500' : 'bg-muted-foreground'" />{{ hasApiKey ? 'Key cá nhân' : 'Demo · 1 lượt/phiên' }}</span>
+        <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs hover:bg-muted" aria-label="Hướng dẫn trang chatbot" title="Hướng dẫn trang chatbot" @click="requestPageGuide"><CircleHelp class="size-3.5" /><span class="hidden md:inline">Hướng dẫn</span></button>
         <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs hover:bg-muted disabled:opacity-40" :aria-expanded="showHistory" aria-label="Xem lịch sử trò chuyện" :disabled="busy" @click="showHistory = !showHistory"><MessageCircle class="size-3.5" /><span class="hidden sm:inline">Lịch sử</span><span class="font-mono">{{ conversations.length }}</span></button>
         <NuxtLink :to="{ path: '/settings', query: { focus: 'ai-chat' } }" class="grid size-9 place-items-center rounded-lg border no-underline hover:bg-muted" aria-label="Cài đặt AI" title="Cài đặt AI"><Settings2 class="size-4" /></NuxtLink>
         <button type="button" class="grid size-9 place-items-center rounded-lg border hover:bg-muted disabled:opacity-40" aria-label="Bắt đầu cuộc trò chuyện mới" title="Cuộc trò chuyện mới" :disabled="busy" @click="newChat"><RotateCcw class="size-4" /></button>
-        <button
-          type="button"
-          class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs hover:bg-muted"
-          aria-label="Hướng dẫn trang chatbot"
-          title="Hướng dẫn trang chatbot"
-          @click="requestPageGuide"
-        >
-          <CircleHelp class="size-3.5" />
-          <span class="hidden md:inline">Hướng dẫn</span>
-        </button>
       </div>
     </header>
 

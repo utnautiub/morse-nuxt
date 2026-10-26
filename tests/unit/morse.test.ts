@@ -64,3 +64,12 @@ test('chuẩn hóa ký tự cho bài luyện Koch tùy chỉnh', () => {
   assert.deepEqual(normalizeKochFocusCharacters(['SH', 'KM']), ['S', 'H'])
   assert.deepEqual(normalizeKochFocusCharacters('🙂'), [])
 })
+
+
+test('thời lượng bản điện 30 nhóm khớp phần mềm cũ ở 15 chữ/phút', () => {
+  const body = 'XAFRO WXNRX EZPMO GKOWJ JRMNJ WKXZQ KUPKS XOHVX FUDTF OVONK TSDVA DBHQA BGSIY FWZIM HXVUX PLPES KTUWS ETIXY SCYTX FXWQJ XHOVM VOQCX WSBXL XILJP RZJKP URFNX BLIDT YXSOS HONWX ZVHOL'
+  const legacy = buildTimeline(`= ${body} +`, { cpm: 15, charSpace: 1, wordSpace: 1, groupSize: 5, groupSpaceUnits: 11.9 })
+  assert.equal(Math.round(legacy.total), 671) // 11:11, tương thích cách hiển thị của phần mềm cũ
+  const normal = buildTimeline(`= ${body} +`, { cpm: 15, charSpace: 1, wordSpace: 1 })
+  assert.ok(legacy.total > normal.total + 45)
+})

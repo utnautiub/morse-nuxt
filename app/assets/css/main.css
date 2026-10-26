@@ -584,7 +584,7 @@ html[data-palette="signal"] {
   .reflex-page.is-focus-mode > .reflex-page-header p { display: none; }
   .reflex-layout.is-focused { grid-template-columns: minmax(0, 1fr) 290px !important; flex: 1; min-height: 0; overflow: hidden; gap: .8rem !important; }
   .reflex-layout.is-focused > .reflex-arena { height: 100%; min-height: 0; }
-  .reflex-layout.is-focused > .reflex-aside { max-height: 100%; min-height: 0; overflow: hidden; }
+  .reflex-layout.is-focused > .reflex-aside { max-height: 100%; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: 3px; }
   .reflex-layout.is-focused .reflex-settings-card > div:first-child .text-muted-foreground { display: none; }
   .reflex-layout.is-focused .reflex-settings-card .border-t.pt-3 { display: none; }
   .reflex-layout.is-focused > .reflex-aside > .rounded-lg.border-dashed { display: none; }
@@ -1741,3 +1741,7 @@ body.training-focus-active main.app-main > *:not(footer) { flex: 1 1 0; min-heig
 .chat-launcher-panel-enter-from, .chat-launcher-panel-leave-to { opacity: 0; transform: translateY(.5rem) scale(.98); }
 .chat-launcher-button { box-shadow: 0 8px 24px hsl(var(--foreground) / .16); }
 @media (prefers-reduced-motion: reduce) { .chat-launcher-panel-enter-active, .chat-launcher-panel-leave-active { transition: none; } }
+
+/* Bong bóng trợ lý/hướng dẫn có thể kéo bằng chuột hoặc cảm ứng. */
+.chat-launcher-button.is-dragging,
+.page-guide-launcher.is-dragging { cursor: grabbing !important; transform: none !important; transition: none !important; }
