@@ -201,12 +201,12 @@ watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.va
       <div class="anniversary-fx-sweep" aria-hidden="true" />
       <div class="anniversary-fx-rays" aria-hidden="true" />
       <div class="anniversary-fx-content">
-        <div class="anniversary-fx-signal" aria-hidden="true">
-          <i /><i /><i /><b /><i /><i /><b /><i /><i /><i />
-        </div>
         <div class="anniversary-fx-emblem" aria-hidden="true">
           <span class="anniversary-fx-emblem-glow" />
-          <img src="/images/anniversary/logo-tsqtt.png" alt="" width="500" height="910" decoding="async" />
+          <span class="anniversary-fx-logo-wrap">
+            <span class="anniversary-fx-emblem-disc" />
+            <img src="/images/anniversary/logo-tsqtt.png" alt="" width="500" height="911" decoding="async" />
+          </span>
         </div>
         <div class="anniversary-fx-kicker">TRƯỜNG SĨ QUAN THÔNG TIN</div>
         <div class="anniversary-fx-number">75</div>
