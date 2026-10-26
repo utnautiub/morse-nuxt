@@ -10,6 +10,8 @@ const settings = useSettingsStore()
 const theme = useAppTheme()
 const themeMenuOpen = ref(false)
 const trainingMenuOpen = ref(false)
+const anniversaryFx = ref(false)
+let anniversaryTimer: ReturnType<typeof setTimeout> | undefined
 const themeMenu = ref<HTMLElement | null>(null)
 const trainingMenu = ref<HTMLElement | null>(null)
 
@@ -57,8 +59,20 @@ const trainingActive = computed(() => trainingLinks.some(link => route.path === 
 const activePalette = computed(() => palettes.find(p => p.id === theme.palette.value) ?? palettes[0]!)
 
 function choosePalette(id: PaletteId) {
+  const enteringSignal = id === 'signal' && theme.palette.value !== 'signal'
   theme.setPalette(id)
   themeMenuOpen.value = false
+
+  if (enteringSignal) {
+    anniversaryFx.value = true
+    if (anniversaryTimer) clearTimeout(anniversaryTimer)
+    anniversaryTimer = setTimeout(() => { anniversaryFx.value = false }, 2200)
+  }
+}
+function closeAnniversaryFx() {
+  anniversaryFx.value = false
+  if (anniversaryTimer) clearTimeout(anniversaryTimer)
+  anniversaryTimer = undefined
 }
 function closeOutside(event: PointerEvent) {
   const target = event.target as Node
@@ -78,6 +92,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', closeOutside)
   document.removeEventListener('keydown', onGlobalKey)
+  if (anniversaryTimer) clearTimeout(anniversaryTimer)
 })
 watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.value = false })
 </script>
@@ -162,4 +177,30 @@ watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.va
       </div>
     </div>
   </header>
+
+  <Transition name="anniversary-fx">
+    <div
+      v-if="anniversaryFx"
+      class="anniversary-fx"
+      role="status"
+      aria-live="polite"
+      aria-label="Kỷ niệm 75 năm Trường Sĩ quan Thông tin"
+      @click="closeAnniversaryFx"
+    >
+      <div class="anniversary-fx-noise" aria-hidden="true" />
+      <div class="anniversary-fx-sweep" aria-hidden="true" />
+      <div class="anniversary-fx-rays" aria-hidden="true" />
+      <div class="anniversary-fx-content">
+        <div class="anniversary-fx-signal" aria-hidden="true">
+          <i /><i /><i /><b /><i /><i /><b /><i /><i /><i />
+        </div>
+        <div class="anniversary-fx-kicker">TRƯỜNG SĨ QUAN THÔNG TIN</div>
+        <div class="anniversary-fx-number">75</div>
+        <div class="anniversary-fx-line"><span>1951</span><em>•</em><span>2026</span></div>
+        <div class="anniversary-fx-title">KỶ NIỆM 75 NĂM NGÀY TRUYỀN THỐNG</div>
+        <div class="anniversary-fx-sub">11.11.1951 — 11.11.2026</div>
+      </div>
+      <button type="button" class="anniversary-fx-skip" aria-label="Bỏ qua hiệu ứng">Bỏ qua</button>
+    </div>
+  </Transition>
 </template>

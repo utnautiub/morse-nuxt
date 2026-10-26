@@ -1745,3 +1745,188 @@ body.training-focus-active main.app-main > *:not(footer) { flex: 1 1 0; min-heig
 /* Bong bóng trợ lý/hướng dẫn có thể kéo bằng chuột hoặc cảm ứng. */
 .chat-launcher-button.is-dragging,
 .page-guide-launcher.is-dragging { cursor: grabbing !important; transform: none !important; transition: none !important; }
+
+
+/* ---- Hiệu ứng chuyển sang bảng màu Sĩ quan Thông tin / kỷ niệm 75 năm ---- */
+.anniversary-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 50% 48%, hsl(47 100% 60% / .22), transparent 24%),
+    radial-gradient(circle at 50% 50%, hsl(352 74% 40% / .34), transparent 62%),
+    #14070a;
+  color: #fff9df;
+  cursor: pointer;
+}
+.anniversary-fx-noise {
+  position: absolute;
+  inset: -50%;
+  opacity: .075;
+  background-image: radial-gradient(#fff 0.65px, transparent 0.65px);
+  background-size: 5px 5px;
+  animation: anniversaryNoise .18s steps(2) infinite;
+}
+.anniversary-fx-sweep {
+  position: absolute;
+  inset: -20% 0;
+  z-index: -1;
+  background: linear-gradient(90deg, transparent 0%, hsl(47 100% 70% / .02) 38%, hsl(47 100% 70% / .32) 50%, hsl(47 100% 70% / .02) 62%, transparent 100%);
+  transform: translateX(-120%) skewX(-12deg);
+  animation: anniversarySweep 1.45s cubic-bezier(.2,.8,.2,1) .12s both;
+}
+.anniversary-fx-rays {
+  position: absolute;
+  width: 120vmax;
+  height: 120vmax;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, hsl(47 100% 62% / .09) 0 3deg, transparent 3deg 15deg);
+  mask-image: radial-gradient(circle, #000 0 8%, transparent 56%);
+  animation: anniversarySpin 10s linear infinite;
+}
+.anniversary-fx-content {
+  position: relative;
+  z-index: 2;
+  width: min(720px, calc(100vw - 40px));
+  text-align: center;
+  filter: drop-shadow(0 18px 55px hsl(0 0% 0% / .45));
+}
+.anniversary-fx-signal {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  margin-bottom: 12px;
+}
+.anniversary-fx-signal i,
+.anniversary-fx-signal b {
+  display: block;
+  height: 7px;
+  border-radius: 999px;
+  background: #ffd72e;
+  box-shadow: 0 0 18px hsl(47 100% 59% / .7);
+  animation: anniversarySignal .72s ease-in-out both;
+}
+.anniversary-fx-signal i { width: 7px; }
+.anniversary-fx-signal b { width: 22px; }
+.anniversary-fx-signal i:nth-child(2) { animation-delay: .04s; }
+.anniversary-fx-signal i:nth-child(3) { animation-delay: .08s; }
+.anniversary-fx-signal b:nth-child(4) { animation-delay: .12s; }
+.anniversary-fx-signal i:nth-child(5) { animation-delay: .16s; }
+.anniversary-fx-signal i:nth-child(6) { animation-delay: .20s; }
+.anniversary-fx-signal b:nth-child(7) { animation-delay: .24s; }
+.anniversary-fx-signal i:nth-child(8) { animation-delay: .28s; }
+.anniversary-fx-signal i:nth-child(9) { animation-delay: .32s; }
+.anniversary-fx-signal i:nth-child(10) { animation-delay: .36s; }
+.anniversary-fx-kicker {
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 1.4vw, 12px);
+  font-weight: 700;
+  letter-spacing: .28em;
+  color: #ffd72e;
+  animation: anniversaryRise .7s cubic-bezier(.16,1,.3,1) .08s both;
+}
+.anniversary-fx-number {
+  margin-top: -8px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(150px, 29vw, 310px);
+  font-weight: 800;
+  line-height: .88;
+  letter-spacing: -.075em;
+  background: linear-gradient(180deg, #fff9df 0%, #ffd72e 46%, #d9233b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 60px hsl(47 100% 55% / .16);
+  animation: anniversaryNumber .95s cubic-bezier(.16,1,.3,1) both;
+}
+.anniversary-fx-line {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: -2px;
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 1.7vw, 15px);
+  letter-spacing: .16em;
+  color: #fff9df;
+  animation: anniversaryRise .65s cubic-bezier(.16,1,.3,1) .28s both;
+}
+.anniversary-fx-line em { color: #ffd72e; font-style: normal; }
+.anniversary-fx-title {
+  margin-top: 17px;
+  font-size: clamp(13px, 2vw, 18px);
+  font-weight: 800;
+  letter-spacing: .12em;
+  animation: anniversaryRise .65s cubic-bezier(.16,1,.3,1) .38s both;
+}
+.anniversary-fx-sub {
+  margin-top: 7px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: .18em;
+  color: hsl(47 100% 86% / .7);
+  animation: anniversaryRise .65s cubic-bezier(.16,1,.3,1) .48s both;
+}
+.anniversary-fx-skip {
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 3;
+  border: 1px solid hsl(47 100% 80% / .24);
+  border-radius: 999px;
+  background: hsl(0 0% 0% / .18);
+  padding: 7px 11px;
+  color: hsl(47 100% 92% / .72);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: .08em;
+  backdrop-filter: blur(10px);
+}
+.anniversary-fx-skip:hover { background: hsl(0 0% 0% / .3); color: #fff; }
+
+.anniversary-fx-enter-active { transition: opacity .22s ease; }
+.anniversary-fx-leave-active { transition: opacity .36s ease; }
+.anniversary-fx-enter-from,
+.anniversary-fx-leave-to { opacity: 0; }
+
+@keyframes anniversarySweep {
+  to { transform: translateX(120%) skewX(-12deg); }
+}
+@keyframes anniversarySpin { to { transform: rotate(360deg); } }
+@keyframes anniversaryNoise {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(3%, -2%); }
+  100% { transform: translate(-2%, 3%); }
+}
+@keyframes anniversarySignal {
+  0% { opacity: 0; transform: scale(.35); }
+  55% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: .9; transform: scale(1); }
+}
+@keyframes anniversaryRise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes anniversaryNumber {
+  0% { opacity: 0; transform: scale(.72); filter: blur(10px); }
+  65% { opacity: 1; transform: scale(1.04); filter: blur(0); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anniversary-fx-noise,
+  .anniversary-fx-sweep,
+  .anniversary-fx-rays,
+  .anniversary-fx-signal i,
+  .anniversary-fx-signal b,
+  .anniversary-fx-kicker,
+  .anniversary-fx-number,
+  .anniversary-fx-line,
+  .anniversary-fx-title,
+  .anniversary-fx-sub { animation: none !important; }
+}
