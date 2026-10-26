@@ -13,7 +13,9 @@ const props = withDefaults(defineProps<{
   preview?: boolean
   /** Tắt trong bài "xem mã rồi gõ" để không làm lộ ký tự đích. */
   previewCharacter?: boolean
-}>(), { preview: false, previewCharacter: true })
+  /** Chỉ dấu đang phát, dùng để đồng bộ animation với âm thanh. */
+  activeIndex?: number
+}>(), { preview: false, previewCharacter: true, activeIndex: -1 })
 
 const root = ref<HTMLElement | null>(null)
 const previewOpen = ref(false)
@@ -69,7 +71,7 @@ onBeforeUnmount(() => {
       @keydown.space.prevent="showPreview"
       @keydown.esc.stop.prevent="previewOpen = false"
     >
-      <i v-for="(mark, index) in marks" :key="index" class="morse-mark" :class="mark === '.' ? 'is-dot' : 'is-dash'" aria-hidden="true" />
+      <i v-for="(mark, index) in marks" :key="index" class="morse-mark" :class="[mark === '.' ? 'is-dot' : 'is-dash', { 'is-active': index === activeIndex }]" aria-hidden="true" />
     </span>
     <span v-if="preview && previewOpen" class="morse-pattern-popover" role="tooltip">
       <b v-if="previewCharacter" class="morse-pattern-popover-character">{{ ch }}</b>

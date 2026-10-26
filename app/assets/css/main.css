@@ -1969,3 +1969,62 @@ body.training-focus-active main.app-main > *:not(footer) { flex: 1 1 0; min-heig
   .anniversary-fx-title,
   .anniversary-fx-sub { animation: none !important; }
 }
+
+/* ---- Landing page: responsive containment and genuinely interactive Morse examples ---- */
+.story-page { width: 100%; max-width: 100%; min-width: 0; overflow-x: clip; }
+.story-screen, .story-finish { box-sizing: border-box; width: 100%; min-width: 0; }
+.story-hero, .story-feature-grid, .story-feature-copy, .story-method-grid, .morse-sample-board, .reflex-preview, .progress-preview { min-width: 0; }
+.sample-character { appearance: none; width: 100%; grid-template-columns: 52px minmax(0, 1fr) auto; border: 0; border-bottom: 1px solid hsl(var(--border) / .8); background: transparent; color: hsl(var(--foreground)); cursor: pointer; text-align: left; transition: background .18s ease, color .18s ease; }
+.sample-character:hover, .sample-character:focus-visible { background: hsl(var(--muted) / .58); outline: none; }
+.sample-character:focus-visible { box-shadow: inset 0 0 0 2px hsl(var(--ring) / .7); }
+.sample-character.is-auditioning { background: hsl(var(--primary) / .07); }
+.sample-character.is-auditioning .sample-letter { color: hsl(var(--primary)); }
+.sample-character .sample-glyph { width: max-content; max-width: 100%; color: hsl(var(--foreground)); }
+.sample-play-hint { display: inline-flex; min-width: 32px; align-items: center; justify-content: flex-end; color: hsl(var(--muted-foreground)); font-family: var(--font-mono); font-size: 9px; letter-spacing: .08em; }
+.sample-character.is-auditioning .sample-play-hint { color: hsl(var(--primary)); }
+.morse-mark { transition: background-color .08s linear, box-shadow .08s linear, transform .08s linear; }
+.morse-mark.is-active { background: hsl(var(--primary)); box-shadow: 0 0 0 3px hsl(var(--primary) / .13), 0 0 12px hsl(var(--primary) / .22); transform: scale(1.1); }
+.reflex-demo-controls { border-top: 1px solid hsl(var(--border)); padding: 1rem 1.1rem .75rem; }
+.reflex-demo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.reflex-demo-actions .story-button { min-height: 36px; padding: .5rem .75rem; font-size: 11px; }
+.reflex-demo-actions .story-button:disabled { cursor: not-allowed; opacity: .65; transform: none; }
+.reflex-demo-score { margin-left: auto; color: hsl(var(--muted-foreground)); font-family: var(--font-mono); font-size: 10px; }
+.reflex-preview-keys { flex-wrap: wrap; padding: .85rem 0 .35rem; }
+.reflex-preview-keys button { display: grid; width: 36px; height: 38px; place-items: center; border: 1px solid hsl(var(--border)); border-bottom-width: 2px; border-radius: 6px; background: hsl(var(--card)); color: hsl(var(--foreground)); font-family: var(--font-mono); font-size: 11px; transition: background .14s ease, border-color .14s ease, transform .14s ease; }
+.reflex-preview-keys button:not(:disabled):hover { transform: translateY(-2px); border-color: hsl(var(--primary) / .55); }
+.reflex-preview-keys button:disabled { cursor: default; opacity: .65; }
+.reflex-preview-keys button.is-correct, .reflex-preview-keys button.is-answer { border-color: hsl(var(--success) / .7); background: hsl(var(--success) / .12); color: hsl(var(--success)); opacity: 1; }
+.reflex-preview-keys button.is-wrong { border-color: hsl(var(--destructive) / .7); background: hsl(var(--destructive) / .1); color: hsl(var(--destructive)); opacity: 1; }
+.reflex-demo-feedback { min-height: 2.5rem; padding-top: .7rem; color: hsl(var(--muted-foreground)); font-size: 10px; line-height: 1.65; }
+.reflex-demo-feedback :is(svg) { color: hsl(var(--success)); }
+.reflex-demo-answer { display: flex; align-items: center; gap: .8rem; border: 1px solid hsl(var(--border)); border-radius: .5rem; background: hsl(var(--card)); padding: .55rem .7rem; }
+.reflex-demo-answer > b { font-family: var(--font-mono); font-size: 1.2rem; }
+.reflex-demo-answer .morse-pattern { color: hsl(var(--primary)); }
+.reflex-preview-bars { opacity: .55; }
+.reflex-preview-bars.is-playing { opacity: 1; }
+.reflex-preview-bars.is-playing i { animation: audioBars .24s ease-in-out infinite alternate; }
+.reflex-preview-bars:not(.is-playing) i { animation-play-state: paused; }
+.progress-preview-foot .status-dot { flex: none; }
+
+@media (max-width: 820px) {
+  .story-page { overflow-x: clip; }
+  .story-hero, .story-feature-grid, .story-feature-reverse { grid-template-columns: minmax(0, 1fr) !important; }
+  .story-hero, .story-section, .story-finish { padding-inline: 0; }
+  .story-feature-copy { width: 100%; max-width: none; }
+}
+@media (max-width: 540px) {
+  .sample-character { grid-template-columns: 42px minmax(0, 1fr) auto; gap: .65rem; padding: .95rem .9rem; }
+  .sample-play-hint { min-width: 28px; }
+  .progress-preview-head, .progress-chart-title { padding-right: .9rem; padding-left: .9rem; }
+  .progress-metric-grid > div { min-width: 0; padding: .85rem .9rem; }
+  .progress-metric-grid b { font-size: 1.65rem; }
+  .progress-chart { margin-right: .9rem; margin-left: .9rem; }
+  .progress-chart-labels { padding-right: .9rem; padding-left: .9rem; }
+  .progress-preview-foot { padding-right: .9rem; padding-left: .9rem; overflow-wrap: anywhere; }
+  .reflex-demo-actions .story-button { flex: 0 1 auto; }
+  .reflex-demo-score { width: 100%; margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .morse-mark, .sample-character, .reflex-preview-keys button { transition: none !important; }
+  .reflex-preview-bars.is-playing i { animation: none !important; }
+}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowRight, BookOpen, CircleHelp, Compass, X } from '@lucide/vue'
 import { OVERVIEW_GUIDE, resolvePageGuide, type PageGuideScript, type PageGuideStep } from '~/content/page-guides'
+import { chooseFloatingDockLayout, type FloatingDockLayout, type FloatingRect } from '~/utils/floating-dock'
 
 const route = useRoute()
 const router = useRouter()
@@ -17,11 +18,16 @@ const targetElement = shallowRef<HTMLElement | null>(null)
 const targetRect = ref<{ x: number; y: number; width: number; height: number } | null>(null)
 const viewport = ref({ width: 1280, height: 800 })
 const panel = ref<HTMLElement | null>(null)
-const guideLauncherElement = ref<HTMLButtonElement | null>(null)
-const guideLauncherDrag = useDraggableFloating('morse-page-guide-launcher-position-v2', guideLauncherElement)
+const floatingDock = useState<FloatingDockLayout | null>('morse-floating-dock-layout-v1', () => null)
+const guideLauncherStyle = computed<Record<string, string>>(() => {
+  const point = floatingDock.value?.guide
+  return point ? { position: 'fixed', left: `${point.left}px`, top: `${point.top}px`, right: 'auto', bottom: 'auto' } : {}
+})
 const panelStyle = ref({ left: 16, top: 16, width: 440 })
 let measureFrame = 0
-let launcherPositionFrame = 0
+let floatingFrame = 0
+let dockObserver: MutationObserver | undefined
+let dockResizeObserver: ResizeObserver | undefined
 
 const script = computed<PageGuideScript>(() => mode.value === 'overview' ? OVERVIEW_GUIDE : resolvePageGuide(route.path))
 const step = computed<PageGuideStep | null>(() => script.value.steps[stepIndex.value] ?? null)
@@ -51,21 +57,49 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value))
 }
 
-/** Đặt nút hướng dẫn ngay trên bong bóng chatbot; vẫn cho phép kéo thả thủ công. */
-function placeGuideLauncherNearChat() {
-  if (!import.meta.client || guideLauncherDrag.position.value) return
-  const launcher = guideLauncherElement.value
-  const chatLauncher = document.querySelector<HTMLElement>('.chat-launcher-button')
-  if (!launcher || !chatLauncher) return
+/** Keep the guide and chatbot anchored to a viewport corner; move the stack if it covers controls. */
+function updateFloatingDock() {
+  if (!import.meta.client || active.value) return
+  const guide = document.querySelector<HTMLElement>('.page-guide-launcher')
+  const chat = document.querySelector<HTMLElement>('.chat-launcher-button')
+  if (!guide && !chat) return
 
-  const guideRect = launcher.getBoundingClientRect()
-  const chatRect = chatLauncher.getBoundingClientRect()
-  const gap = 6
-  const left = clamp(chatRect.right - guideRect.width, 8, window.innerWidth - guideRect.width - 8)
-  let top = chatRect.top - guideRect.height - gap
-  if (top < 8) top = chatRect.bottom + gap
-  top = clamp(top, 8, window.innerHeight - guideRect.height - 8)
-  guideLauncherDrag.position.value = { left, top }
+  const isMobile = window.innerWidth < 640
+  const header = document.querySelector<HTMLElement>('.site-header')
+  const topInset = Math.max(12, (header?.getBoundingClientRect().bottom ?? 0) + 12)
+  const margin = isMobile ? 12 : 20
+  const blockers: FloatingRect[] = Array.from(document.querySelectorAll<HTMLElement>('button, a[href], input, textarea, select, [role="button"]'))
+    .filter((element) => !element.matches('.page-guide-launcher, .chat-launcher-button') && !element.closest('.chat-launcher-panel'))
+    .map((element) => {
+      const style = window.getComputedStyle(element)
+      const rect = element.getBoundingClientRect()
+      return { rect, visible: style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity || 1) > 0 && rect.width > 0 && rect.height > 0 }
+    })
+    .filter((entry) => entry.visible && entry.rect.bottom > 0 && entry.rect.top < window.innerHeight && entry.rect.right > 0 && entry.rect.left < window.innerWidth)
+    .map(({ rect }) => ({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }))
+
+  floatingDock.value = chooseFloatingDockLayout({
+    viewportWidth: window.innerWidth,
+    viewportHeight: window.innerHeight,
+    guideWidth: guide?.offsetWidth ?? 0,
+    guideHeight: guide?.offsetHeight ?? 0,
+    chatWidth: chat?.offsetWidth ?? 48,
+    chatHeight: chat?.offsetHeight ?? 48,
+    topInset,
+    bottomInset: isMobile ? 88 : 20,
+    margin,
+    gap: 8,
+    blockers,
+  })
+}
+
+function scheduleFloatingDock() {
+  if (!import.meta.client || active.value) return
+  if (floatingFrame) cancelAnimationFrame(floatingFrame)
+  floatingFrame = requestAnimationFrame(() => {
+    floatingFrame = 0
+    updateFloatingDock()
+  })
 }
 
 function updateSpotlight() {
@@ -157,10 +191,7 @@ function onStartGuideRequested() {
   if (!isAdminRoute.value) startGuide()
 }
 
-function onGuideLauncherClick(event: MouseEvent) {
-  if (guideLauncherDrag.consumeClick(event)) return
-  startGuide()
-}
+function onGuideLauncherClick() { startGuide() }
 
 async function openDetailedGuide(path: string) {
   if (active.value) clearTarget()
@@ -185,6 +216,7 @@ function finishGuide() {
   clearTarget()
   active.value = false
   targetRect.value = null
+  void nextTick(scheduleFloatingDock)
 }
 
 function previousStep() {
@@ -234,11 +266,31 @@ watch(() => route.path, async (path) => {
   if (active.value) finishGuide()
 })
 
+watch([() => route.path, chatWidgetOpen, active], async () => {
+  await nextTick()
+  scheduleFloatingDock()
+})
+
 onMounted(() => {
+  // Old draggable positions from earlier versions must not override the fixed dock.
+  try {
+    localStorage.removeItem('morse-chat-launcher-position-v1')
+    localStorage.removeItem('morse-page-guide-launcher-position-v2')
+  } catch { /* Storage can be unavailable in private browsing. */ }
   window.addEventListener('morse:start-page-guide', onStartGuideRequested)
   window.addEventListener('resize', scheduleMeasure)
   window.addEventListener('scroll', scheduleMeasure, true)
+  window.addEventListener('resize', scheduleFloatingDock, { passive: true })
+  window.addEventListener('scroll', scheduleFloatingDock, { passive: true, capture: true })
   window.addEventListener('keydown', onKeydown, true)
+  dockObserver = new window.MutationObserver(scheduleFloatingDock)
+  dockObserver.observe(document.body, { childList: true, subtree: true })
+  dockResizeObserver = new window.ResizeObserver(scheduleFloatingDock)
+  dockResizeObserver.observe(document.body)
+  const main = document.querySelector('main')
+  const header = document.querySelector('.site-header')
+  if (main) dockResizeObserver.observe(main)
+  if (header) dockResizeObserver.observe(header)
   if (pendingDetailPath.value === route.path) {
     pendingDetailPath.value = null
     mode.value = pendingGuideMode.value ?? (route.path === '/' ? 'overview' : 'detail')
@@ -246,36 +298,32 @@ onMounted(() => {
     active.value = true
     void nextTick(activateStep)
   }
-  // Dùng hai frame để vị trí thật của chatbot đã được tính sau khi layout dựng xong.
-  launcherPositionFrame = window.requestAnimationFrame(() => {
-    launcherPositionFrame = window.requestAnimationFrame(placeGuideLauncherNearChat)
-  })
+  // Đợi cả nút hướng dẫn và chatbot được render rồi mới chọn góc ít che nhất.
+  requestAnimationFrame(() => requestAnimationFrame(scheduleFloatingDock))
 })
 onBeforeUnmount(() => {
   clearTarget()
   window.removeEventListener('morse:start-page-guide', onStartGuideRequested)
   window.removeEventListener('resize', scheduleMeasure)
   window.removeEventListener('scroll', scheduleMeasure, true)
+  window.removeEventListener('resize', scheduleFloatingDock)
+  window.removeEventListener('scroll', scheduleFloatingDock, true)
   window.removeEventListener('keydown', onKeydown, true)
+  dockObserver?.disconnect()
+  dockResizeObserver?.disconnect()
   if (measureFrame) cancelAnimationFrame(measureFrame)
-  if (launcherPositionFrame) cancelAnimationFrame(launcherPositionFrame)
+  if (floatingFrame) cancelAnimationFrame(floatingFrame)
 })
 </script>
 
 <template>
   <template v-if="showLauncher">
     <button
-      ref="guideLauncherElement"
       type="button"
-      class="page-guide-launcher fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[70] inline-flex min-h-9 items-center gap-2 rounded-full border bg-card/95 px-3 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur transition hover:border-primary/40 hover:bg-card focus-visible:outline-offset-4 cursor-grab touch-none active:cursor-grabbing sm:bottom-[4.5rem] sm:right-5"
-      :class="{ 'is-dragging': guideLauncherDrag.dragging.value }"
-      :style="guideLauncherDrag.style.value"
-      aria-label="Kéo để di chuyển nút hướng dẫn"
-      title="Hướng dẫn · Kéo để di chuyển"
-      @pointerdown="guideLauncherDrag.onPointerDown"
-      @pointermove="guideLauncherDrag.onPointerMove"
-      @pointerup="guideLauncherDrag.onPointerUp"
-      @pointercancel="guideLauncherDrag.onPointerUp"
+      class="page-guide-launcher fixed bottom-[calc(8.75rem+env(safe-area-inset-bottom))] right-4 z-[70] inline-flex min-h-9 items-center gap-2 rounded-full border bg-card/95 px-3 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur transition hover:border-primary/40 hover:bg-card focus-visible:outline-offset-4 sm:bottom-[4.75rem] sm:right-5"
+      :style="guideLauncherStyle"
+      aria-label="Mở hướng dẫn trang"
+      title="Mở hướng dẫn"
       @click="onGuideLauncherClick"
     >
       <Compass v-if="route.path === '/'" class="size-4 text-primary" />

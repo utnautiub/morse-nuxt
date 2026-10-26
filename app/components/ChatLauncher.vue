@@ -3,6 +3,7 @@ import { Bot, Maximize2, Send, X } from '@lucide/vue'
 import { useMorseChatEngine } from '~/composables/useMorseChatEngine'
 import { useMorseChatHistory } from '~/composables/useMorseChatHistory'
 import ChatMessageContent from '~/components/ChatMessageContent.vue'
+import type { FloatingDockLayout } from '~/utils/floating-dock'
 
 const route = useRoute()
 const router = useRouter()
@@ -12,9 +13,12 @@ const isOpen = useState<boolean>('morse-chat-launcher-open', () => false)
 const draft = ref('')
 const composer = ref<HTMLTextAreaElement | null>(null)
 const messageList = ref<HTMLElement | null>(null)
-const launcherElement = ref<HTMLButtonElement | null>(null)
 const miniPanelElement = ref<HTMLElement | null>(null)
-const launcherDrag = useDraggableFloating('morse-chat-launcher-position-v1', launcherElement)
+const floatingDock = useState<FloatingDockLayout | null>('morse-floating-dock-layout-v1', () => null)
+const chatLauncherStyle = computed<Record<string, string>>(() => {
+  const point = floatingDock.value?.chat
+  return point ? { position: 'fixed', left: `${point.left}px`, top: `${point.top}px`, right: 'auto', bottom: 'auto' } : {}
+})
 const miniPanelStyle = ref<Record<string, string>>({})
 const isChatPage = computed(() => route.path === '/chat')
 const busy = engine.busy
@@ -22,6 +26,10 @@ const messages = history.messages
 const recentMessages = computed(() => messages.value.slice(-10))
 
 watch(() => route.fullPath, () => { isOpen.value = false; miniPanelStyle.value = {} })
+watch(isOpen, (open) => { if (open) void nextTick(placeMiniPanelNearBubble) })
+watch(floatingDock, () => { if (isOpen.value) void nextTick(placeMiniPanelNearBubble) }, { deep: true })
+onMounted(() => window.addEventListener('resize', placeMiniPanelNearBubble, { passive: true }))
+onBeforeUnmount(() => window.removeEventListener('resize', placeMiniPanelNearBubble))
 watch(isChatPage, (value) => { if (value) { isOpen.value = false; miniPanelStyle.value = {} } })
 watch(() => messages.value.map(message => `${message.id}:${message.content.length}`).join('|'), () => {
   void nextTick(() => {
@@ -32,16 +40,24 @@ watch(() => messages.value.map(message => `${message.id}:${message.content.lengt
 
 async function placeMiniPanelNearBubble() {
   await nextTick()
-  const bubble = launcherDrag.position.value
   const panel = miniPanelElement.value
-  if (!bubble || !panel || typeof window === 'undefined') { miniPanelStyle.value = {}; return }
+  if (!panel || typeof window === 'undefined') { miniPanelStyle.value = {}; return }
+  const point = floatingDock.value?.chat
+  const isMobile = window.innerWidth < 640
+  const bubble = point ?? {
+    left: window.innerWidth - (isMobile ? 16 : 20) - 48,
+    top: window.innerHeight - (isMobile ? 88 : 20) - 48,
+  }
   const rect = panel.getBoundingClientRect()
   const margin = 8
   const left = Math.max(margin, Math.min(window.innerWidth - rect.width - margin, bubble.left + 48 - rect.width))
-  let top = bubble.top - rect.height - 12
-  if (top < margin) top = bubble.top + 48 + 12
+  const above = bubble.top - margin
+  const below = window.innerHeight - (bubble.top + 48) - margin
+  let top = above >= rect.height + 12 || above >= below
+    ? bubble.top - rect.height - 12
+    : bubble.top + 48 + 12
   top = Math.max(margin, Math.min(window.innerHeight - rect.height - margin, top))
-  miniPanelStyle.value = { left: `${Math.round(left)}px`, top: `${Math.round(top)}px`, right: 'auto', bottom: 'auto' }
+  miniPanelStyle.value = { position: 'fixed', left: `${Math.round(left)}px`, top: `${Math.round(top)}px`, right: 'auto', bottom: 'auto' }
 }
 
 function openWidget() {
@@ -54,10 +70,7 @@ function openWidget() {
   })
 }
 
-function onLauncherClick(event: MouseEvent) {
-  if (launcherDrag.consumeClick(event)) return
-  openWidget()
-}
+function onLauncherClick() { openWidget() }
 
 function closeWidget() {
   isOpen.value = false
@@ -102,16 +115,10 @@ async function openFullChat() {
     <button
       v-if="!isOpen"
       type="button"
-      ref="launcherElement"
-      class="chat-launcher-button fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-[65] grid size-12 place-items-center rounded-full border border-primary/15 bg-primary text-primary-foreground transition hover:scale-[1.03] focus-visible:outline-offset-4 cursor-grab touch-none active:cursor-grabbing sm:bottom-5 sm:right-5"
-      :class="{ 'is-dragging': launcherDrag.dragging.value }"
-      :style="launcherDrag.style.value"
-      aria-label="Mở Trợ lý Morse; kéo để di chuyển"
-      title="Hỏi Morse · Kéo để di chuyển"
-      @pointerdown="launcherDrag.onPointerDown"
-      @pointermove="launcherDrag.onPointerMove"
-      @pointerup="launcherDrag.onPointerUp"
-      @pointercancel="launcherDrag.onPointerUp"
+      class="chat-launcher-button fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-[65] grid size-12 place-items-center rounded-full border border-primary/15 bg-primary text-primary-foreground transition hover:scale-[1.03] focus-visible:outline-offset-4 sm:bottom-5 sm:right-5"
+      :style="chatLauncherStyle"
+      aria-label="Mở Trợ lý Morse"
+      title="Mở Trợ lý Morse"
       @click="onLauncherClick"
     >
       <Bot class="size-5" />

@@ -2,7 +2,7 @@
 import { Dices, Eye, Repeat, Save } from '@lucide/vue'
 import { ALL_CHARS, buildTimeline, DIGITS, GROUPS, groupById, groupChars, LETTERS } from '~/utils/morse'
 import { toPlayOpts, toTimingOpts } from '~/utils/audio'
-import { weakChars } from '~/utils/stats'
+import { weakFocusChars } from '~/utils/stats'
 import type { PerChar, Confusions } from '~/types'
 
 /** Luyện nhận diện Morse: nghe rồi gõ hoặc xem riêng mã chấm-gạch rồi nhập ký tự. */
@@ -40,7 +40,7 @@ const poolInfo = computed(() => {
   if (p === 'letters') return { chars: LETTERS, abbrev: null as boolean | null }
   if (p === 'digits') return { chars: DIGITS, abbrev: null }
   if (p === 'both') return { chars: [...LETTERS, ...DIGITS], abbrev: null }
-  if (p === 'weak') return { chars: weakChars(sessions.table, { minN: 2, below: 0.85, limit: 8 }), abbrev: null }
+  if (p === 'weak') return { chars: weakFocusChars(sessions.table, { below: 0.9, limit: 8 }), abbrev: null }
   const g = groupById(p.slice(2))
   return g ? { chars: groupChars(g), abbrev: g.abbrev ? true : null } : { chars: LETTERS, abbrev: null }
 })
@@ -49,7 +49,7 @@ const poolHasDigits = computed(() => poolInfo.value.abbrev !== true && poolInfo.
 const options = computed(() => [
   { value: 'letters', label: 'Tất cả chữ cái' }, { value: 'digits', label: 'Tất cả chữ số' }, { value: 'both', label: 'Chữ cái và chữ số' },
   ...GROUPS.filter(g => !['az', 'digits'].includes(g.id)).map(g => ({ value: 'g:' + g.id, label: 'Nhóm: ' + g.title })),
-  { value: 'weak', label: 'Ký tự hay sai của tôi' },
+  { value: 'weak', label: 'Ký tự cần ôn / kiểm tra thêm' },
 ])
 const useAbbrev = (c: string) => abbrev.value && /[0-9]/.test(c)
 

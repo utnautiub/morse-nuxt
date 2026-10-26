@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowRight, ArrowUpRight, AudioLines, ChartLine, Gauge, RadioTower, Sparkles, Timer } from '@lucide/vue'
+import { ArrowDown, ArrowRight, ArrowUpRight, AudioLines, ChartLine, Gauge, RadioTower, Sparkles, Timer, Volume2, CheckCircle2, XCircle } from '@lucide/vue'
+import { buildTimeline, patternOf } from '~/utils/morse'
+import { toPlayOpts, toTimingOpts } from '~/utils/audio'
+import type { Timeline } from '~/types'
 
 useHead({
   title: 'Morse — Nghe tín hiệu. Phản xạ nhanh.',
@@ -15,6 +18,100 @@ const storySections = [
   { id: 'story-training', label: 'Luyện tập', number: '03' },
   { id: 'story-progress', label: 'Tiến bộ cá nhân', number: '04' },
 ]
+
+const settings = useSettingsStore()
+const sessions = useSessionsStore()
+const introPlayer = useMorsePlayer()
+const activePlayback = shallowRef<{ kind: 'sample' | 'demo'; character: string; timeline: Timeline } | null>(null)
+const sampleCharacters = ['A', 'B', 'C', 'D']
+const activeMarkIndex = computed(() => {
+  const playback = activePlayback.value
+  if (!playback || !introPlayer.playing.value) return -1
+  const elapsed = introPlayer.elapsed.value
+  return playback.timeline.events.findIndex((event) => elapsed >= event.s && elapsed < event.s + event.d)
+})
+const sampleActiveIndex = (character: string) => activePlayback.value?.kind === 'sample' && activePlayback.value.character === character ? activeMarkIndex.value : -1
+const sampleIsPlaying = (character: string) => activePlayback.value?.kind === 'sample' && activePlayback.value.character === character && introPlayer.playing.value
+const demoTarget = ref('')
+const demoChoices = ref<string[]>(['A', 'B', 'C', 'D'])
+const demoState = ref<'idle' | 'playing' | 'waiting' | 'correct' | 'incorrect'>('idle')
+const demoSelected = ref('')
+const demoAttempts = ref(0)
+const demoCorrect = ref(0)
+const introTiming = () => toTimingOpts(settings.s, { abbrev: false, charSpace: 1, wordSpace: 1 })
+
+async function playSampleCharacter(character: string) {
+  if (!patternOf(character)) return
+  demoState.value = 'idle'
+  demoTarget.value = ''
+  demoSelected.value = ''
+  const timeline = buildTimeline(character, introTiming())
+  activePlayback.value = { kind: 'sample', character, timeline }
+  try {
+    await introPlayer.play(timeline, toPlayOpts(settings.s))
+  } catch {
+    activePlayback.value = null
+  }
+}
+
+function shuffledChoices(target: string) {
+  const choices = [...sampleCharacters]
+  for (let i = choices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[choices[i], choices[j]] = [choices[j]!, choices[i]!]
+  }
+  if (!choices.includes(target)) choices[0] = target
+  return choices
+}
+
+async function playDemoTarget() {
+  if (!demoTarget.value) return
+  const target = demoTarget.value
+  demoSelected.value = ''
+  demoState.value = 'playing'
+  const timeline = buildTimeline(target, introTiming())
+  activePlayback.value = { kind: 'demo', character: target, timeline }
+  try {
+    await introPlayer.play(timeline, toPlayOpts(settings.s), () => {
+      if (demoTarget.value === target) demoState.value = 'waiting'
+    })
+  } catch {
+    demoState.value = 'idle'
+  }
+}
+
+function startDemoRound() {
+  const previous = demoTarget.value
+  const available = sampleCharacters.filter((character) => character !== previous)
+  demoTarget.value = available[Math.floor(Math.random() * available.length)] || sampleCharacters[0]!
+  demoChoices.value = shuffledChoices(demoTarget.value)
+  void playDemoTarget()
+}
+
+function answerDemo(character: string) {
+  if (demoState.value !== 'waiting') return
+  demoSelected.value = character
+  demoAttempts.value++
+  if (character === demoTarget.value) {
+    demoCorrect.value++
+    demoState.value = 'correct'
+  } else {
+    demoState.value = 'incorrect'
+  }
+}
+
+const fallbackChartValues = [26, 38, 32, 54, 48, 69, 84]
+const realSessions = computed(() => sessions.all.filter((session) => session.n > 0))
+const hasRealProgress = computed(() => realSessions.value.length > 0)
+const previewChartValues = computed(() => hasRealProgress.value
+  ? realSessions.value.slice(0, 7).reverse().map((session) => Math.max(1, Math.min(100, Math.round(session.acc * 100))))
+  : fallbackChartValues)
+const progressTotals = computed(() => {
+  const n = realSessions.value.reduce((sum, session) => sum + session.n, 0)
+  const correct = realSessions.value.reduce((sum, session) => sum + session.acc * session.n, 0)
+  return { n, accuracy: n ? Math.round(correct / n * 100) : 0, minutes: Math.round(realSessions.value.reduce((sum, session) => sum + (session.sec || 0), 0) / 60) }
+})
+
 const activeSection = ref(0)
 const storyRoot = ref<HTMLElement | null>(null)
 let storyObserver: { observe: (target: Element) => void; disconnect: () => void } | undefined
@@ -57,7 +154,7 @@ onBeforeUnmount(() => storyObserver?.disconnect())
         <h1>Nghe tín hiệu.<br><span>Phản xạ nhanh.</span></h1>
         <p class="story-lead">Một nhịp chấm. Một nhịp gạch. Từng lần luyện nhỏ giúp bạn nhận ra Morse tự nhiên hơn — tập trung vào chính mình, theo tốc độ của riêng bạn.</p>
         <div class="story-actions">
-          <NuxtLink to="/reflex" class="story-button story-button-primary">Thử trò chơi phản xạ <ArrowRight class="size-4" /></NuxtLink>
+          <button type="button" class="story-button story-button-primary" @click="jumpTo('story-reflex')">Chơi thử Morse <ArrowRight class="size-4" /></button>
           <button type="button" class="story-button story-button-quiet" @click="jumpTo('story-learn')">Khám phá chức năng <ArrowDown class="size-4" /></button>
         </div>
         <div class="story-traits"><span><i /> Tập trung cá nhân</span><span><i /> Lưu tiến bộ trên thiết bị</span><span><i /> Ưu tiên ngoại tuyến</span></div>
@@ -92,11 +189,12 @@ onBeforeUnmount(() => storyObserver?.disconnect())
         </div>
         <div class="morse-sample-board" data-story-reveal style="--reveal-delay: 130ms">
           <div class="sample-board-head"><span class="eyebrow">NHẬN DIỆN KÝ TỰ</span><span class="font-mono text-xs text-muted-foreground">A — D</span></div>
-          <div class="sample-character"><div class="sample-letter">A</div><MorsePattern ch="A" class="sample-glyph" big /></div>
-          <div class="sample-character"><div class="sample-letter">B</div><MorsePattern ch="B" class="sample-glyph" big /></div>
-          <div class="sample-character"><div class="sample-letter">C</div><MorsePattern ch="C" class="sample-glyph" big /></div>
-          <div class="sample-character"><div class="sample-letter">D</div><MorsePattern ch="D" class="sample-glyph" big /></div>
-          <div class="sample-board-foot"><span><i class="status-dot" /> 26 CHỮ CÁI</span><span>NGHE · NHẬN DIỆN · GHI NHỚ</span></div>
+          <button v-for="character in sampleCharacters" :key="character" type="button" class="sample-character" :class="{ 'is-auditioning': sampleIsPlaying(character) }" :aria-label="`Phát âm hiệu Morse của chữ ${character}`" :aria-pressed="sampleIsPlaying(character)" @click="playSampleCharacter(character)">
+            <span class="sample-letter">{{ character }}</span>
+            <MorsePattern :ch="character" :active-index="sampleActiveIndex(character)" class="sample-glyph" big />
+            <span class="sample-play-hint"><Volume2 v-if="sampleIsPlaying(character)" class="size-4" /><span v-else>NGHE</span></span>
+          </button>
+          <div class="sample-board-foot"><span><i class="status-dot" /> 26 CHỮ CÁI</span><span>{{ introPlayer.playing.value && activePlayback?.kind === 'sample' ? `ĐANG PHÁT ${activePlayback.character}` : 'CHỌN A · B · C · D ĐỂ NGHE' }}</span></div>
         </div>
       </div>
     </section>
@@ -113,10 +211,27 @@ onBeforeUnmount(() => storyObserver?.disconnect())
         </div>
         <div class="reflex-preview" data-story-reveal style="--reveal-delay: 130ms">
           <div class="reflex-preview-head"><span class="eyebrow">PHẢN XẠ / XEM TRƯỚC</span><span class="signal-live"><i /> SẴN SÀNG</span></div>
-          <div class="reflex-preview-main"><span class="eyebrow">NHẬN DIỆN KÝ TỰ</span><div class="reflex-question">?</div><div class="reflex-preview-bars"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div><p>Nghe hết tín hiệu, sau đó chọn phím tương ứng.</p></div>
+          <div class="reflex-preview-main"><span class="eyebrow">NHẬN DIỆN KÝ TỰ</span><div class="reflex-question">?</div><div class="reflex-preview-bars" :class="{ 'is-playing': activePlayback?.kind === 'demo' && introPlayer.playing.value }"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div><p>Nghe hết tín hiệu, sau đó chọn phím tương ứng.</p></div>
           <div class="reflex-preview-metrics"><div><span class="eyebrow">TỐC ĐỘ</span><b>15 <small>chữ/phút</small></b></div><div><span class="eyebrow">PHẢN XẠ</span><b>01 <small>CHỮ / LƯỢT</small></b></div><div><span class="eyebrow">ĐÁP ÁN</span><b>ẨN</b></div></div>
-          <div class="reflex-preview-keys"><span>Q</span><span>W</span><span>E</span><span>R</span><span>T</span><span>Y</span><span>U</span><span>I</span><span>O</span><span>P</span></div>
-          <span class="reflex-preview-note">ĐÃ BẬT BÀN PHÍM</span>
+          <div class="reflex-demo-controls">
+            <div class="reflex-demo-actions">
+              <button type="button" class="story-button story-button-primary" :disabled="demoState === 'playing'" @click="demoTarget ? playDemoTarget() : startDemoRound()"><Volume2 class="size-4" />{{ demoState === 'idle' ? 'Phát tín hiệu' : demoState === 'playing' ? 'Đang phát…' : 'Nghe lại' }}</button>
+              <button type="button" class="story-button story-button-quiet" :disabled="demoState === 'playing'" @click="startDemoRound">Lượt mới</button>
+              <span class="reflex-demo-score">{{ demoCorrect }}/{{ demoAttempts }} đúng</span>
+            </div>
+            <div class="reflex-preview-keys" role="group" aria-label="Chọn chữ cái bạn vừa nghe">
+              <button v-for="character in demoChoices" :key="character" type="button" :disabled="demoState !== 'waiting'" :class="{ 'is-correct': (demoState === 'correct' && character === demoTarget), 'is-wrong': (demoState === 'incorrect' && character === demoSelected), 'is-answer': (demoState === 'incorrect' && character === demoTarget) }" :aria-label="`Chọn đáp án ${character}`" @click="answerDemo(character)">{{ character }}</button>
+            </div>
+            <p class="reflex-demo-feedback" role="status" aria-live="polite">
+              <template v-if="demoState === 'idle'">Bấm “Phát tín hiệu”, nghe rồi chọn A–D. Kết quả chơi thử không ghi vào hồ sơ.</template>
+              <template v-else-if="demoState === 'playing'">Đang phát mã Morse — hãy lắng nghe hết tín hiệu.</template>
+              <template v-else-if="demoState === 'waiting'">Bạn nghe được chữ nào? Hãy chọn một đáp án.</template>
+              <template v-else-if="demoState === 'correct'"><CheckCircle2 class="mr-1 inline size-4 align-[-3px]" />Chính xác: {{ demoTarget }}.</template>
+              <template v-else><XCircle class="mr-1 inline size-4 align-[-3px]" />Chưa đúng. Đáp án là {{ demoTarget }}.</template>
+            </p>
+            <div v-if="demoState === 'incorrect'" class="reflex-demo-answer"><b>{{ demoTarget }}</b><MorsePattern :ch="demoTarget" big /><span class="text-xs text-muted-foreground">{{ patternOf(demoTarget) }}</span></div>
+          </div>
+          <span class="reflex-preview-note">CHƠI THỬ · KẾT QUẢ KHÔNG LƯU VÀO TIẾN ĐỘ</span>
         </div>
       </div>
     </section>
@@ -144,12 +259,12 @@ onBeforeUnmount(() => storyObserver?.disconnect())
           <NuxtLink to="/progress" class="story-text-link">Xem tiến bộ cá nhân <ArrowUpRight class="size-4" /></NuxtLink>
         </div>
         <div class="progress-preview" data-story-reveal style="--reveal-delay: 130ms">
-          <div class="progress-preview-head"><div><span class="eyebrow">NHẬT KÝ LUYỆN TẬP / MINH HỌA</span><h3>Tóm tắt cá nhân</h3></div><span class="progress-preview-badge">TRÊN MÁY</span></div>
-          <div class="progress-metric-grid"><div><span class="eyebrow">ĐỘ CHÍNH XÁC</span><b>—<small>%</small></b><p>Sau mỗi buổi luyện</p></div><div><span class="eyebrow">THỜI GIAN</span><b>—<small>phút</small></b><p>Thời gian tập trung</p></div></div>
-          <div class="progress-chart-title"><span>Độ chính xác theo buổi</span><span class="font-mono">7 BUỔI GẦN NHẤT</span></div>
-          <div class="progress-chart" aria-label="Minh họa biểu đồ tiến bộ"><span v-for="(h, i) in [26, 38, 32, 54, 48, 69, 84]" :key="i" :style="{ height: `${h}%`, '--chart-i': i }" /></div>
-          <div class="progress-chart-labels"><span>Buổi 01</span><span>Buổi 07</span></div>
-          <div class="progress-preview-foot"><span><i class="status-dot" /> MINH HỌA GIAO DIỆN</span><span>Dữ liệu thật hiện sau buổi luyện đầu tiên</span></div>
+          <div class="progress-preview-head"><div><span class="eyebrow">NHẬT KÝ LUYỆN TẬP / {{ hasRealProgress ? 'DỮ LIỆU HIỆN TẠI' : 'MINH HỌA' }}</span><h3>Tóm tắt cá nhân</h3></div><span class="progress-preview-badge">{{ hasRealProgress ? 'DỮ LIỆU THẬT' : 'DỮ LIỆU MẪU' }}</span></div>
+          <div class="progress-metric-grid"><div><span class="eyebrow">ĐỘ CHÍNH XÁC</span><b>{{ hasRealProgress ? progressTotals.accuracy : 76 }}<small>%</small></b><p>{{ hasRealProgress ? `${progressTotals.n} lượt đã ghi nhận` : 'Số liệu mẫu để xem trước' }}</p></div><div><span class="eyebrow">THỜI GIAN</span><b>{{ hasRealProgress ? progressTotals.minutes : 18 }}<small>phút</small></b><p>{{ hasRealProgress ? 'Tổng thời gian đã lưu' : 'Số liệu minh họa' }}</p></div></div>
+          <div class="progress-chart-title"><span>Độ chính xác theo buổi</span><span class="font-mono">{{ hasRealProgress ? `${previewChartValues.length} BUỔI GẦN NHẤT` : 'MINH HỌA 7 BUỔI' }}</span></div>
+          <div class="progress-chart" :aria-label="hasRealProgress ? 'Biểu đồ độ chính xác từ lịch sử luyện tập hiện tại' : 'Biểu đồ tiến bộ minh họa, không được lưu vào hồ sơ'"><span v-for="(h, i) in previewChartValues" :key="`${i}-${h}`" :title="`Độ chính xác ${h}%`" :aria-label="`Độ chính xác ${h}%`" :style="{ height: `${h}%`, '--chart-i': i }" /></div>
+          <div class="progress-chart-labels"><span>{{ hasRealProgress ? 'CŨ HƠN' : 'BUỔI 01' }}</span><span>{{ hasRealProgress ? 'MỚI NHẤT' : 'BUỔI 07' }}</span></div>
+          <div class="progress-preview-foot"><span><i class="status-dot" /> {{ hasRealProgress ? 'DỮ LIỆU THẬT TỪ THIẾT BỊ' : 'DỮ LIỆU MẪU · KHÔNG GHI VÀO HỒ SƠ' }}</span><span>{{ hasRealProgress ? `${realSessions.length} buổi đã lưu · tự cập nhật theo tiến độ` : 'Biểu đồ minh họa sẽ tự thay bằng dữ liệu thật sau buổi luyện đầu tiên' }}</span></div>
         </div>
       </div>
     </section>

@@ -2,7 +2,7 @@
 import { Target } from '@lucide/vue'
 import { ALL_CHARS, buildTimeline } from '~/utils/morse'
 import { toPlayOpts, toTimingOpts } from '~/utils/audio'
-import { weakChars } from '~/utils/stats'
+import { weakChars, weakFocusChars } from '~/utils/stats'
 
 /** Bản đồ độ chính xác từng ký tự (tính cả bài luyện và bài thi). */
 const emit = defineEmits<{ (e: 'practice', pool: string): void }>()
@@ -13,7 +13,9 @@ const player = useMorsePlayer()
 const entries = computed(() => Object.values(sessions.table))
 const total = computed(() => entries.value.reduce((t, e) => t + e.raw, 0))
 const ok = computed(() => entries.value.reduce((t, e) => t + e.rawOk, 0))
-const weak = computed(() => weakChars(sessions.table, { minN: 2, below: 0.85, limit: 8 }))
+const confirmedWeak = computed(() => weakChars(sessions.table, { minN: 2, below: 0.9, limit: 8 }))
+const focusChars = computed(() => weakFocusChars(sessions.table, { below: 0.9, limit: 8 }))
+const lowSample = computed(() => focusChars.value.filter((c) => (sessions.table[c]?.raw ?? 0) < 2))
 const level = (c: string): 'good' | 'mid' | 'bad' | 'none' => {
   const e = sessions.table[c]
   if (!e || !e.raw) return 'none'
@@ -38,7 +40,7 @@ const cellClass = (c: string) => ({
     <CardContent class="flex flex-col gap-5">
       <SwitchRow label="Phát số tắt" hint="Chỉ ảnh hưởng khi nghe các ký tự 0–9; mã của chữ cái không thay đổi." :model-value="settings.s.abbrev" @update:model-value="settings.set({ abbrev: $event })" />
       <div class="grid grid-cols-[repeat(auto-fill,minmax(54px,1fr))] gap-1.5 max-sm:grid-cols-[repeat(auto-fill,minmax(48px,1fr))]">
-        <button v-for="c in ALL_CHARS" :key="c" type="button" class="flex flex-col items-center rounded-lg border py-1.5" :class="cellClass(c)" :aria-label="`Ký tự ${c}`" @click="hear(c)">
+        <button v-for="c in ALL_CHARS" :key="c" type="button" class="flex flex-col items-center rounded-lg border py-1.5" :class="cellClass(c)" :aria-label="`Ký tự ${c}: ${label(c)}, ${sessions.table[c]?.raw ?? 0} lượt`" :title="`${c} · ${label(c)} · ${sessions.table[c]?.raw ?? 0} lượt`" @click="hear(c)">
           <b class="font-mono text-base">{{ c }}</b><small class="text-[11px] text-muted-foreground">{{ label(c) }}</small>
         </button>
       </div>
@@ -48,12 +50,18 @@ const cellClass = (c: string) => ({
         <span class="inline-flex items-center gap-1"><i class="size-3.5 rounded border border-destructive/40 bg-destructive/15" />&lt; 70%</span>
         <span class="inline-flex items-center gap-1"><i class="size-3.5 rounded border bg-card" />Chưa luyện</span>
       </p>
-      <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted p-3">
-        <div class="min-w-0">
-          <b class="text-sm">Ký tự nên ôn lại</b>
-          <p class="text-sm text-muted-foreground">{{ weak.length ? weak.join('  ') : 'Chưa có ký tự nào dưới 85% (cần ít nhất 2 lần).' }}</p>
+      <div class="rounded-lg bg-muted p-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <b class="text-sm">Vì sao hệ thống gợi ý những ký tự này?</b>
+            <p v-if="confirmedWeak.length" class="mt-1 text-sm leading-5 text-foreground">Ưu tiên ôn: <b class="font-mono">{{ confirmedWeak.join(' · ') }}</b> — độ chính xác dưới 90% và đã có ít nhất 2 lượt ghi nhận.</p>
+            <p v-else class="mt-1 text-sm leading-5 text-muted-foreground">Chưa có ký tự nào dưới 90% với ít nhất 2 lượt. Các ký tự có dữ liệu ít sẽ được kiểm tra thêm trước khi kết luận.</p>
+            <p v-if="lowSample.length" class="mt-1.5 text-xs leading-5 text-muted-foreground">Cần kiểm tra thêm: <b class="font-mono text-foreground">{{ lowSample.map(c => `${c} (${label(c)} · ${sessions.table[c]?.raw ?? 0} lượt)`).join(' · ') }}</b>. Mẫu còn ít, nhưng vẫn được đưa vào bài ôn để xác nhận — không bị bỏ qua.</p>
+            <p v-else-if="!focusChars.length" class="mt-1.5 text-xs leading-5 text-muted-foreground">Các ký tự đã ghi nhận đều đạt từ 90% trở lên. Hãy tiếp tục luyện để duy trì độ chính xác.</p>
+            <p v-if="focusChars.length" class="mt-2 text-xs text-muted-foreground">Bài ôn hiện tại: <span class="font-mono text-foreground">{{ focusChars.join(' · ') }}</span>. Ký tự đạt từ 90% không bị đưa vào trọng tâm.</p>
+          </div>
+          <Button size="sm" :disabled="!focusChars.length" @click="emit('practice', 'weak')"><Target />Ôn nhóm này</Button>
         </div>
-        <Button size="sm" :disabled="!weak.length" @click="emit('practice', 'weak')"><Target />Ôn ký tự hay sai</Button>
       </div>
     </CardContent>
   </Card>

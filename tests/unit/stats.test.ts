@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { adaptiveWeights, charTable, confusions, dailySeries, streakInfo, weakChars, weightedGroups, buildSession } from '../../app/utils/stats'
+import { adaptiveWeights, charTable, confusions, dailySeries, streakInfo, weakChars, weakFocusChars, weightedGroups, buildSession } from '../../app/utils/stats'
 import type { Session } from '../../app/types'
 
 const now = Date.now(), day = 864e5
@@ -44,4 +44,16 @@ test('các cặp hay nhầm được cộng dồn', () => {
 test('dựng session: điền mặc định và tự tính số ký tự', () => {
   const s = buildSession({ mode: 'practice', per: { A: [4, 3], B: [6, 6] }, correct: 9 })
   assert.equal(s.n, 10); near(s.acc, 0.9); assert.equal(s.wrong, 0); assert.ok(s.ts > 0)
+})
+
+
+test('nhóm ôn Morse: giữ ký tự yếu đủ mẫu và vẫn đưa mẫu ít vào kiểm tra thêm', () => {
+  const table = {
+    G: { n: 5, ok: 2.65, raw: 5, rawOk: 2, acc: 0.53 },
+    K: { n: 1, ok: 0, raw: 1, rawOk: 0, acc: 0 },
+    W: { n: 1, ok: 0, raw: 1, rawOk: 0, acc: 0 },
+    A: { n: 4, ok: 4, raw: 4, rawOk: 4, acc: 1 },
+  }
+  assert.deepEqual(weakChars(table, { minN: 2, below: 0.9 }), ['G'])
+  assert.deepEqual(weakFocusChars(table, { below: 0.9 }), ['G', 'K', 'W'])
 })

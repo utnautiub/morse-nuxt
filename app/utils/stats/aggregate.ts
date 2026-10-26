@@ -27,6 +27,16 @@ export function charTable(sessions: Session[], { days = 45, decay = 0.88 } = {})
 export const weakChars = (table: CharTable, { minN = 3, below = 0.9, limit = 8 } = {}): string[] =>
   Object.entries(table).filter(([, e]) => e.raw >= minN && e.acc < below).sort((a, b) => a[1].acc - b[1].acc).slice(0, limit).map(([c]) => c)
 
+/** Ký tự đã sai hoặc có dữ liệu đáng chú ý, gồm cả mẫu nhỏ để người học kiểm tra lại.
+ * Các ký tự đủ mẫu được ưu tiên trước; ký tự mới thử ít lần vẫn được đưa vào bài ôn nhưng phải được ghi rõ là chưa đủ mẫu. */
+export function weakFocusChars(table: CharTable, { below = 0.9, limit = 8 }: { below?: number; limit?: number } = {}): string[] {
+  return Object.entries(table)
+    .filter(([, entry]) => entry.raw > 0 && entry.acc < below)
+    .sort((a, b) => Number(b[1].raw >= 2) - Number(a[1].raw >= 2) || a[1].acc - b[1].acc || b[1].raw - a[1].raw)
+    .slice(0, limit)
+    .map(([character]) => character)
+}
+
 /** Các cặp hay nhầm nhất, dạng ["H→S", số lần]. */
 export function confusions(sessions: Session[], days = 45): [string, number][] {
   const since = Date.now() - days * DAY
