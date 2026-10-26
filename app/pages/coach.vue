@@ -104,6 +104,7 @@ const summaryToShare = computed(() => ({
   recentSpeed: snapshot.value.recentSpeed,
   weakCharacters: snapshot.value.weakCharacters.slice(0, 6),
   confusions: snapshot.value.confusions.slice(0, 5),
+  focusCharacters: snapshot.value.focusCharacters.slice(0, 6),
 }))
 
 function explainOffline() {
@@ -197,7 +198,7 @@ async function improvePlan() {
           body: { task: 'plan', snapshot: summaryToShare.value, consent: true },
         })
     const raw = response.text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
-    const validated = validateAiPlan(JSON.parse(raw))
+    const validated = validateAiPlan(JSON.parse(raw), snapshot.value.focusCharacters)
     if (!validated) throw new Error('Kế hoạch AI không đúng định dạng.')
     aiPlan.value = validated.sessions
     aiPlanFocus.value = validated.focusCharacters
@@ -272,14 +273,15 @@ function labelForKind(kind: PracticeStep['kind']) {
           <h3 class="mb-2 text-sm font-semibold">Ký tự cần ôn</h3>
           <div v-if="snapshot.weakCharacters.length" class="flex flex-wrap gap-2">
             <div v-for="item in snapshot.weakCharacters" :key="item.character" class="flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2.5">
-              <b class="font-mono text-lg">{{ item.character }}</b><MorsePattern :ch="item.character" :abbrev="settings.s.abbrev" compact preview :label="`Mã Morse của ký tự ${item.character}`" /><span class="ml-auto rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">{{ item.accuracy }}%</span>
+              <b class="font-mono text-lg">{{ item.character }}</b><MorsePattern :ch="item.character" :abbrev="settings.s.abbrev" compact preview :label="`Mã Morse của ký tự ${item.character}`" /><span class="ml-auto whitespace-nowrap rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px]">{{ item.accuracy }}% · {{ item.samples }} lượt</span>
             </div>
           </div>
-          <p v-else-if="snapshot.attempts" class="rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">Chưa có đủ lượt lặp lại để xác định ký tự yếu. Tiếp tục luyện, hệ thống sẽ tìm ra điểm cần cải thiện.</p>
+          <p v-else-if="snapshot.attempts" class="rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">Chưa ghi nhận ký tự nào dưới ngưỡng 90%. Hãy làm một bài nghe trộn để kiểm tra lại trước khi kết luận.</p>
           <p v-else class="rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">Chưa có dữ liệu luyện tập. Hãy bắt đầu bằng 10 lượt phản xạ ở tốc độ 15 chữ/phút.</p>
+          <p v-if="snapshot.weakCharacters.length" class="mt-2 text-xs text-muted-foreground">Ưu tiên ký tự dưới 90%; ký tự mới có ít lượt sai là tín hiệu sơ bộ, cần luyện thêm để xác nhận.</p>
         </div>
         <div>
-          <h3 class="mb-2 text-sm font-semibold">Các cặp thường nhầm</h3>
+          <h3 class="mb-2 text-sm font-semibold">Các cặp ký tự từng nhầm</h3>
           <div v-if="snapshot.confusions.length" class="flex flex-col gap-2">
             <div v-for="item in snapshot.confusions" :key="`${item.from}-${item.to}`" class="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm">
               <span class="inline-flex items-center gap-2 font-mono font-semibold"><span>{{ item.from }}</span><MorsePattern :ch="item.from" :abbrev="settings.s.abbrev" compact preview :label="`Mã Morse của ký tự ${item.from}`" /><ArrowRight class="size-3.5 text-muted-foreground" /><span>{{ item.to }}</span><MorsePattern :ch="item.to" :abbrev="settings.s.abbrev" compact preview :label="`Mã Morse của ký tự ${item.to}`" /></span><span class="ml-auto font-mono text-xs text-muted-foreground">×{{ item.count }}</span>

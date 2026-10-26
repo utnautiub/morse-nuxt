@@ -22,6 +22,36 @@ test('huấn luyện viên tóm tắt thống kê và tìm ký tự yếu mà kh
   assert.ok(snapshot.confusions.some(item => item.from === 'T' && item.to === 'A'))
 })
 
+
+test('kế hoạch chỉ ưu tiên ký tự dưới 90%, kể cả ký tự 0% mới có một lượt', () => {
+  const session = makeSession({
+    per: { K: [1, 0], W: [1, 0], Y: [1, 0], G: [15, 8], V: [8, 8], H: [8, 8], C: [8, 8] },
+    conf: { K: { D: 1 } },
+  })
+  const snapshot = buildCoachSnapshot([session])
+  assert.deepEqual(snapshot.weakCharacters.map(item => item.character), ['K', 'W', 'Y', 'G'])
+  assert.deepEqual(snapshot.focusCharacters.slice(0, 4), ['K', 'W', 'Y', 'G'])
+  assert.ok(!snapshot.focusCharacters.slice(0, 4).some(character => ['V', 'H', 'C'].includes(character)))
+  assert.deepEqual(buildLocalPracticePlan(snapshot)[0]!.focusCharacters, ['K', 'W', 'Y', 'G'])
+  assert.equal(snapshot.weakCharacters.find(item => item.character === 'K')?.samples, 1)
+})
+
+test('kiểm tra kế hoạch AI loại các ký tự mạnh khỏi danh sách tập trung', () => {
+  const allowed = ['K', 'W', 'Y', 'G', 'D']
+  const plan = validateAiPlan({
+    focusCharacters: ['V', 'G', 'K'],
+    explanation: 'Ưu tiên các ký tự chưa vững.',
+    sessions: [{ title: 'Ôn điểm yếu', minutes: 3, kind: 'reflex', goal: 'Nghe và chọn đúng.' }],
+  }, allowed)
+  assert.ok(plan)
+  assert.deepEqual(plan.focusCharacters, ['G', 'K'])
+  assert.deepEqual(plan.sessions[0]!.focusCharacters, ['G', 'K'])
+  assert.equal(validateAiPlan({
+    focusCharacters: ['V', 'H', 'C'],
+    sessions: [{ title: 'Sai trọng tâm', minutes: 3, kind: 'reflex', goal: 'Nghe và chọn.' }],
+  }, allowed), null)
+})
+
 test('kế hoạch cục bộ luôn có bài cho người mới và dùng tốc độ khởi đầu 15 chữ/phút', () => {
   const snapshot = buildCoachSnapshot([])
   const plan = buildLocalPracticePlan(snapshot)

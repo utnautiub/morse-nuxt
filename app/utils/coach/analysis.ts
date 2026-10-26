@@ -52,23 +52,31 @@ export function buildCoachSnapshot(sessions: Session[], table?: CharTable): Coac
   const speeds = recent.filter(s => Number.isFinite(s.cpm) && (s.cpm || 0) > 0)
   const recentSpeed = speeds.length ? Math.round(speeds.reduce((sum, s) => sum + (s.cpm || 0), 0) / speeds.length) : null
   const charData = table || charTable(sessions)
+  // Chỉ gọi là ký tự cần ôn khi độ chính xác thực sự dưới 90%.
+  // Giữ cả ký tự mới có 1 lượt sai để không bỏ sót điểm yếu, nhưng hiển thị số mẫu
+  // để người học biết đây mới là tín hiệu sơ bộ, chưa phải kết luận chắc chắn.
   const weakCharacters = Object.entries(charData)
-    .filter(([char, item]) => !!MORSE[char] && item.raw >= 2)
     .map(([character, item]) => ({ character, accuracy: Math.round(item.acc * 100), samples: item.raw, code: codeText(character) }))
-    .sort((a, b) => a.accuracy - b.accuracy || b.samples - a.samples)
+    .filter(item => !!MORSE[item.character] && item.samples >= 1 && item.accuracy < 90)
+    .sort((a, b) => a.accuracy - b.accuracy || b.samples - a.samples || a.character.localeCompare(b.character))
     .slice(0, 6)
   const topConfusions = confusions(recent).map(([pair, count]) => {
     const [from, to] = pair.split('→')
     return { from: from || '', to: to || '', count, fromCode: codeText(from || ''), toCode: codeText(to || '') }
   }).filter(x => x.from && x.to).slice(0, 5)
+  const primaryWeak = weakCharacters.slice(0, 4).map(x => x.character)
+  // Chỉ thêm cặp nhầm nếu lặp lại >= 2 lần hoặc có liên quan trực tiếp đến một ký tự yếu.
+  // Một lần nhầm đơn lẻ giữa các ký tự đã vững không đủ để đổi trọng tâm cả kế hoạch.
+  const relevantConfusions = topConfusions.filter(x => x.count >= 2 || primaryWeak.includes(x.from) || primaryWeak.includes(x.to))
   const focusCharacters = [...new Set([
-    ...weakCharacters.slice(0, 4).map(x => x.character),
-    ...topConfusions.slice(0, 2).flatMap(x => [x.from, x.to]),
+    ...primaryWeak,
+    ...relevantConfusions.slice(0, 2).flatMap(x => [x.from, x.to]),
   ])].filter(char => MORSE[char]).slice(0, 6)
   return {
     sessions: recent.length, attempts, correct, accuracy: attempts ? Math.round(correct / attempts * 100) : null,
     minutes, avgReactionMs, recentSpeed, weakCharacters, confusions: topConfusions,
-    focusCharacters: focusCharacters.length ? focusCharacters : ['E', 'T', 'A', 'N'],
+    // Chỉ dùng E/T/A/N làm mặc định cho người chưa có dữ liệu; không gán điểm yếu giả.
+    focusCharacters: focusCharacters.length ? focusCharacters : attempts === 0 ? ['E', 'T', 'A', 'N'] : [],
   }
 }
 
@@ -83,9 +91,10 @@ export function buildLocalPracticePlan(snapshot: CoachSnapshot): PracticeStep[] 
     ]
   }
   const lessSure = snapshot.accuracy !== null && snapshot.accuracy < 75
+  const hasFocus = focus.length > 0
   return [
-    { title: 'Phân biệt ký tự cần ôn', minutes: 3, kind: 'reflex', goal: focus.length ? `Tập trung vào ${displayFocus}; bật gợi ý ở lượt đầu rồi tắt dần.` : 'Luyện nghe và nhận diện các ký tự chưa vững.', focusCharacters: focus },
-    { title: 'Luyện thích ứng theo điểm yếu', minutes: 4, kind: 'adaptive', goal: lessSure ? 'Giữ tốc độ thấp, ưu tiên độ chính xác trước khi tăng nhịp.' : 'Để hệ thống ưu tiên ký tự thường sai và giảm dần khi đã vững.', focusCharacters: focus },
+    { title: hasFocus ? 'Phân biệt ký tự cần ôn' : 'Kiểm tra độ vững', minutes: 3, kind: 'reflex', goal: hasFocus ? `Tập trung vào ${displayFocus}; bật gợi ý ở lượt đầu rồi tắt dần.` : 'Luyện một lượt ký tự trộn để xác nhận độ vững; hiện chưa có đủ bằng chứng để gán ký tự cụ thể là điểm yếu.', focusCharacters: focus },
+    { title: 'Luyện thích ứng theo điểm yếu', minutes: 4, kind: 'adaptive', goal: hasFocus ? (lessSure ? 'Giữ tốc độ thấp, ưu tiên độ chính xác trước khi tăng nhịp.' : 'Để hệ thống ưu tiên ký tự thường sai và giảm dần khi đã vững.') : 'Tiếp tục ghi nhận từng lỗi trong bài luyện thích ứng để xác định đúng ký tự cần cải thiện.', focusCharacters: focus },
     { title: 'Kiểm tra lại không gợi ý', minutes: 2, kind: 'reflex', goal: 'Tắt gợi ý chấm-gạch và xác nhận bạn nhận diện được bằng tai.', focusCharacters: focus },
   ]
 }
@@ -148,19 +157,25 @@ export function buildOfflineExplanation(question: string, snapshot: CoachSnapsho
     return `${describePattern(a)}. Hãy nghe trọn tín hiệu, sau đó nhắc lại nhịp chấm/gạch theo đúng thứ tự. Nếu bạn muốn so sánh với một ký tự khác, hãy nêu cặp cụ thể; phần ngoại tuyến sẽ phân tích chính xác từng cặp.`
   }
   if (snapshot.weakCharacters.length) {
-    const weak = snapshot.weakCharacters.slice(0, 3).map(x => `${x.character} (${x.accuracy}%)`).join(', ')
-    return `Dữ liệu hiện có cho thấy bạn nên ôn ${weak}. Hãy luyện từng ký tự riêng trước, sau đó trộn chúng với ký tự đã chắc. Tăng tốc chỉ khi độ chính xác ổn định; nếu còn nhầm, giữ nguyên 15 chữ/phút và bật gợi ý mã Morse.`
+    const selected = snapshot.weakCharacters.slice(0, 3)
+    const weak = selected.map(x => `${x.character} (${x.accuracy}%, ${x.samples} lượt)`).join(', ')
+    const lowSampleNote = selected.some(x => x.samples < 3) ? ' Các ký tự mới có dưới 3 lượt chỉ là dấu hiệu sơ bộ, cần luyện thêm để xác nhận.' : ''
+    return `Dữ liệu hiện có cho thấy bạn nên ôn ${weak}. Hãy luyện từng ký tự riêng trước, sau đó trộn chúng với ký tự đã chắc. Tăng tốc chỉ khi độ chính xác ổn định; nếu còn nhầm, giữ nguyên 15 chữ/phút và bật gợi ý mã Morse.${lowSampleNote}`
   }
   return 'Bạn chưa có đủ lịch sử để xác định kiểu nhầm riêng. Hãy chơi 10–20 lượt ở tốc độ 15 chữ/phút. Mỗi lần sai, nghe lại một lần và quan sát mã Morse sau khi trả lời. Khi có dữ liệu, phần phân tích sẽ nêu các ký tự và cặp bạn dễ nhầm.'
 }
 
-export function validateAiPlan(value: unknown): { explanation: string; focusCharacters: string[]; sessions: PracticeStep[] } | null {
+export function validateAiPlan(value: unknown, allowedFocusCharacters?: string[]): { explanation: string; focusCharacters: string[]; sessions: PracticeStep[] } | null {
   if (!value || typeof value !== 'object') return null
   const obj = value as Record<string, unknown>
   if (!Array.isArray(obj.sessions)) return null
-  const focus = Array.isArray(obj.focusCharacters)
-    ? obj.focusCharacters.filter((c): c is string => typeof c === 'string' && MORSE_CHARS.includes(c.toUpperCase())).map(c => c.toUpperCase()).slice(0, 6)
+  const requestedFocus = Array.isArray(obj.focusCharacters)
+    ? [...new Set(obj.focusCharacters.filter((c): c is string => typeof c === 'string' && MORSE_CHARS.includes(c.toUpperCase())).map(c => c.toUpperCase()))].slice(0, 6)
     : []
+  const allowed = allowedFocusCharacters === undefined ? null : new Set(allowedFocusCharacters.filter(c => MORSE_CHARS.includes(c)))
+  const focus = requestedFocus.filter(c => !allowed || allowed.has(c)).slice(0, 6)
+  // Không chấp nhận kế hoạch chỉ nêu ký tự mà dữ liệu thống kê không cho phép ưu tiên.
+  if (allowed && requestedFocus.length > 0 && focus.length === 0) return null
   const sessions: PracticeStep[] = obj.sessions.slice(0, 3).flatMap((entry) => {
     if (!entry || typeof entry !== 'object') return []
     const item = entry as Record<string, unknown>
