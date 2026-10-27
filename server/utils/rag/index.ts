@@ -13,7 +13,26 @@ export interface KnowledgeDocument {
 }
 
 export interface KnowledgeHit extends KnowledgeDocument {
+  /** Normalized reciprocal-rank-fusion score (0–1); this is a ranking signal, not answer confidence. */
   score: number
+  semanticScore?: number
+  keywordScore?: number
+  retrievalSources?: Array<'semantic' | 'keyword'>
+}
+
+export interface RagRetrievalDiagnostics {
+  mode: 'hybrid-rrf' | 'semantic-only' | 'keyword-only' | 'no-results'
+  vectorConfigured: boolean
+  vectorStatus: 'ok' | 'no-results' | 'not-configured' | 'unavailable'
+  candidateCount: number
+  resultCount: number
+  durationMs: number
+  scoreMeaning: 'normalized-rrf-ranking-not-confidence'
+}
+
+export interface RagRetrievalResponse {
+  results: KnowledgeHit[]
+  diagnostics: RagRetrievalDiagnostics
 }
 
 export interface RagRuntimeConfig {
@@ -50,22 +69,27 @@ const CORE_KNOWLEDGE: KnowledgeDocument[] = [
   },
 ]
 
-function normalizeText(input: string): string {
-  return input.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ').trim()
+export function normalizeRagText(input: string): string {
+  return input.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ')
 }
 
 function lexicalRetrieve(query: string, topK = 4): KnowledgeHit[] {
-  const q = normalizeText(query)
+  const q = normalizeRagText(query)
   const tokens = [...new Set(q.split(/\s+/).filter(token => token.length >= 2 && !STOP_WORDS.has(token)))]
   if (!tokens.length) return []
   return CORE_KNOWLEDGE.map((document) => {
-    const title = normalizeText(document.title)
-    const content = normalizeText(`${document.category} ${document.content}`)
+    const title = normalizeRagText(document.title)
+    const content = normalizeRagText(`${document.category} ${document.content}`)
     const titleHits = tokens.reduce((total, token) => total + (title.includes(token) ? 2 : 0), 0)
     const bodyHits = tokens.reduce((total, token) => total + (content.includes(token) ? 1 : 0), 0)
-    const phraseBonus = q.length > 6 && content.includes(q) ? 3 : 0
-    return { ...document, score: (titleHits + bodyHits + phraseBonus) / (tokens.length * 2 + 3) }
+    const matchedTokens = tokens.filter(token => title.includes(token) || content.includes(token)).length
+    const coverage = matchedTokens / tokens.length
+    const phraseBonus = q.length > 6 && content.includes(q) ? 2 : 0
+    const rawScore = (titleHits + bodyHits + phraseBonus) / (tokens.length * 2 + 3)
+    // Coverage helps avoid over-ranking a paragraph that matches only one common word.
+    const score = rawScore * (0.65 + coverage * 0.35)
+    return { ...document, score, keywordScore: score, retrievalSources: ['keyword'] as Array<'keyword'> }
   }).filter(item => item.score > 0.06).sort((a, b) => b.score - a.score).slice(0, topK)
 }
 
@@ -110,11 +134,16 @@ interface VectorMatch {
   metadata?: Record<string, unknown>
 }
 
-async function vectorRetrieve(query: string, config: RagRuntimeConfig, topK: number): Promise<KnowledgeHit[]> {
+interface VectorRetrieveResponse {
+  hits: KnowledgeHit[]
+  status: 'ok' | 'no-results' | 'not-configured' | 'unavailable'
+}
+
+async function vectorRetrieve(query: string, config: RagRuntimeConfig, topK: number): Promise<VectorRetrieveResponse> {
   const baseUrl = String(config.upstashVectorRestUrl || '').replace(/\/+$/, '')
   const token = String(config.upstashVectorRestToken || '')
   const apiKey = String(config.geminiApiKey || '')
-  if (!baseUrl || !token || !apiKey) return []
+  if (!baseUrl || !token || !apiKey) return { hits: [], status: 'not-configured' }
   try {
     const vector = await embedKnowledgeText(query, apiKey, 'RETRIEVAL_QUERY', String(config.embeddingModel || 'gemini-embedding-001'))
     const result = await fetchJson(`${baseUrl}/query`, {
@@ -124,40 +153,115 @@ async function vectorRetrieve(query: string, config: RagRuntimeConfig, topK: num
       signal: AbortSignal.timeout(8_000),
     }, 'Upstash Vector query')
     const rows = Array.isArray(result.result) ? result.result as VectorMatch[] : []
-    return rows.flatMap((row) => {
+    const hits = rows.flatMap((row) => {
       const content = typeof row.data === 'string' ? row.data : ''
       const metadata = row.metadata || {}
       if (!content.trim()) return []
+      const semanticScore = typeof row.score === 'number' && Number.isFinite(row.score) ? row.score : 0
       return [{
         id: String(row.id || metadata.chunkId || 'retrieved-document'),
         title: String(metadata.title || 'Tài liệu tham khảo'),
         source: String(metadata.source || 'Tài liệu nạp vào kho tri thức'),
         category: String(metadata.category || 'curriculum'),
         content,
-        score: typeof row.score === 'number' ? row.score : 0,
+        score: semanticScore,
+        semanticScore,
+        retrievalSources: ['semantic'] as Array<'semantic'>,
       }]
     })
+    return { hits, status: hits.length ? 'ok' : 'no-results' }
   } catch (error) {
-    // Nếu vector DB/model tạm thời không khả dụng, vẫn tiếp tục bằng kho tri thức lõi.
+    // Keep the feature usable if the vector provider is temporarily unavailable, while surfacing that fallback in diagnostics.
     console.warn('[morse-rag] vector retrieval fallback', error instanceof Error ? error.message : 'unknown')
-    return []
+    return { hits: [], status: 'unavailable' }
+  }
+}
+
+function canonicalHitKey(hit: KnowledgeHit): string {
+  const contentKey = normalizeRagText(hit.content).slice(0, 1600)
+  return contentKey || hit.id
+}
+
+/** Reciprocal Rank Fusion merges independent retrieval lists without treating their raw scores as directly comparable. */
+export function fuseKnowledgeRankings(semantic: KnowledgeHit[], keyword: KnowledgeHit[], topK: number, rrfConstant = 60): KnowledgeHit[] {
+  type RankedHit = {
+    hit: KnowledgeHit
+    semanticRank?: number
+    keywordRank?: number
+    semanticScore?: number
+    keywordScore?: number
+    sources: Set<'semantic' | 'keyword'>
+  }
+  const merged = new Map<string, RankedHit>()
+  const addList = (list: KnowledgeHit[], source: 'semantic' | 'keyword') => {
+    list.forEach((hit, index) => {
+      const key = canonicalHitKey(hit)
+      const current = merged.get(key) || { hit, sources: new Set<'semantic' | 'keyword'>() }
+      if (source === 'semantic') {
+        current.semanticRank = Math.min(current.semanticRank ?? Infinity, index + 1)
+        current.semanticScore = hit.semanticScore ?? hit.score
+      } else {
+        current.keywordRank = Math.min(current.keywordRank ?? Infinity, index + 1)
+        current.keywordScore = hit.keywordScore ?? hit.score
+      }
+      current.sources.add(source)
+      // Prefer the version with better metadata while keeping the original text chunk.
+      if ((!current.hit.source || current.hit.source === 'Tài liệu nạp vào kho tri thức') && hit.source) current.hit = hit
+      merged.set(key, current)
+    })
+  }
+  addList(semantic, 'semantic')
+  addList(keyword, 'keyword')
+  const activeLists = Number(semantic.length > 0) + Number(keyword.length > 0)
+  if (!activeLists) return []
+  const maxScore = activeLists / (rrfConstant + 1)
+  return [...merged.values()].map((row) => {
+    const rrf = (row.semanticRank ? 1 / (rrfConstant + row.semanticRank) : 0)
+      + (row.keywordRank ? 1 / (rrfConstant + row.keywordRank) : 0)
+    return {
+      ...row.hit,
+      score: Number((rrf / maxScore).toFixed(4)),
+      semanticScore: row.semanticScore,
+      keywordScore: row.keywordScore,
+      retrievalSources: [...row.sources],
+    }
+  }).sort((a, b) => b.score - a.score || (b.semanticScore ?? 0) - (a.semanticScore ?? 0) || (b.keywordScore ?? 0) - (a.keywordScore ?? 0)).slice(0, topK)
+}
+
+export async function retrieveKnowledgeDetailed(query: string, config: RagRuntimeConfig, topK = 4): Promise<RagRetrievalResponse> {
+  const startedAt = Date.now()
+  const safeTopK = Math.min(12, Math.max(1, Math.trunc(topK) || 4))
+  const candidateK = Math.min(24, Math.max(8, safeTopK * 3))
+  const [semanticResult, keyword] = await Promise.all([
+    vectorRetrieve(query, config, candidateK),
+    Promise.resolve(lexicalRetrieve(query, candidateK)),
+  ])
+  const results = fuseKnowledgeRankings(semanticResult.hits, keyword, safeTopK)
+  const mode: RagRetrievalDiagnostics['mode'] = semanticResult.hits.length && keyword.length
+    ? 'hybrid-rrf'
+    : semanticResult.hits.length
+      ? 'semantic-only'
+      : keyword.length
+        ? 'keyword-only'
+        : 'no-results'
+  const candidateCount = new Set([...semanticResult.hits, ...keyword].map(canonicalHitKey)).size
+  return {
+    results,
+    diagnostics: {
+      mode,
+      vectorConfigured: semanticResult.status !== 'not-configured',
+      vectorStatus: semanticResult.status,
+      candidateCount,
+      resultCount: results.length,
+      durationMs: Date.now() - startedAt,
+      scoreMeaning: 'normalized-rrf-ranking-not-confidence',
+    },
   }
 }
 
 export async function retrieveKnowledge(query: string, config: RagRuntimeConfig, topK = 4): Promise<KnowledgeHit[]> {
-  const local = lexicalRetrieve(query, Math.max(2, topK))
-  const semantic = await vectorRetrieve(query, config, topK)
-  const combined: KnowledgeHit[] = []
-  const seen = new Set<string>()
-  for (const hit of semantic) {
-    const key = hit.id || normalizeText(hit.content).slice(0, 80)
-    if (!seen.has(key)) { seen.add(key); combined.push(hit) }
-  }
-  for (const hit of local) {
-    const key = hit.id || normalizeText(hit.content).slice(0, 80)
-    if (!seen.has(key)) { seen.add(key); combined.push(hit) }
-  }
-  return combined.slice(0, topK + 2)
+  const response = await retrieveKnowledgeDetailed(query, config, topK)
+  return response.results
 }
 
 export function formatKnowledgeContext(hits: KnowledgeHit[]): string {

@@ -15,15 +15,19 @@ const base = {
   gap: 8,
 }
 
-test('floating dock prefers lower-right when it is clear', () => {
+test('floating assist dock stays fixed as one lower-right cluster', () => {
   const layout = chooseFloatingDockLayout(base)
   assert.equal(layout.corner, 'right-bottom')
+  assert.equal(layout.chat.left, 340)
+  assert.equal(layout.chat.top, 664)
+  assert.equal(layout.guide.left, 283)
+  assert.equal(layout.guide.top, 620)
 })
 
-test('floating dock moves to another corner when a control occupies lower-right', () => {
+test('floating assist dock ignores blockers and does not jump to another corner', () => {
   const layout = chooseFloatingDockLayout({
     ...base,
     blockers: [{ left: 275, top: 615, width: 125, height: 105 }],
   })
-  assert.notEqual(layout.corner, 'right-bottom')
+  assert.equal(layout.corner, 'right-bottom')
 })

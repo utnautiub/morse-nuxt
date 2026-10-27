@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, Check, Headphones, Minus, Plus, Settings2, Sparkles, Volume2, X } from '@lucide/vue'
 import { buildTimeline, DIGITS, LETTERS, MORSE, normalizeKochFocusCharacters, patternOf, PUNCT } from '~/utils/morse'
+import { characterCadenceSeconds } from '~/utils/morse/reflex-timing'
 import { toPlayOpts } from '~/utils/audio'
 import type { Timeline } from '~/types'
 
@@ -38,7 +39,11 @@ const currentCountdownLimitSeconds = ref(0)
 const countdownRemainingMs = ref(0)
 const countdownOptions = [3, 5, 8, 10, 15, 20].map(value => ({ value: String(value), label: `${value} giây` }))
 const countdownReferenceSpeed = computed(() => active.value ? questionSpeed.value : baseSpeed.value)
-const countdownLimitSeconds = computed(() => countdownMode.value === 'auto' ? Math.max(2, Math.min(15, Math.ceil(90 / Math.max(MIN_SPEED, countdownReferenceSpeed.value)))) : customCountdownSeconds.value)
+const countdownAutoSeconds = computed(() => {
+  const speed = Math.max(MIN_SPEED, countdownReferenceSpeed.value)
+  return Math.max(0.3, Math.min(8, characterCadenceSeconds(target.value || 'E', speed, questionAbbrev.value)))
+})
+const countdownLimitSeconds = computed(() => countdownMode.value === 'auto' ? countdownAutoSeconds.value : customCountdownSeconds.value)
 const countdownPercent = computed(() => currentCountdownLimitSeconds.value > 0 ? Math.max(0, Math.min(100, countdownRemainingMs.value / (currentCountdownLimitSeconds.value * 1000) * 100)) : 0)
 const focusedCharacters = computed(() => normalizeKochFocusCharacters(route.query.chars))
 const isFocusedPractice = computed(() => focusedCharacters.value.length > 0)
@@ -507,7 +512,7 @@ onBeforeUnmount(() => {
             </div>
             <SwitchRow v-if="categories.digits || focusHasDigits" label="Phát số tắt" hint="Chỉ rút gọn mã 0–9; thay đổi sẽ áp dụng từ lượt tiếp theo." :model-value="settings.s.abbrev" @update:model-value="settings.set({ abbrev: $event })" />
 
-            <div class="flex flex-col gap-3 rounded-lg border p-3"><div class="flex items-center justify-between gap-3"><span class="min-w-0"><b class="block text-sm font-medium">Đếm ngược trả lời</b><small class="mt-0.5 block text-xs leading-4 text-muted-foreground">Hết giờ sẽ ghi nhận lượt bỏ lỡ và hiện đáp án.</small></span><button type="button" role="switch" class="reflex-hint-switch" :class="{ 'is-on': countdownEnabled }" :aria-checked="countdownEnabled" aria-label="Bật đếm ngược trả lời" @click="countdownEnabled = !countdownEnabled"><span /></button></div><div v-if="countdownEnabled" class="flex flex-col gap-2"><div class="grid grid-cols-2 gap-1 rounded-lg bg-muted/70 p-1"><button type="button" class="rounded-md px-2 py-2 text-xs font-medium" :class="countdownMode === 'auto' ? 'bg-background shadow-sm' : 'text-muted-foreground'" :aria-pressed="countdownMode === 'auto'" @click="countdownMode = 'auto'">Theo tốc độ</button><button type="button" class="rounded-md px-2 py-2 text-xs font-medium" :class="countdownMode === 'custom' ? 'bg-background shadow-sm' : 'text-muted-foreground'" :aria-pressed="countdownMode === 'custom'" @click="countdownMode = 'custom'">Tùy chỉnh</button></div><Select v-if="countdownMode === 'custom'" :model-value="String(customCountdownSeconds)" :options="countdownOptions" aria-label="Số giây đếm ngược" @update:model-value="customCountdownSeconds = Number($event)" /><p v-else class="text-[11px] leading-4 text-muted-foreground">Tự chọn khoảng {{ countdownLimitSeconds }} giây ở tốc độ {{ baseSpeed }} chữ/phút; tốc độ càng cao, thời gian càng ngắn.</p></div></div>
+            <div class="flex flex-col gap-3 rounded-lg border p-3"><div class="flex items-center justify-between gap-3"><span class="min-w-0"><b class="block text-sm font-medium">Đếm ngược trả lời</b><small class="mt-0.5 block text-xs leading-4 text-muted-foreground">Hết giờ sẽ ghi nhận lượt bỏ lỡ và hiện đáp án.</small></span><button type="button" role="switch" class="reflex-hint-switch" :class="{ 'is-on': countdownEnabled }" :aria-checked="countdownEnabled" aria-label="Bật đếm ngược trả lời" @click="countdownEnabled = !countdownEnabled"><span /></button></div><div v-if="countdownEnabled" class="flex flex-col gap-2"><div class="grid grid-cols-2 gap-1 rounded-lg bg-muted/70 p-1"><button type="button" class="rounded-md px-2 py-2 text-xs font-medium" :class="countdownMode === 'auto' ? 'bg-background shadow-sm' : 'text-muted-foreground'" :aria-pressed="countdownMode === 'auto'" @click="countdownMode = 'auto'">Theo tốc độ</button><button type="button" class="rounded-md px-2 py-2 text-xs font-medium" :class="countdownMode === 'custom' ? 'bg-background shadow-sm' : 'text-muted-foreground'" :aria-pressed="countdownMode === 'custom'" @click="countdownMode = 'custom'">Tùy chỉnh</button></div><Select v-if="countdownMode === 'custom'" :model-value="String(customCountdownSeconds)" :options="countdownOptions" aria-label="Số giây đếm ngược" @update:model-value="customCountdownSeconds = Number($event)" /><p v-else class="text-[11px] leading-4 text-muted-foreground">Theo đúng khoảng nghỉ giữa hai ký tự của bộ phát Morse: 3 đơn vị theo tốc độ hiện tại. Ví dụ 15 chữ/phút dùng cùng khoảng cách mà bản điện thực tế đặt giữa hai ký tự.</p></div></div>
 
             <div class="flex items-center justify-between gap-3 rounded-lg border p-3">
               <span class="min-w-0"><b class="block text-sm font-medium">Gợi ý mã Morse</b><small class="mt-0.5 block text-xs leading-4 text-muted-foreground">Hiện chấm và gạch trong lúc nghe.</small></span>

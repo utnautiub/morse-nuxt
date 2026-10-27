@@ -2028,3 +2028,50 @@ body.training-focus-active main.app-main > *:not(footer) { flex: 1 1 0; min-heig
   .morse-mark, .sample-character, .reflex-preview-keys button { transition: none !important; }
   .reflex-preview-bars.is-playing i { animation: none !important; }
 }
+
+/* Persistent Hướng dẫn + Trợ lý Morse dock: fixed as one visual cluster, swipe right to hide. */
+.page-guide-launcher,
+.chat-launcher-button { touch-action: pan-y; }
+.floating-assist-tab {
+  position: fixed;
+  right: 0;
+  bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  z-index: 75;
+  width: 24px;
+  height: 58px;
+  border: 1px solid hsl(var(--primary) / .35);
+  border-right: 0;
+  border-radius: 14px 0 0 14px;
+  background: hsl(var(--card) / .96);
+  color: hsl(var(--primary));
+  box-shadow: 0 8px 28px hsl(var(--foreground) / .16);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  overflow: hidden;
+}
+.floating-assist-tab-icon { position: relative; z-index: 2; display: grid; place-items: center; }
+.floating-assist-tab-pulse {
+  position: absolute;
+  inset: 6px 3px;
+  border-radius: 10px;
+  background: hsl(var(--destructive) / .14);
+  box-shadow: 0 0 0 0 hsl(var(--destructive) / .42);
+  animation: floating-assist-pulse 1.35s ease-in-out infinite;
+}
+.floating-assist-tab:hover { background: hsl(var(--card)); }
+.floating-assist-tab:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+.floating-assist-tab-enter-active,
+.floating-assist-tab-leave-active { transition: transform .22s ease, opacity .18s ease; }
+.floating-assist-tab-enter-from,
+.floating-assist-tab-leave-to { opacity: 0; transform: translateX(18px); }
+@keyframes floating-assist-pulse {
+  0%, 100% { opacity: .55; box-shadow: 0 0 0 0 hsl(var(--destructive) / .38); }
+  50% { opacity: 1; box-shadow: 0 0 0 5px hsl(var(--destructive) / 0); }
+}
+@media (min-width: 640px) {
+  .floating-assist-tab { bottom: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floating-assist-tab-pulse { animation: none; opacity: .8; }
+}

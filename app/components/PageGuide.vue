@@ -8,6 +8,7 @@ const router = useRouter()
 const isAdminRoute = computed(() => route.path.startsWith('/admin'))
 const isChatPage = computed(() => route.path === '/chat')
 const chatWidgetOpen = useState<boolean>('morse-chat-launcher-open', () => false)
+const { hidden: assistHidden, hide: hideAssist } = useFloatingAssistDock()
 const pendingDetailPath = useState<string | null>('morse-guide-pending-detail', () => null)
 const pendingGuideMode = useState<'overview' | 'detail' | null>('morse-guide-pending-mode', () => null)
 
@@ -34,7 +35,7 @@ const step = computed<PageGuideStep | null>(() => script.value.steps[stepIndex.v
 const guideCount = computed(() => script.value.steps.length)
 const progressPercent = computed(() => guideCount.value ? ((stepIndex.value + 1) / guideCount.value) * 100 : 0)
 const buttonLabel = computed(() => route.path === '/' ? 'Tham quan' : 'Hướng dẫn')
-const showLauncher = computed(() => !isAdminRoute.value && !isChatPage.value && !chatWidgetOpen.value)
+const showLauncher = computed(() => !isAdminRoute.value && !isChatPage.value && !chatWidgetOpen.value && !assistHidden.value)
 
 const maskPath = computed(() => {
   const { width, height } = viewport.value
@@ -59,38 +60,29 @@ function clamp(value: number, min: number, max: number) {
 
 /** Keep the guide and chatbot anchored to a viewport corner; move the stack if it covers controls. */
 function updateFloatingDock() {
-  if (!import.meta.client || active.value) return
+  if (!import.meta.client || active.value || assistHidden.value) return
   const guide = document.querySelector<HTMLElement>('.page-guide-launcher')
   const chat = document.querySelector<HTMLElement>('.chat-launcher-button')
   if (!guide && !chat) return
 
   const isMobile = window.innerWidth < 640
-  const header = document.querySelector<HTMLElement>('.site-header')
-  const topInset = Math.max(12, (header?.getBoundingClientRect().bottom ?? 0) + 12)
   const margin = isMobile ? 12 : 20
-  const blockers: FloatingRect[] = Array.from(document.querySelectorAll<HTMLElement>('button, a[href], input, textarea, select, [role="button"]'))
-    .filter((element) => !element.matches('.page-guide-launcher, .chat-launcher-button') && !element.closest('.chat-launcher-panel'))
-    .map((element) => {
-      const style = window.getComputedStyle(element)
-      const rect = element.getBoundingClientRect()
-      return { rect, visible: style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity || 1) > 0 && rect.width > 0 && rect.height > 0 }
-    })
-    .filter((entry) => entry.visible && entry.rect.bottom > 0 && entry.rect.top < window.innerHeight && entry.rect.right > 0 && entry.rect.left < window.innerWidth)
-    .map(({ rect }) => ({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }))
+  const bottomInset = isMobile ? 88 : 20
+  const gap = 8
+  const chatWidth = chat?.offsetWidth ?? 48
+  const chatHeight = chat?.offsetHeight ?? 48
+  const guideWidth = guide?.offsetWidth ?? 0
+  const guideHeight = guide?.offsetHeight ?? 0
+  const chatLeft = Math.max(margin, window.innerWidth - margin - chatWidth)
+  const chatTop = Math.max(margin, window.innerHeight - bottomInset - chatHeight)
+  const guideLeft = Math.max(margin, window.innerWidth - margin - guideWidth)
+  const guideTop = Math.max(margin, chatTop - gap - guideHeight)
 
-  floatingDock.value = chooseFloatingDockLayout({
-    viewportWidth: window.innerWidth,
-    viewportHeight: window.innerHeight,
-    guideWidth: guide?.offsetWidth ?? 0,
-    guideHeight: guide?.offsetHeight ?? 0,
-    chatWidth: chat?.offsetWidth ?? 48,
-    chatHeight: chat?.offsetHeight ?? 48,
-    topInset,
-    bottomInset: isMobile ? 88 : 20,
-    margin,
-    gap: 8,
-    blockers,
-  })
+  floatingDock.value = {
+    corner: 'right-bottom',
+    chat: { left: Math.round(chatLeft), top: Math.round(chatTop) },
+    guide: { left: Math.round(guideLeft), top: Math.round(guideTop) },
+  }
 }
 
 function scheduleFloatingDock() {
@@ -193,6 +185,18 @@ function onStartGuideRequested() {
 
 function onGuideLauncherClick() { startGuide() }
 
+let assistSwipeStartX = 0
+let assistSwipeStartY = 0
+function onAssistPointerDown(event: PointerEvent) {
+  assistSwipeStartX = event.clientX
+  assistSwipeStartY = event.clientY
+}
+function onAssistPointerUp(event: PointerEvent) {
+  const dx = event.clientX - assistSwipeStartX
+  const dy = event.clientY - assistSwipeStartY
+  if (dx > 56 && Math.abs(dx) > Math.abs(dy) * 1.35) hideAssist()
+}
+
 async function openDetailedGuide(path: string) {
   if (active.value) clearTarget()
   // Từ liên kết tổng quan trở về trang chủ phải mở lại chuyến tham quan từ đầu,
@@ -266,17 +270,12 @@ watch(() => route.path, async (path) => {
   if (active.value) finishGuide()
 })
 
-watch([() => route.path, chatWidgetOpen, active], async () => {
+watch([() => route.path, chatWidgetOpen, active, assistHidden], async () => {
   await nextTick()
   scheduleFloatingDock()
 })
 
 onMounted(() => {
-  // Old draggable positions from earlier versions must not override the fixed dock.
-  try {
-    localStorage.removeItem('morse-chat-launcher-position-v1')
-    localStorage.removeItem('morse-page-guide-launcher-position-v2')
-  } catch { /* Storage can be unavailable in private browsing. */ }
   window.addEventListener('morse:start-page-guide', onStartGuideRequested)
   window.addEventListener('resize', scheduleMeasure)
   window.addEventListener('scroll', scheduleMeasure, true)
@@ -320,11 +319,13 @@ onBeforeUnmount(() => {
   <template v-if="showLauncher">
     <button
       type="button"
-      class="page-guide-launcher fixed bottom-[calc(8.75rem+env(safe-area-inset-bottom))] right-4 z-[70] inline-flex min-h-9 items-center gap-2 rounded-full border bg-card/95 px-3 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur transition hover:border-primary/40 hover:bg-card focus-visible:outline-offset-4 sm:bottom-[4.75rem] sm:right-5"
+      class="page-guide-launcher fixed z-[70] inline-flex min-h-9 items-center gap-2 rounded-full border bg-card/95 px-3 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur transition hover:border-primary/40 hover:bg-card focus-visible:outline-offset-4"
       :style="guideLauncherStyle"
       aria-label="Mở hướng dẫn trang"
       title="Mở hướng dẫn"
       @click="onGuideLauncherClick"
+      @pointerdown="onAssistPointerDown"
+      @pointerup="onAssistPointerUp"
     >
       <Compass v-if="route.path === '/'" class="size-4 text-primary" />
       <CircleHelp v-else class="size-4 text-primary" />

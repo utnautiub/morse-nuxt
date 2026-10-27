@@ -1,5 +1,5 @@
 import { createError, defineEventHandler, readBody, setResponseHeader } from 'h3'
-import { retrieveKnowledge } from '../../../utils/rag'
+import { retrieveKnowledgeDetailed } from '../../../utils/rag'
 import { getRagConfig, requireRagAdmin } from '../../../utils/rag-admin'
 
 export default defineEventHandler(async (event) => {
@@ -10,9 +10,10 @@ export default defineEventHandler(async (event) => {
   if (!query) throw createError({ statusCode: 400, statusMessage: 'Nhập câu hỏi để kiểm tra truy xuất.' })
   const topK = Math.min(8, Math.max(1, Number(body?.topK) || 5))
   const config = getRagConfig(event)
-  const results = await retrieveKnowledge(query, config, topK)
+  const response = await retrieveKnowledgeDetailed(query, config, topK)
   return {
-    results: results.map(({ id, title, source, category, content, score }) => ({ id, title, source, category, content, score })),
-    mode: config.upstashVectorRestUrl && config.upstashVectorRestToken && config.geminiApiKey ? 'semantic+core' : 'core-keyword',
+    results: response.results.map(({ id, title, source, category, content, score, semanticScore, keywordScore, retrievalSources }) => ({ id, title, source, category, content, score, semanticScore, keywordScore, retrievalSources })),
+    mode: response.diagnostics.mode,
+    diagnostics: response.diagnostics,
   }
 })

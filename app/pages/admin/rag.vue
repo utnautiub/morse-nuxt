@@ -3,6 +3,10 @@ import {
   AlertCircle, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, CircleHelp, Cloud, Database, FileText, KeyRound,
   LoaderCircle, RefreshCw, Search, ShieldCheck, Trash2, UploadCloud, X,
 } from '@lucide/vue'
+import {
+  DEFAULT_RAG_EVALUATION_CASES, calculateRagEvaluationSummary, getFirstRelevantRank, isRagEvaluationRelevant,
+  type RagEvaluationCase, type RagEvaluationRun,
+} from '~/utils/rag-evaluation'
 
 useHead({
   title: 'Quản lý kho tri thức RAG · Morse Personal',
@@ -29,7 +33,8 @@ type RagStatus = {
   maxUploadBytes: number
   maxExtractedCharacters: number
 }
-type SearchResult = { id: string; title: string; source: string; category: string; content: string; score: number }
+type SearchResult = { id: string; title: string; source: string; category: string; content: string; score: number; semanticScore?: number; keywordScore?: number; retrievalSources?: Array<'semantic' | 'keyword'> }
+type EvaluationRun = RagEvaluationRun & { results: SearchResult[] }
 
 const TOKEN_KEY = 'morse-rag-admin-token'
 const adminToken = ref('')
@@ -43,7 +48,7 @@ const noticeText = ref('')
 const status = ref<RagStatus | null>(null)
 const documents = ref<RagDocument[]>([])
 const listMode = ref('')
-const activeTab = ref<'documents' | 'test' | 'setup'>('documents')
+const activeTab = ref<'documents' | 'test' | 'evaluation' | 'setup'>('documents')
 
 const title = ref('')
 const documentId = ref('')
@@ -57,12 +62,25 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const testQuery = ref('')
 const searchResults = ref<SearchResult[]>([])
 const searchMode = ref('')
+const evaluationJson = ref(JSON.stringify(DEFAULT_RAG_EVALUATION_CASES, null, 2))
+const evaluationTopK = ref(5)
+const evaluationRunTopK = ref(5)
+const evaluationRunning = ref(false)
+const evaluationProgress = ref({ done: 0, total: 0 })
+const evaluationRuns = ref<EvaluationRun[]>([])
+const evaluationCreatedAt = ref('')
+const evaluationInputError = ref('')
+const evaluationNotice = ref('')
+const evaluationSummary = computed(() => evaluationRuns.value.length ? calculateRagEvaluationSummary(evaluationRuns.value, evaluationRunTopK.value) : null)
+const evaluationCaseCount = computed(() => {
+  try { const parsed = JSON.parse(evaluationJson.value); return Array.isArray(parsed) ? parsed.length : 0 } catch { return 0 }
+})
 
 type RagTourStep = {
   target: string
   title: string
   description: string
-  tab?: 'documents' | 'test' | 'setup'
+  tab?: 'documents' | 'test' | 'evaluation' | 'setup'
 }
 
 const RAG_TOUR_SEEN_KEY = 'morse-rag-admin-tour-seen-v1'
@@ -80,7 +98,7 @@ let tourResizeFrame = 0
 const ragTourSteps: RagTourStep[] = [
   { target: 'rag-intro', title: 'Chào mừng đến kho tri thức RAG', description: 'Trang này giúp bạn nạp giáo trình để chatbot có thể truy xuất nội dung làm căn cứ trả lời.' },
   { target: 'rag-status', title: 'Bước 1 · Kiểm tra dịch vụ', description: 'Xem R2, Upstash Vector và Gemini Embedding đã sẵn sàng chưa. Nếu dịch vụ nào chưa cấu hình, mở mục Cấu hình ở cuối hướng dẫn.' },
-  { target: 'rag-tabs', title: 'Bước 2 · Ba khu vực chính', description: 'Tài liệu dùng để nạp và quản lý nguồn; Kiểm thử truy xuất để xem RAG tìm được đoạn nào; Cấu hình để xem trạng thái biến môi trường.' },
+  { target: 'rag-tabs', title: 'Bước 2 · Ba khu vực chính', description: 'Tài liệu dùng để nạp và quản lý nguồn; Kiểm thử truy xuất để xem các đoạn được xếp hạng; Đánh giá & báo cáo để chạy bộ kiểm thử lặp lại; Cấu hình để xem biến môi trường.' },
   { target: 'rag-upload-intro', title: 'Bước 3 · Nạp giáo trình', description: 'Bắt đầu với một chương hoặc một tài liệu ngắn. Hệ thống tải file gốc lên R2 rồi xử lý văn bản để lập chỉ mục.', tab: 'documents' },
   { target: 'rag-source-mode', title: 'Bước 4 · Chọn cách nhập', description: 'Chọn Tải file để đưa PDF/DOCX/TXT/Markdown lên R2, hoặc Dán văn bản nếu bạn đã trích xuất và rà soát nội dung.', tab: 'documents' },
   { target: 'rag-document-meta', title: 'Bước 5 · Đặt tên và phân loại', description: 'Tên giúp bạn nhận diện tài liệu; mã tài liệu nên ổn định để cập nhật đúng tài liệu cũ; nhóm nội dung giúp tổ chức kho tri thức.', tab: 'documents' },
@@ -90,9 +108,10 @@ const ragTourSteps: RagTourStep[] = [
   { target: 'rag-tab-test', title: 'Bước 9 · Kiểm thử truy xuất', description: 'Chuyển sang tab này để thử câu hỏi giống người học. Hãy diễn đạt câu hỏi theo nhiều cách để kiểm tra chất lượng tìm kiếm.', tab: 'test' },
   { target: 'rag-test-form', title: 'Bước 10 · Đặt câu hỏi thử nghiệm', description: 'Ví dụ: “Tư thế cổ tay khi dùng manip thế nào?”. Hãy chọn câu hỏi mà câu trả lời phải có trong giáo trình bạn vừa nạp.', tab: 'test' },
   { target: 'rag-test-results', title: 'Bước 11 · Đọc các đoạn được tìm thấy', description: 'Kiểm tra tiêu đề, nguồn, nội dung và điểm truy xuất. Nếu đoạn không liên quan, hãy cải thiện tiêu đề, chia lại chương hoặc bổ sung nội dung rõ ràng hơn.', tab: 'test' },
-  { target: 'rag-tab-setup', title: 'Bước 12 · Kiểm tra cấu hình', description: 'Nếu chưa nạp được tài liệu, chuyển tới đây để xem biến môi trường nào đang thiếu hoặc chưa nhận diện.', tab: 'setup' },
-  { target: 'rag-setup-config', title: 'Bước 13 · Trạng thái biến môi trường', description: 'Secret chỉ được cấu hình ở server trên Vercel, không đặt vào mã frontend. Sau khi sửa Environment Variables, hãy redeploy để chúng có hiệu lực.', tab: 'setup' },
-  { target: 'rag-setup-cors', title: 'Bước 14 · CORS cho R2 và hoàn tất', description: 'Nếu trình duyệt không upload được lên R2, kiểm tra AllowedOrigins và cho phép PUT cùng Content-Type. Nên bắt đầu với một tài liệu nhỏ, kiểm thử truy xuất thành công rồi mới nạp thêm giáo trình.', tab: 'setup' },
+  { target: 'rag-tab-evaluation', title: 'Bước 12 · Đo chất lượng truy xuất', description: 'Chạy bộ câu hỏi đã gắn nhãn để tính Hit@K, Precision@K, MRR@K và thời gian. Các chỉ số chỉ đo truy xuất; cần rà soát câu trả lời AI riêng.', tab: 'evaluation' },
+  { target: 'rag-tab-setup', title: 'Bước 13 · Kiểm tra cấu hình', description: 'Nếu chưa nạp được tài liệu, chuyển tới đây để xem biến môi trường nào đang thiếu hoặc chưa nhận diện.', tab: 'setup' },
+  { target: 'rag-setup-config', title: 'Bước 14 · Trạng thái biến môi trường', description: 'Secret chỉ được cấu hình ở server trên Vercel, không đặt vào mã frontend. Sau khi sửa Environment Variables, hãy redeploy để chúng có hiệu lực.', tab: 'setup' },
+  { target: 'rag-setup-cors', title: 'Bước 15 · CORS cho R2 và hoàn tất', description: 'Nếu trình duyệt không upload được lên R2, kiểm tra AllowedOrigins và cho phép PUT cùng Content-Type. Nên bắt đầu với một tài liệu nhỏ, kiểm thử truy xuất thành công rồi mới nạp thêm giáo trình.', tab: 'setup' },
 ]
 const activeTourStep = computed(() => ragTourSteps[tourIndex.value] || null)
 const tourMaskPath = computed(() => {
@@ -282,17 +301,175 @@ async function runSearch() {
   errorText.value = ''
   searchResults.value = []
   try {
-    const result = await $fetch<{ results: SearchResult[]; mode: string }>('/api/knowledge/admin/test-search', {
+    const result = await $fetch<{ results: SearchResult[]; mode: string; diagnostics?: EvaluationRun['diagnostics'] }>('/api/knowledge/admin/test-search', {
       method: 'POST', headers: headers.value, body: { query: testQuery.value, topK: 5 },
     })
     searchResults.value = result.results
-    searchMode.value = result.mode
+    searchMode.value = `${result.mode}${result.diagnostics ? ` · vector: ${result.diagnostics.vectorStatus} · ${result.diagnostics.candidateCount} ứng viên` : ''}`
   } catch (error) { errorText.value = getMessage(error) }
   finally { searching.value = false }
 }
 
+function validateEvaluationCases(value: unknown): RagEvaluationCase[] {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 30) throw new Error('Bộ kiểm thử cần từ 1 đến 30 câu hỏi.')
+  const seen = new Set<string>()
+  return value.map((candidate, index) => {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) throw new Error(`Câu ${index + 1}: định dạng phải là object JSON.`)
+    const row = candidate as Record<string, unknown>
+    const id = typeof row.id === 'string' ? row.id.trim().slice(0, 60) : `case-${index + 1}`
+    const query = typeof row.query === 'string' ? row.query.trim().slice(0, 1200) : ''
+    const reason = typeof row.reason === 'string' ? row.reason.trim().slice(0, 240) : ''
+    if (!/^[a-zA-Z0-9_-]{1,60}$/.test(id) || seen.has(id)) throw new Error(`Câu ${index + 1}: id phải duy nhất và chỉ gồm chữ, số, _ hoặc -.`)
+    seen.add(id)
+    if (query.length < 5) throw new Error(`Câu ${index + 1}: câu hỏi phải có ít nhất 5 ký tự.`)
+    if (!Array.isArray(row.expectedGroups) || row.expectedGroups.length < 1 || row.expectedGroups.length > 5) throw new Error(`Câu ${index + 1}: expectedGroups cần 1–5 nhóm nhãn.`)
+    const expectedGroups = row.expectedGroups.map((group, groupIndex) => {
+      if (!Array.isArray(group) || group.length < 1 || group.length > 6) throw new Error(`Câu ${index + 1}, nhóm ${groupIndex + 1}: cần 1–6 cụm từ.`)
+      const terms = group.map(term => typeof term === 'string' ? term.trim().slice(0, 100) : '')
+      if (terms.some(term => term.length < 2)) throw new Error(`Câu ${index + 1}: mỗi cụm từ mong đợi phải có ít nhất 2 ký tự.`)
+      return terms
+    })
+    return { id, query, reason, expectedGroups }
+  })
+}
+
+async function runEvaluation() {
+  evaluationInputError.value = ''
+  evaluationNotice.value = ''
+  let cases: RagEvaluationCase[]
+  try { cases = validateEvaluationCases(JSON.parse(evaluationJson.value)) }
+  catch (error) { evaluationInputError.value = error instanceof Error ? error.message : 'JSON bộ kiểm thử không hợp lệ.'; return }
+  const runTopK = evaluationTopK.value
+  evaluationRunTopK.value = runTopK
+  evaluationRunning.value = true
+  evaluationProgress.value = { done: 0, total: cases.length }
+  evaluationRuns.value = []
+  const output: EvaluationRun[] = new Array(cases.length)
+  let nextIndex = 0
+  const worker = async () => {
+    while (true) {
+      const index = nextIndex++
+      if (index >= cases.length) return
+      const testCase = cases[index]!
+      const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
+      try {
+        const response = await $fetch<{ results: SearchResult[]; mode: string; diagnostics?: EvaluationRun['diagnostics'] }>('/api/knowledge/admin/test-search', {
+          method: 'POST', headers: headers.value, body: { query: testCase.query, topK: runTopK },
+        })
+        const endedAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
+        output[index] = { ...testCase, results: response.results || [], mode: response.mode || 'unknown', durationMs: Math.max(0, Math.round(endedAt - startedAt)), serverDurationMs: response.diagnostics?.durationMs, diagnostics: response.diagnostics }
+      } catch (error) {
+        const endedAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
+        output[index] = { ...testCase, results: [], mode: 'error', durationMs: Math.max(0, Math.round(endedAt - startedAt)), error: getMessage(error) }
+      }
+      evaluationProgress.value = { done: evaluationProgress.value.done + 1, total: cases.length }
+      // Keep provider concurrency small to avoid embedding quota spikes.
+    }
+  }
+  try {
+    await Promise.all(Array.from({ length: Math.min(3, cases.length) }, () => worker()))
+    evaluationRuns.value = output
+    evaluationCreatedAt.value = new Date().toISOString()
+    const failed = evaluationRuns.value.filter(run => Boolean(run.error)).length
+    evaluationNotice.value = failed
+      ? `Hoàn tất ${evaluationRuns.value.length} câu; ${failed} câu lỗi đã được loại khỏi mẫu tính chỉ số. Hãy chạy lại các câu lỗi trước khi nộp báo cáo.`
+      : `Đã hoàn tất ${evaluationRuns.value.length} câu kiểm thử. Kết quả đo chất lượng truy xuất, chưa phải độ đúng của câu trả lời do AI sinh.`
+  } finally { evaluationRunning.value = false }
+}
+
+function downloadTextFile(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
+  if (!import.meta.client) return
+  const blob = new Blob([content], { type: mime })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url; link.download = filename; link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function evaluationPayload() {
+  const summary = evaluationSummary.value
+  if (!summary) return null
+  return {
+    reportTitle: 'Báo cáo đánh giá truy xuất RAG — Morse Personal',
+    generatedAt: evaluationCreatedAt.value,
+    version: 'v47',
+    evaluationType: 'retrieval-only; not a measurement of final answer correctness',
+    configuration: { topK: summary.topK, suiteSize: evaluationRuns.value.length, embeddingModel: status.value?.embeddingModel || 'unknown' },
+    metrics: summary,
+    metricsAvailable: summary.successfulCaseCount > 0,
+    metricDefinitions: {
+      hitAtK: 'Tỷ lệ câu hỏi chạy thành công có ít nhất một đoạn được nhãn kiểm thử xác nhận trong Top K.',
+      precisionAtK: 'Số đoạn khớp nhãn chia cho K × số câu hỏi chạy thành công. Đây là ước lượng theo nhãn từ khóa của bộ kiểm thử.',
+      mrrAtK: 'Trung bình 1/rank của đoạn đầu tiên khớp nhãn; đoạn đúng càng đứng gần đầu thì điểm càng cao.',
+      meanLatency: 'Thời gian phía trình duyệt của các câu chạy thành công, từ lúc gửi đến khi nhận kết quả; gồm mạng và embedding nếu có.',
+      emptyRate: 'Tỷ lệ truy vấn chạy thành công nhưng không trả về đoạn nào; không đồng nghĩa với tỷ lệ trả lời sai. Lỗi kết nối được báo riêng.',
+      score: 'Điểm RRF là điểm xếp hạng đã chuẩn hóa, không phải xác suất đúng hay độ tin cậy của câu trả lời.',
+    },
+    caveat: 'Nhãn tự động dựa trên expectedGroups do người đánh giá cung cấp. Đây không phải đánh giá ngữ nghĩa độc lập và không xác minh câu trả lời cuối cùng. Câu lỗi được loại khỏi các chỉ số tổng hợp và phải chạy lại. Cần rà soát thủ công mẫu câu trả lời AI.',
+    runs: evaluationRuns.value.map(run => ({
+      id: run.id, query: run.query, reason: run.reason, expectedGroups: run.expectedGroups,
+      hitAtK: (getFirstRelevantRank(run) || Infinity) <= summary.topK,
+      firstRelevantRank: getFirstRelevantRank(run), mode: run.mode, durationMs: run.durationMs, serverDurationMs: run.serverDurationMs, diagnostics: run.diagnostics || null, error: run.error || null,
+      results: run.results.slice(0, summary.topK).map(hit => ({
+        id: hit.id, title: hit.title, source: hit.source, category: hit.category,
+        score: hit.score, semanticScore: hit.semanticScore, keywordScore: hit.keywordScore,
+        retrievalSources: hit.retrievalSources, relevantByLabel: isRagEvaluationRelevant(hit.content, run.expectedGroups),
+        content: hit.content,
+      })),
+    })),
+  }
+}
+
+function exportEvaluationJson() {
+  const payload = evaluationPayload()
+  if (!payload) return
+  downloadTextFile(`morse-rag-evaluation-${evaluationCreatedAt.value.slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8')
+}
+
+function csvCell(value: unknown) {
+  const text = String(value ?? '')
+  const safe = /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text
+  return `"${safe.replace(/"/g, '""')}"`
+}
+function exportEvaluationCsv() {
+  if (!evaluationSummary.value) return
+  const rows = [
+    ['ID', 'Câu hỏi', 'Mục tiêu kiểm thử', 'Tìm thấy đoạn phù hợp trong Top K', 'Hạng đoạn phù hợp đầu tiên', 'Số kết quả', 'Chế độ truy xuất', 'Trạng thái vector', 'Ứng viên hợp nhất', 'Thời gian trình duyệt ms', 'Thời gian server ms', 'Lỗi', 'Tiêu đề kết quả đầu tiên', 'Điểm xếp hạng đầu tiên'],
+    ...evaluationRuns.value.map(run => [run.id, run.query, run.reason, run.error ? 'Lỗi' : (getFirstRelevantRank(run) || Infinity) <= evaluationSummary.value!.topK ? 'Có' : 'Không', run.error ? '' : getFirstRelevantRank(run) ?? '', run.results.length, run.mode, run.diagnostics?.vectorStatus || '', run.diagnostics?.candidateCount ?? '', run.durationMs, run.serverDurationMs ?? '', run.error || '', run.results[0]?.title || '', run.results[0]?.score ?? '']),
+  ]
+  downloadTextFile(`morse-rag-evaluation-${evaluationCreatedAt.value.slice(0, 10)}.csv`, '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8')
+}
+
+function exportEvaluationMarkdown() {
+  const summary = evaluationSummary.value
+  if (!summary) return
+  const lines = [
+    '# Báo cáo đánh giá truy xuất RAG — Morse Personal', '',
+    `- Thời điểm chạy: ${evaluationCreatedAt.value}`, `- Phiên bản mã nguồn: v47`, `- Bộ kiểm thử: ${summary.caseCount} câu (${summary.successfulCaseCount} thành công, ${summary.errorCount} lỗi)`, `- K: ${summary.topK}`, `- Model embedding: ${status.value?.embeddingModel || 'không xác định'}`, '',
+    '## Kết quả', '',
+    ...(summary.successfulCaseCount ? [
+      '| Chỉ số | Kết quả | Ý nghĩa |', '|---|---:|---|',
+      `| Hit@${summary.topK} | ${summary.hitRatePercent}% | Tỷ lệ câu chạy thành công có ít nhất một đoạn phù hợp theo nhãn trong Top ${summary.topK}. |`,
+    `| Precision@${summary.topK} | ${summary.precisionAtKPercent}% | Tỷ lệ vị trí kết quả được nhãn xác nhận phù hợp, tính trên K vị trí mỗi câu chạy thành công. |`,
+    `| MRR@${summary.topK} | ${summary.mrrAtKPercent}% | Đo mức độ đoạn phù hợp đầu tiên được xếp gần đầu danh sách. |`,
+    `| Thời gian trung bình | ${summary.meanLatencyMs} ms | Bao gồm mạng và embedding khi có. |`,
+      `| Truy vấn không có kết quả | ${summary.emptyResultPercent}% | Không trả về đoạn nào; không đồng nghĩa với trả lời sai. |`,
+    ] : ['Chưa thể tính chỉ số vì không có câu truy xuất thành công. Khắc phục cấu hình hoặc lỗi mạng rồi chạy lại.']), '',
+    '## Kết quả theo từng câu', '',
+    '| ID | Câu hỏi | Hạng đoạn phù hợp đầu tiên | Chế độ | Vector | Server ms | Client ms |', '|---|---|---:|---|---|---:|---:|',
+    ...evaluationRuns.value.map(run => `| ${run.id} | ${run.query.replace(/\|/g, '\\|')} | ${run.error ? 'Lỗi' : getFirstRelevantRank(run) ?? 'Không thấy'} | ${run.mode} | ${run.diagnostics?.vectorStatus || 'không có dữ liệu'} | ${run.serverDurationMs ?? '—'} | ${run.durationMs} |`), '',
+    '## Giới hạn và diễn giải', '',
+    `- Câu chạy thành công: ${summary.successfulCaseCount}/${summary.caseCount}; lỗi cần chạy lại: ${summary.errorCount}. Các câu lỗi không được tính vào chỉ số chất lượng truy xuất.`,
+    '- Bộ kiểm thử đánh dấu đoạn phù hợp bằng các nhóm cụm từ `expectedGroups` do người đánh giá khai báo. Kết quả là chỉ báo lặp lại được về truy xuất, không phải người chấm ngữ nghĩa độc lập.',
+    '- Điểm RRF chỉ là điểm xếp hạng tương đối, không phải phần trăm đúng hoặc xác suất tin cậy.',
+    '- Bản báo cáo này **chưa đo tính đúng sự thật của câu trả lời cuối cùng do Gemini sinh**. Cần lấy mẫu câu trả lời, kiểm tra từng mệnh đề theo nguồn, tính mức bám nguồn và khả năng thừa nhận thiếu căn cứ.',
+    '- Khi so sánh hai phiên bản, giữ nguyên bộ câu hỏi, nhãn kỳ vọng, K và cấu hình; chỉ thay một thành phần mỗi lần.', '',
+  ]
+  downloadTextFile(`morse-rag-report-${evaluationCreatedAt.value.slice(0, 10)}.md`, lines.join('\n'), 'text/markdown;charset=utf-8')
+}
+
 function setTab(id: string) {
-  if (id === 'documents' || id === 'test' || id === 'setup') activeTab.value = id
+  if (id === 'documents' || id === 'test' || id === 'evaluation' || id === 'setup') activeTab.value = id
 }
 
 function formatDate(value: string) {
@@ -480,7 +657,7 @@ onBeforeUnmount(() => {
       <div v-if="errorText" class="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><AlertCircle class="mt-0.5 size-4 shrink-0" /><span>{{ errorText }}</span><button type="button" class="ml-auto shrink-0" aria-label="Đóng lỗi" @click="errorText = ''"><X class="size-4" /></button></div>
 
       <nav class="flex gap-1 overflow-x-auto rounded-xl border bg-muted/40 p-1" aria-label="Các phần quản lý RAG" data-tour="rag-tabs">
-        <button v-for="tab in [{ id: 'documents', label: 'Tài liệu' }, { id: 'test', label: 'Kiểm thử truy xuất' }, { id: 'setup', label: 'Cấu hình' }]" :key="tab.id" type="button" class="min-h-10 shrink-0 rounded-lg px-4 text-sm font-medium transition-colors" :data-tour="`rag-tab-${tab.id}`" :class="activeTab === tab.id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'" @click="setTab(tab.id)">{{ tab.label }}</button>
+        <button v-for="tab in [{ id: 'documents', label: 'Tài liệu' }, { id: 'test', label: 'Kiểm thử truy xuất' }, { id: 'evaluation', label: 'Đánh giá & báo cáo' }, { id: 'setup', label: 'Cấu hình' }]" :key="tab.id" type="button" class="min-h-10 shrink-0 rounded-lg px-4 text-sm font-medium transition-colors" :data-tour="`rag-tab-${tab.id}`" :class="activeTab === tab.id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'" @click="setTab(tab.id)">{{ tab.label }}</button>
       </nav>
 
       <section v-if="activeTab === 'documents'" class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,.9fr)]">
@@ -567,18 +744,89 @@ onBeforeUnmount(() => {
             <textarea id="rag-test-query" v-model="testQuery" rows="4" maxlength="1200" class="w-full resize-y rounded-lg border bg-background p-3 text-sm leading-6 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" placeholder="Ví dụ: Vì sao khi dùng manip cần giữ cổ tay trung tính?" />
             <button type="submit" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium hover:bg-muted disabled:opacity-50" :disabled="!testQuery.trim() || searching"><LoaderCircle v-if="searching" class="size-4 animate-spin" /><Search v-else class="size-4" />Tìm đoạn phù hợp</button>
           </form>
-          <p v-if="searchMode" class="mt-3 text-xs text-muted-foreground">Chế độ truy xuất: <code>{{ searchMode }}</code></p>
+          <p v-if="searchMode" class="mt-3 text-xs text-muted-foreground">Chế độ truy xuất: <code>{{ searchMode }}</code></p><p class="mt-2 text-xs leading-5 text-muted-foreground">Điểm hạng đã hợp nhất bằng RRF chỉ dùng để sắp xếp kết quả; không phải xác suất đúng hoặc độ tin cậy của câu trả lời AI.</p>
         </div>
         <div class="flex flex-col gap-3" data-tour="rag-test-results">
           <div v-if="!searchResults.length" class="rounded-2xl border border-dashed p-8 text-center"><Search class="mx-auto size-8 text-muted-foreground/50" /><p class="mt-2 text-sm text-muted-foreground">Kết quả truy xuất sẽ hiển thị tại đây.</p></div>
           <article v-for="(item, index) in searchResults" :key="item.id || `${item.title}-${index}`" class="rounded-xl border bg-card p-4">
-            <div class="flex flex-wrap items-start justify-between gap-2"><div class="min-w-0"><span class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Nguồn {{ index + 1 }} · {{ item.category }}</span><h3 class="mt-1 font-semibold">{{ item.title }}</h3><p class="mt-1 text-xs text-muted-foreground">{{ item.source }}</p></div><span class="shrink-0 rounded-full border px-2 py-1 text-xs tabular-nums">Điểm {{ Number(item.score).toFixed(3) }}</span></div>
+            <div class="flex flex-wrap items-start justify-between gap-2"><div class="min-w-0"><span class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Nguồn {{ index + 1 }} · {{ item.category }}</span><h3 class="mt-1 font-semibold">{{ item.title }}</h3><p class="mt-1 text-xs text-muted-foreground">{{ item.source }}</p></div><span class="shrink-0 rounded-full border px-2 py-1 text-xs tabular-nums">Điểm RRF {{ Number(item.score).toFixed(3) }}</span></div>
             <p class="mt-3 whitespace-pre-wrap text-sm leading-6">{{ item.content }}</p>
           </article>
         </div>
       </section>
 
-      <section v-else class="grid gap-5 lg:grid-cols-2">
+      <section v-else-if="activeTab === 'evaluation'" class="flex flex-col gap-5">
+        <div class="rounded-2xl border bg-card p-4 sm:p-5">
+          <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+            <div>
+              <h2 class="text-lg font-semibold">Đánh giá chất lượng truy xuất RAG</h2>
+              <p class="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">Chạy cùng một bộ câu hỏi qua hệ thống tìm kiếm, đối chiếu các đoạn nhận được với nhãn kỳ vọng và xuất dữ liệu để đưa vào báo cáo. Mặc định có 10 ca kiểm thử nền tảng. K bên phải là thiết lập cho lần chạy tiếp theo; báo cáo đã có sẽ giữ K của lần chạy đó.</p>
+            </div>
+            <label class="flex shrink-0 items-center gap-2 text-sm">Số kết quả K
+              <select v-model.number="evaluationTopK" class="min-h-10 rounded-lg border bg-background px-3" :disabled="evaluationRunning"><option :value="3">3</option><option :value="5">5</option><option :value="8">8</option></select>
+            </label>
+          </div>
+          <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <article class="rounded-xl border p-3"><p class="text-xs text-muted-foreground">Hit@{{ evaluationSummary?.topK ?? evaluationTopK }}</p><p class="mt-1 text-2xl font-semibold tabular-nums">{{ evaluationSummary?.successfulCaseCount ? `${evaluationSummary.hitRatePercent}%` : '—' }}</p><p class="mt-1 text-xs leading-5 text-muted-foreground">Tỷ lệ câu chạy thành công có ít nhất một đoạn khớp nhãn trong Top {{ evaluationSummary?.topK ?? evaluationTopK }}.</p></article>
+            <article class="rounded-xl border p-3"><p class="text-xs text-muted-foreground">Precision@{{ evaluationSummary?.topK ?? evaluationTopK }}</p><p class="mt-1 text-2xl font-semibold tabular-nums">{{ evaluationSummary?.successfulCaseCount ? `${evaluationSummary.precisionAtKPercent}%` : '—' }}</p><p class="mt-1 text-xs leading-5 text-muted-foreground">Tỷ lệ vị trí kết quả được nhãn xác nhận phù hợp trên K vị trí mỗi câu chạy thành công.</p></article>
+            <article class="rounded-xl border p-3"><p class="text-xs text-muted-foreground">MRR@{{ evaluationSummary?.topK ?? evaluationTopK }}</p><p class="mt-1 text-2xl font-semibold tabular-nums">{{ evaluationSummary?.successfulCaseCount ? `${evaluationSummary.mrrAtKPercent}%` : '—' }}</p><p class="mt-1 text-xs leading-5 text-muted-foreground">Đo đoạn phù hợp đầu tiên đứng gần đầu danh sách đến mức nào.</p></article>
+            <article class="rounded-xl border p-3"><p class="text-xs text-muted-foreground">Thời gian truy xuất trung bình</p><p class="mt-1 text-2xl font-semibold tabular-nums">{{ evaluationSummary?.successfulCaseCount ? `${evaluationSummary.meanLatencyMs.toLocaleString('vi-VN')} ms` : '—' }}</p><p class="mt-1 text-xs leading-5 text-muted-foreground">Tính cả mạng và embedding; chỉ tính câu chạy thành công.</p></article>
+          </div>
+          <div class="mt-4 rounded-xl border border-amber-600/25 bg-amber-500/5 p-3 text-sm leading-6">
+            <p class="font-semibold">Lưu ý khi viết báo cáo</p>
+            <p class="mt-1 text-muted-foreground">Các chỉ số ở đây đo khả năng truy xuất đoạn tài liệu theo nhãn do bạn khai báo. Chúng <b>không phải</b> một phần trăm duy nhất chứng minh câu trả lời cuối cùng của AI đúng. Để báo cáo đầy đủ, cần kiểm tra thủ công một mẫu câu trả lời xem có bám nguồn, đúng nội dung và biết thừa nhận thiếu căn cứ không.</p>
+          </div>
+        </div>
+
+        <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
+          <section class="rounded-2xl border bg-card p-4 sm:p-5">
+            <h3 class="font-semibold">1. Bộ câu hỏi và nhãn kỳ vọng</h3>
+            <p class="mt-1 text-sm leading-6 text-muted-foreground">Mỗi câu hỏi có <code>expectedGroups</code>: hệ thống xem nội dung của một kết quả là phù hợp nếu tất cả cụm từ trong ít nhất một nhóm xuất hiện trong phần văn bản của cùng kết quả. Các nhóm là lựa chọn OR; các cụm từ bên trong một nhóm là AND. Hãy sửa nhãn dựa trên tài liệu thật của bạn.</p>
+            <label for="rag-eval-json" class="mb-1.5 mt-4 block text-sm font-medium">Bộ kiểm thử JSON · {{ evaluationCaseCount }} câu</label>
+            <textarea id="rag-eval-json" v-model="evaluationJson" rows="22" spellcheck="false" class="w-full resize-y rounded-lg border bg-background p-3 font-mono text-xs leading-5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" :disabled="evaluationRunning" />
+            <p v-if="evaluationInputError" class="mt-2 text-sm text-destructive">{{ evaluationInputError }}</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button type="button" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50" :disabled="evaluationRunning || !unlocked" @click="runEvaluation"><LoaderCircle v-if="evaluationRunning" class="size-4 animate-spin" /><Search v-else class="size-4" />{{ evaluationRunning ? `Đang chạy ${evaluationProgress.done}/${evaluationProgress.total}…` : 'Chạy đánh giá' }}</button>
+              <button type="button" class="min-h-10 rounded-lg border px-3 text-sm hover:bg-muted disabled:opacity-50" :disabled="evaluationRunning" @click="evaluationJson = JSON.stringify(DEFAULT_RAG_EVALUATION_CASES, null, 2); evaluationInputError = ''">Khôi phục bộ mẫu</button>
+            </div>
+            <div class="mt-4 rounded-lg bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">
+              <b class="text-foreground">Ví dụ nhãn:</b> <code>[["Farnsworth", "khoảng cách"], ["Farnsworth", "phần tử"]]</code>. Một đoạn đạt nhãn khi chứa cả “Farnsworth” và “khoảng cách”, hoặc chứa cả “Farnsworth” và “phần tử”. Tránh dùng từ đơn quá ngắn như A, T vì có thể khớp nhầm.
+            </div>
+          </section>
+
+          <section class="flex flex-col gap-4">
+            <div class="rounded-2xl border bg-card p-4 sm:p-5">
+              <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div><h3 class="font-semibold">2. Kết quả chạy</h3><p class="mt-1 text-xs text-muted-foreground">{{ evaluationCreatedAt ? `Chạy lúc ${formatDate(evaluationCreatedAt)}` : 'Chưa có lần chạy nào trong phiên này.' }}</p></div>
+                <div v-if="evaluationSummary" class="flex flex-wrap gap-2">
+                  <button type="button" class="min-h-9 rounded-lg border px-3 text-xs font-medium hover:bg-muted" @click="exportEvaluationMarkdown">Tải báo cáo Markdown</button>
+                  <button type="button" class="min-h-9 rounded-lg border px-3 text-xs font-medium hover:bg-muted" @click="exportEvaluationCsv">Tải CSV</button>
+                  <button type="button" class="min-h-9 rounded-lg border px-3 text-xs font-medium hover:bg-muted" @click="exportEvaluationJson">Tải JSON</button>
+                </div>
+              </div>
+              <div v-if="evaluationRunning" class="mt-4 h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-primary transition-[width]" :style="{ width: `${evaluationProgress.total ? evaluationProgress.done / evaluationProgress.total * 100 : 0}%` }" /></div>
+              <div v-if="evaluationNotice" class="mt-3 rounded-lg border p-3 text-sm leading-5" :class="evaluationSummary?.errorCount ? 'border-amber-600/25 bg-amber-500/5' : 'border-emerald-600/25 bg-emerald-500/5'">{{ evaluationNotice }}</div>
+              <div v-if="evaluationSummary" class="mt-4 grid gap-2 sm:grid-cols-3">
+                <div class="rounded-lg border p-3"><p class="text-xs text-muted-foreground">Có bằng chứng phù hợp</p><p class="mt-1 text-xl font-semibold">{{ evaluationSummary.casesWithRelevantResult }}/{{ evaluationSummary.successfulCaseCount }}</p><p class="mt-1 text-xs text-muted-foreground">{{ evaluationSummary.errorCount }} câu lỗi không tính vào chỉ số</p></div>
+                <div class="rounded-lg border p-3"><p class="text-xs text-muted-foreground">Không có kết quả</p><p class="mt-1 text-xl font-semibold">{{ evaluationSummary.successfulCaseCount ? `${evaluationSummary.emptyResultPercent}%` : '—' }}</p></div>
+                <div class="rounded-lg border p-3"><p class="text-xs text-muted-foreground">Kết quả khớp nhãn trong Top K</p><p class="mt-1 text-xl font-semibold">{{ evaluationSummary.relevantResultCount }}</p></div>
+              </div>
+              <p class="mt-3 text-xs leading-5 text-muted-foreground">Chế độ truy xuất trong lần chạy: <span v-if="evaluationSummary" v-for="(count, mode) in evaluationSummary.modeCounts" :key="mode" class="mr-2 inline-block rounded border px-1.5 py-0.5"><code>{{ mode }}</code> × {{ count }}</span><span v-else>chưa có dữ liệu.</span></p>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <div v-if="!evaluationRuns.length" class="rounded-2xl border border-dashed p-8 text-center"><FileText class="mx-auto size-8 text-muted-foreground/50" /><p class="mt-2 font-medium">Chưa có báo cáo</p><p class="mt-1 text-sm leading-6 text-muted-foreground">Chạy bộ kiểm thử để lấy chỉ số và tải báo cáo. Không nên dùng kết quả một vài câu làm kết luận cuối cùng.</p></div>
+              <article v-for="run in evaluationRuns" :key="run.id" class="rounded-xl border bg-card p-4">
+                <div class="flex flex-wrap items-start justify-between gap-2"><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><span class="rounded border px-1.5 py-0.5 text-[10px] font-mono">{{ run.id }}</span><span class="text-xs" :class="run.error ? 'text-destructive' : getFirstRelevantRank(run) ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'">{{ run.error ? 'Lỗi truy vấn — chưa có kết quả đánh giá' : getFirstRelevantRank(run) ? `Khớp nhãn ở hạng ${getFirstRelevantRank(run)}` : 'Chưa tìm thấy đoạn khớp nhãn' }}</span></div><h4 class="mt-2 text-sm font-medium leading-5">{{ run.query }}</h4><p class="mt-1 text-xs leading-5 text-muted-foreground">{{ run.reason }}</p></div><span class="shrink-0 rounded-full border px-2 py-1 text-xs tabular-nums">{{ run.durationMs }} ms trình duyệt<span v-if="run.serverDurationMs !== undefined"> · {{ run.serverDurationMs }} ms server</span></span></div>
+                <p v-if="run.error" class="mt-2 text-xs text-destructive">{{ run.error }}</p>
+                <div v-if="run.results[0]" class="mt-3 rounded-lg bg-muted/40 p-3"><p class="text-xs font-semibold">Kết quả đầu tiên: {{ run.results[0].title }}</p><p class="mt-1 text-xs leading-5 text-muted-foreground">{{ run.results[0].source }} · điểm RRF {{ run.results[0].score.toFixed(3) }} · {{ run.results[0].retrievalSources?.join(' + ') || 'không rõ tín hiệu' }}<template v-if="run.diagnostics"> · {{ run.diagnostics.candidateCount }} ứng viên · vector {{ run.diagnostics.vectorStatus }}</template></p></div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section v-else-if="activeTab === 'setup'" class="grid gap-5 lg:grid-cols-2">
         <div class="rounded-2xl border bg-card p-4 sm:p-5" data-tour="rag-setup-config">
           <h2 class="font-semibold">Cấu hình Vercel</h2><p class="mt-1 text-sm leading-6 text-muted-foreground">Tất cả secret phải nằm ở server-side Environment Variables, không được đặt dưới tiền tố PUBLIC.</p>
           <div class="mt-4 overflow-hidden rounded-lg border text-sm">

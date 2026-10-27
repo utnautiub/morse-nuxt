@@ -15,6 +15,7 @@ const composer = ref<HTMLTextAreaElement | null>(null)
 const messageList = ref<HTMLElement | null>(null)
 const miniPanelElement = ref<HTMLElement | null>(null)
 const floatingDock = useState<FloatingDockLayout | null>('morse-floating-dock-layout-v1', () => null)
+const { hidden: assistHidden, hide: hideAssist } = useFloatingAssistDock()
 const chatLauncherStyle = computed<Record<string, string>>(() => {
   const point = floatingDock.value?.chat
   return point ? { position: 'fixed', left: `${point.left}px`, top: `${point.top}px`, right: 'auto', bottom: 'auto' } : {}
@@ -58,6 +59,18 @@ async function placeMiniPanelNearBubble() {
     : bubble.top + 48 + 12
   top = Math.max(margin, Math.min(window.innerHeight - rect.height - margin, top))
   miniPanelStyle.value = { position: 'fixed', left: `${Math.round(left)}px`, top: `${Math.round(top)}px`, right: 'auto', bottom: 'auto' }
+}
+
+let assistSwipeStartX = 0
+let assistSwipeStartY = 0
+function onAssistPointerDown(event: PointerEvent) {
+  assistSwipeStartX = event.clientX
+  assistSwipeStartY = event.clientY
+}
+function onAssistPointerUp(event: PointerEvent) {
+  const dx = event.clientX - assistSwipeStartX
+  const dy = event.clientY - assistSwipeStartY
+  if (dx > 56 && Math.abs(dx) > Math.abs(dy) * 1.35) hideAssist()
 }
 
 function openWidget() {
@@ -113,13 +126,15 @@ async function openFullChat() {
 <template>
   <template v-if="!isChatPage">
     <button
-      v-if="!isOpen"
+      v-if="!isOpen && !assistHidden"
       type="button"
-      class="chat-launcher-button fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-[65] grid size-12 place-items-center rounded-full border border-primary/15 bg-primary text-primary-foreground transition hover:scale-[1.03] focus-visible:outline-offset-4 sm:bottom-5 sm:right-5"
+      class="chat-launcher-button fixed z-[65] grid size-12 place-items-center rounded-full border border-primary/15 bg-primary text-primary-foreground transition hover:scale-[1.03] focus-visible:outline-offset-4"
       :style="chatLauncherStyle"
       aria-label="Mở Trợ lý Morse"
       title="Mở Trợ lý Morse"
       @click="onLauncherClick"
+      @pointerdown="onAssistPointerDown"
+      @pointerup="onAssistPointerUp"
     >
       <Bot class="size-5" />
       <span class="absolute right-0 top-0 size-2.5 rounded-full border-2 border-background bg-emerald-500" aria-hidden="true" />

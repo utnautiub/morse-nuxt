@@ -37,55 +37,17 @@ export function chooseFloatingDockLayout(options: FloatingDockOptions): Floating
   const {
     viewportWidth: width, viewportHeight: height,
     guideWidth, guideHeight, chatWidth, chatHeight,
-    topInset, bottomInset, blockers = [], margin = 16, gap = 8,
+    bottomInset, margin = 16, gap = 8,
   } = options
 
-  const candidates: FloatingDockLayout[] = [
-    {
-      corner: 'right-bottom',
-      chat: { left: width - margin - chatWidth, top: height - bottomInset - chatHeight },
-      guide: { left: width - margin - guideWidth, top: height - bottomInset - chatHeight - gap - guideHeight },
-    },
-    {
-      corner: 'left-bottom',
-      chat: { left: margin, top: height - bottomInset - chatHeight },
-      guide: { left: margin, top: height - bottomInset - chatHeight - gap - guideHeight },
-    },
-    {
-      corner: 'right-top',
-      guide: { left: width - margin - guideWidth, top: topInset },
-      chat: { left: width - margin - chatWidth, top: topInset + guideHeight + gap },
-    },
-    {
-      corner: 'left-top',
-      guide: { left: margin, top: topInset },
-      chat: { left: margin, top: topInset + guideHeight + gap },
-    },
-  ]
-
-  const preferencePenalty: Record<FloatingDockLayout['corner'], number> = {
-    'right-bottom': 0,
-    'left-bottom': 0.025,
-    'right-top': 0.05,
-    'left-top': 0.075,
+  const chat = {
+    left: Math.max(margin, width - margin - chatWidth),
+    top: Math.max(margin, height - bottomInset - chatHeight),
   }
-  const score = (candidate: FloatingDockLayout) => {
-    const buttons: FloatingRect[] = [
-      { ...candidate.chat, width: chatWidth, height: chatHeight },
-      ...(guideWidth > 0 && guideHeight > 0 ? [{ ...candidate.guide, width: guideWidth, height: guideHeight }] : []),
-    ]
-    let total = preferencePenalty[candidate.corner]
-    for (const button of buttons) {
-      const area = Math.max(1, button.width * button.height)
-      for (const blocker of blockers) {
-        const overlap = intersectionArea(button, blocker)
-        if (overlap <= 0) continue
-        // A control partially covered is already inconvenient; weight by the covered share.
-        total += (overlap / area) * 2
-      }
-    }
-    return total
+  const guide = {
+    left: Math.max(margin, width - margin - guideWidth),
+    top: Math.max(margin, chat.top - gap - guideHeight),
   }
 
-  return candidates.reduce((best, candidate) => score(candidate) < score(best) ? candidate : best)
+  return { guide, chat, corner: 'right-bottom' }
 }
