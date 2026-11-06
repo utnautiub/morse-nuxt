@@ -1,6 +1,6 @@
 import type { Component } from 'vue'
 import {
-  Activity, AudioLines, BookOpen, ChartLine, CircleHelp, Gauge, House, Settings, Sparkles, Timer, BrainCircuit, ClipboardCheck, MessageCircle,
+  Activity, AudioLines, BookOpen, ChartLine, CircleHelp, FileAudio, Gauge, House, Keyboard, Settings, Sparkles, Timer, BrainCircuit, ClipboardCheck, MessageCircle,
 } from '@lucide/vue'
 
 export interface NavItem { to: string; label: string; icon: Component; match?: string[] }
@@ -15,6 +15,8 @@ export const NAV: NavGroup[] = [
   ] },
   { group: 'Luyện tập cá nhân', items: [
     { to: '/reflex', label: 'Trò chơi phản xạ', icon: Activity },
+    { to: '/send', label: 'Luyện phát (phím Space)', icon: Keyboard },
+    { to: '/audio', label: 'Chấm tệp âm thanh', icon: FileAudio },
     { to: '/exam', label: 'Thi kiểm tra', icon: ClipboardCheck },
     { to: '/train/speed', label: 'Theo tốc độ', icon: Gauge },
     { to: '/train/farnsworth', label: 'Học theo Farnsworth', icon: Timer },

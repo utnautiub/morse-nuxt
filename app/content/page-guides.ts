@@ -93,6 +93,31 @@ const detailGuides: Record<string, PageGuideScript> = {
       { target: 'reflex-receiver', title: 'Xem bản điện đã thu', description: 'Sau mỗi lượt, ký tự trả lời xuất hiện trong bản điện. Bấm lượt sai để xem mã đúng và lý do dễ nhầm.', links: [{ label: 'Theo dõi tiến bộ', path: '/progress' }] },
     ],
   },
+  '/send': {
+    title: 'Hướng dẫn luyện phát Morse',
+    steps: [
+      { target: 'send-intro', title: 'Phát Morse bằng phím Space', description: 'Nhấn ngắn là tích, nhấn dài là tà. Hệ thống đo thời gian nhấn và nhả để đánh giá nhịp phát của bạn.' },
+      { target: 'send-setup', title: 'Thiết lập bài phát', description: 'Chọn tốc độ mục tiêu và độ nghiêm ngặt. Nhập văn bản mẫu nếu muốn biết chính xác lỗi dính, rời hay nhầm tích/tà.' },
+      { target: 'send-controls', title: 'Bắt đầu và dừng', description: 'Bấm Bắt đầu ghi rồi dùng phím Space. Khi xong, bấm Dừng và chấm điểm.' },
+      { target: 'send-key', title: 'Phím phát', description: 'Nhấn giữ Space (hoặc chạm giữ trên điện thoại). Bạn nghe âm báo ngay khi nhấn.' },
+      { target: 'send-timeline', title: 'Dạng sóng tín hiệu', description: 'Sóng lên khi nhấn, xuống khi nhả. Sau khi chấm điểm, phần tử bị lỗi được tô đỏ để bạn thấy đúng vị trí.' },
+      { target: 'keying-history', title: 'Lịch sử luyện phát', description: 'Bấm Lưu vào lịch sử ở phần kết quả để theo dõi điểm qua các bài. Bạn cũng có thể nhờ AI nhận xét dựa trên bản tóm tắt số liệu.' },
+      { target: 'send-result', title: 'Điểm và lỗi', description: 'Xem điểm nhịp, tốc độ ước lượng, tỷ lệ tà/tích và danh sách lỗi. Đổi văn bản mẫu hoặc độ nghiêm ngặt để chấm lại ngay.', links: [{ label: 'Trò chơi phản xạ', path: '/reflex' }, { label: 'Tiến bộ', path: '/progress' }] },
+    ],
+  },
+  '/audio': {
+    title: 'Hướng dẫn chấm tệp âm thanh',
+    steps: [
+      { target: 'audio-intro', title: 'Chấm tín hiệu từ tệp âm thanh', description: 'Tải tệp mp3 hoặc wav chứa tín hiệu Morse. Âm thanh được xử lý ngay trên thiết bị, không tải lên máy chủ.' },
+      { target: 'audio-drop', title: 'Chọn tệp', description: 'Bấm hoặc kéo thả tệp vào khung. Hệ thống tự dò tần số âm và tách từng tín hiệu.' },
+      { target: 'audio-setup', title: 'Thiết lập', description: 'Nhập tần số âm nếu tự dò sai, nhập văn bản mẫu để phân biệt chắc chắn lỗi dính/rời, và chọn độ nghiêm ngặt.' },
+      { target: 'audio-player', title: 'Nghe và tua', description: 'Phát, lùi/tiến 5 giây, chậm lại để nghe kỹ. Vạch đỏ trên thanh tiến trình là vị trí có lỗi; bấm vào đó để nghe ngay.' },
+      { target: 'audio-detect', title: 'Chất lượng tín hiệu', description: 'Xem tần số dò được, mức tín hiệu so với nền và các cảnh báo. Tệp nhiễu nặng sẽ cho kết quả kém tin cậy.' },
+      { target: 'audio-timeline', title: 'Dạng sóng và nghe lại', description: 'Bấm vào dạng sóng để nghe từ vị trí đó. Nhãn như Dính, Rời, Méo tà nằm đúng chỗ lỗi; chữ đã giải mã nằm ngay dưới sóng; thanh vàng chạy theo âm thanh.' },
+      { target: 'audio-decoded', title: 'Nội dung đọc được', description: 'Mỗi chữ là một ô: ô đỏ có lỗi nhịp, ô vàng “?” không có trong bảng mã. Bấm vào một ô để nghe đúng chữ đó.' },
+      { target: 'audio-result', title: 'Điểm và lỗi', description: 'Bấm nút ▶ cạnh từng lỗi để nghe lại đúng đoạn bị lỗi. Có thể lưu kết quả vào lịch sử luyện phát.', links: [{ label: 'Luyện phát bằng phím Space', path: '/send' }] },
+    ],
+  },
   '/exam': {
     title: 'Hướng dẫn khu vực thi',
     steps: [

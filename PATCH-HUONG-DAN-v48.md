@@ -1,19 +1,42 @@
-# Hướng dẫn áp dụng bản vá v48
+# Hướng dẫn áp dụng bản vá v48 — Luyện phát Morse bằng phím Space
 
-## 1. Nhịp đếm ngược trong Trò chơi phản xạ
+Bản vá dành cho dự án v47. Hãy commit hoặc sao lưu trước khi ghi đè.
 
-- Chế độ **Theo tốc độ** không còn dùng công thức cố định `90 / chữ-phút`.
-- Thời gian trả lời được tính đúng bằng **khoảng nghỉ 3 đơn vị giữa hai ký tự** của bộ phát Morse.
-- Vì khoảng nghỉ là một quy tắc timing cố định, các ký tự ngắn/dài không làm đổi cửa sổ; chỉ tốc độ làm thay đổi độ dài của 3 đơn vị.
-- Chế độ **Tùy chỉnh** vẫn giữ nguyên số giây người dùng chọn.
+## Nội dung
 
-Lưu ý: đây là “nhịp từ đầu ký tự tới đầu ký tự kế tiếp”, không phải chỉ riêng khoảng im lặng giữa hai chữ. Khoảng im lặng chuẩn giữa hai ký tự là 3 đơn vị; dùng riêng 3 đơn vị làm thời gian trả lời sẽ quá ngắn. Cách mới bám sát cadence thực tế của bộ phát Morse.
+- **Lõi phân tích nhịp phát** `app/utils/morse/keying.ts` — hàm thuần túy `analyzeKeying()`: nhận danh sách thời điểm nhấn/nhả, trả về phân loại tích/tà, khoảng nghỉ, lỗi (méo tích, méo tà, nhầm tích/tà, dính, rời, lửng lơ), chữ người nhận đọc được, tốc độ ước lượng, tỷ lệ tà/tích, độ đều, độ trôi nhịp và điểm 0–100. Không cần huấn luyện mô hình, chạy ngay trên thiết bị.
+- **Ghi phím** `app/composables/useMorseKey.ts` — bắt phím Space (và chạm/chuột), phát âm báo theo tần số/âm lượng trong Cài đặt, chống nảy phím, tự nhả khi mất tiêu điểm.
+- **Timeline** `app/components/morse/MorseKeyTimeline.vue` — dạng sóng vuông thời gian thực (cửa sổ 10 giây) và chế độ xem lại có tô đỏ phần tử lỗi.
+- **Trang mới** `app/pages/send.vue` (đường dẫn `/send`, mục "Luyện phát (phím Space)" trong menu).
+- Cập nhật: `app/utils/morse/index.ts`, `app/config/navigation.ts`, `app/content/page-guides.ts`, `scripts/stubs/vue-pinia-nuxt.d.ts` (thêm icon `Keyboard`), `tests/unit/keying.test.ts` (21 test).
 
-## 2. Hướng dẫn + Trợ lý Morse
+## Cách áp dụng
 
-- Hai nút luôn là một cụm ở góc phải dưới.
-- Không còn tự nhảy sang góc khác vì phần tử khác trên trang.
-- Vuốt ngang sang phải trên một trong hai nút sẽ ẩn cả cụm.
-- Khi ẩn, một tab nhỏ ở mép phải phía dưới nhấp nháy màu đỏ để báo rằng cụm đang được thu gọn.
-- Bấm tab để hiện lại cả cụm.
-- Chat panel vẫn mở theo nút Trợ lý như trước.
+1. Giải nén `morse-keying-patch-v48.zip` vào thư mục gốc dự án v47, giữ nguyên cấu trúc thư mục, cho phép ghi đè tệp trùng tên.
+2. Chạy:
+
+   ```bash
+   npm install
+   npm run check
+   npm run build
+   ```
+
+3. Mở `/send`, bấm **Bắt đầu ghi**, nhấn giữ Space, rồi **Dừng và chấm điểm**.
+
+## Cách hiểu kết quả
+
+- Chuẩn: tà = 3 tích; nghỉ trong chữ = 1; nghỉ giữa chữ = 3; nghỉ giữa từ = 7 (đơn vị = 1 tích **của chính người phát**, không phải tốc độ mục tiêu).
+- **Không có văn bản mẫu**: chỉ biết được nhịp. Khoảng nghỉ 1,2 đơn vị giữa hai chữ vẫn hợp lệ về nhịp (người nhận đọc thành một chữ khác), nên hệ thống chỉ gắn *Dính* khi quá ngắn (< 0,65 đơn vị) và *Lửng lơ* khi nằm giữa hai mức hợp lệ.
+- **Có văn bản mẫu và số lần nhấn khớp**: biết chắc từng khoảng nghỉ đáng ra là loại nào, nên phân biệt được *Dính*, *Rời* và *Nhầm tích/tà*. Nếu số lần nhấn khác, hệ thống quay về chấm theo nhịp và báo rõ.
+- Nghỉ giữa từ kéo dài không bị coi là lỗi.
+- Từ 10 lần nhấn trở lên mới coi là đủ mẫu; ít hơn chỉ là nhận xét sơ bộ.
+- Độ trễ bàn phím/trình duyệt vài mili-giây là giới hạn của phần cứng; đủ cho luyện tập, không dùng như thiết bị đo.
+
+## Điều chỉnh tên lỗi
+
+Tên hiển thị nằm ở `ISSUE_LABEL` và `GAP_LABEL` trong `app/utils/morse/keying.ts`. Nếu cách gọi "dính/rời/méo" của đơn vị khác với cách hiểu trong bản vá, chỉ cần sửa tại đó.
+
+## Chưa có trong bản vá này
+
+- Chưa lưu kết quả vào lịch sử/tiến bộ và chưa có nhận xét của Gemini cho bài phát.
+- Trang tải tệp mp3 để đọc timeline và chấm.

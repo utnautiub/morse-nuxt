@@ -323,6 +323,7 @@ html[data-palette="signal"] {
 .story-training-intro h2 { flex: none; margin-top: 0; }
 .story-training-intro p { max-width: 42ch; margin: 0 0 .4rem; }
 .story-method-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid hsl(var(--border)); border-bottom: 1px solid hsl(var(--border)); }
+.story-method-grid-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 0; }
 .story-method { position: relative; display: flex; min-height: 245px; flex-direction: column; align-items: flex-start; border-right: 1px solid hsl(var(--border)); padding: 1.2rem 1.15rem 1.35rem; color: hsl(var(--foreground)); text-decoration: none; transition: background .25s ease; }
 .story-method:last-child { border-right: 0; }
 .story-method:hover { background: hsl(var(--muted) / .62); }

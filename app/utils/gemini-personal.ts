@@ -1,4 +1,5 @@
 import { MORSE } from './morse/code'
+import { KEYING_COACH_INSTRUCTIONS } from './keying-coach'
 
 export type PersonalCoachTask = 'explain' | 'plan'
 
@@ -58,4 +59,28 @@ export async function requestPersonalCoach(request: PersonalCoachRequest): Promi
   const text = parts.filter(part => part.thought !== true).map(part => typeof part.text === 'string' ? part.text : '').join('\n').trim()
   if (!text) throw new Error('Gemini không trả về nội dung hợp lệ. Hãy thử model khác hoặc giảm giới hạn đầu ra.')
   return { text: text.slice(0, request.task === 'plan' ? 6000 : 1800), model: request.model }
+}
+
+/** Nhận xét nhịp phát Morse bằng API key cá nhân (gọi thẳng từ trình duyệt). `summary` là bản tóm tắt đã lọc từ summarizeKeying(). */
+export async function requestPersonalKeying(request: { apiKey: string; model: string; maxOutputTokens: number; summary: Record<string, unknown> }): Promise<{ text: string; model: string }> {
+  let response: Response
+  try {
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(request.model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': request.apiKey.trim() },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: KEYING_COACH_INSTRUCTIONS }] },
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify({ task: 'keying', summary: request.summary }) }] }],
+        generationConfig: { maxOutputTokens: Math.max(256, Math.min(8192, Number(request.maxOutputTokens) || 1024)), thinkingConfig: { thinkingLevel: 'MINIMAL' } },
+      }),
+    })
+  } catch {
+    throw new Error(friendlyError(0))
+  }
+  if (!response.ok) throw new Error(friendlyError(response.status))
+  const payload = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: unknown; thought?: boolean }> } }> }
+  const parts = payload.candidates?.[0]?.content?.parts || []
+  const text = parts.filter(part => part.thought !== true).map(part => typeof part.text === 'string' ? part.text : '').join('\n').trim()
+  if (!text) throw new Error('Gemini không trả về nội dung hợp lệ. Hãy thử model khác hoặc giảm giới hạn đầu ra.')
+  return { text: text.slice(0, 1800), model: request.model }
 }

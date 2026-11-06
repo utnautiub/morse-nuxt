@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowRight, ArrowUpRight, AudioLines, ChartLine, Gauge, RadioTower, Sparkles, Timer, Volume2, CheckCircle2, XCircle } from '@lucide/vue'
+import { ArrowDown, ArrowRight, ArrowUpRight, AudioLines, ChartLine, FileAudio, Gauge, Keyboard, RadioTower, Sparkles, Timer, Volume2, CheckCircle2, XCircle } from '@lucide/vue'
 import { buildTimeline, patternOf } from '~/utils/morse'
 import { toPlayOpts, toTimingOpts } from '~/utils/audio'
 import type { Timeline } from '~/types'
@@ -244,6 +244,10 @@ onBeforeUnmount(() => storyObserver?.disconnect())
         <NuxtLink to="/train/farnsworth" class="story-method" data-story-reveal style="--reveal-delay: 80ms"><span class="story-method-number">02</span><span class="story-method-icon"><Timer class="size-5" /></span><b>Farnsworth</b><p>Nghe ký tự ở nhịp chuẩn, dùng khoảng nghỉ để xây nền cho người mới.</p><span class="story-method-link">Luyện với khoảng nghỉ <ArrowUpRight class="size-4" /></span></NuxtLink>
         <NuxtLink to="/train/koch" class="story-method" data-story-reveal style="--reveal-delay: 160ms"><span class="story-method-number">03</span><span class="story-method-icon"><AudioLines class="size-5" /></span><b>Koch</b><p>Thêm ký tự từng bước khi độ chính xác đã đạt mục tiêu.</p><span class="story-method-link">Học theo cấp độ <ArrowUpRight class="size-4" /></span></NuxtLink>
         <NuxtLink to="/train/adaptive" class="story-method" data-story-reveal style="--reveal-delay: 240ms"><span class="story-method-number">04</span><span class="story-method-icon"><Sparkles class="size-5" /></span><b>Luyện thông minh</b><p>Ưu tiên các ký tự bạn thường nhầm để thời gian luyện có ích hơn.</p><span class="story-method-link">Tập trung điểm yếu <ArrowUpRight class="size-4" /></span></NuxtLink>
+      </div>
+      <div class="story-method-grid story-method-grid-pair">
+        <NuxtLink to="/send" class="story-method" data-story-reveal><span class="story-method-number">05</span><span class="story-method-icon"><Keyboard class="size-5" /></span><b>Luyện phát bằng phím Space</b><p>Tự phát tín hiệu bằng bàn phím, xem dạng sóng lên xuống theo thời gian thực và nhận chấm điểm nhịp tích, tà, khoảng nghỉ.</p><span class="story-method-link">Thử phát tín hiệu <ArrowUpRight class="size-4" /></span></NuxtLink>
+        <NuxtLink to="/audio" class="story-method" data-story-reveal style="--reveal-delay: 80ms"><span class="story-method-number">06</span><span class="story-method-icon"><FileAudio class="size-5" /></span><b>Chấm tệp âm thanh</b><p>Tải tệp mp3/wav để đọc nội dung, xem dạng sóng và nghe lại đúng đoạn bị dính, rời hoặc méo. Xử lý ngay trên thiết bị.</p><span class="story-method-link">Tải tệp để chấm <ArrowUpRight class="size-4" /></span></NuxtLink>
       </div>
       <div class="story-note-line" data-story-reveal><span>GỢI Ý</span><p>Chỉ cần luyện vài phút đều đặn. Quan trọng là lắng nghe chủ động và quay lại với ký tự chưa chắc.</p></div>
     </section>

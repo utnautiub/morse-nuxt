@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
-  AudioLines, BookOpen, Check, ChartLine, ChevronDown, CircleHelp, Gauge, BrainCircuit,
-  Palette, Settings2, Sparkles, Timer, ClipboardCheck,
+  AudioLines, BookOpen, Check, ChartLine, ChevronDown, CircleHelp, FileAudio, Gauge, BrainCircuit,
+  Keyboard, Palette, Settings2, Sparkles, Timer, ClipboardCheck,
 } from '@lucide/vue'
 import type { PaletteId } from '~/composables/useAppTheme'
 
@@ -24,13 +24,15 @@ const desktopLinks = [
 ]
 const progressLink = desktopLinks[3]!
 const coachLink = desktopLinks[4]!
-const trainingLinks = [
+const trainingLinks: Array<{ to: string; label: string; desc: string; icon: typeof BookOpen; section?: string }> = [
   { to: '/plans', label: 'Bài luyện của tôi', desc: 'Tạo và quản lý lộ trình riêng', icon: BookOpen },
   { to: '/train/speed', label: 'Theo tốc độ', desc: 'Luyện đều nhịp, tăng dần tốc độ', icon: Gauge },
   { to: '/train/farnsworth', label: 'Farnsworth', desc: 'Kéo giãn khoảng nghỉ khi mới học', icon: Timer },
   { to: '/train/koch', label: 'Học theo Koch', desc: 'Học thêm ký tự theo từng cấp độ', icon: AudioLines },
   { to: '/train/adaptive', label: 'Luyện thông minh', desc: 'Tập trung vào ký tự hay nhầm', icon: Sparkles },
   { to: '/exam', label: 'Thi kiểm tra', desc: 'Hai đợt: chữ cái và chữ số', icon: ClipboardCheck },
+  { to: '/send', label: 'Luyện phát bằng phím Space', desc: 'Tự phát tín hiệu, xem dạng sóng và nhận chấm nhịp', icon: Keyboard, section: 'PHÁT VÀ CHẤM TÍN HIỆU' },
+  { to: '/audio', label: 'Chấm tệp âm thanh', desc: 'Tải mp3/wav để đọc nội dung và chỉ ra đoạn lỗi', icon: FileAudio, section: 'PHÁT VÀ CHẤM TÍN HIỆU' },
 ]
 const fontScales = [0.9, 1, 1.1, 1.2] as const
 const palettes = [
@@ -48,6 +50,8 @@ const title = computed(() => route.path === '/exam/stats' ? 'Thống kê thi' : 
   '/train/adaptive': 'Luyện thông minh',
   '/reflex': 'Trò chơi phản xạ',
   '/exam': 'Thi kiểm tra',
+  '/send': 'Luyện phát Morse',
+  '/audio': 'Chấm tệp âm thanh',
   '/progress': 'Tiến bộ cá nhân',
   '/coach': 'Huấn luyện viên AI',
   '/plans': 'Bài luyện của tôi',
@@ -134,11 +138,14 @@ watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.va
           </button>
           <div v-if="trainingMenuOpen" class="header-popover training-popover" role="menu" aria-label="Các cách luyện tập">
             <div class="popover-heading"><span>CÁC CÁCH LUYỆN</span><span class="font-mono">{{ String(trainingLinks.length).padStart(2, '0') }}</span></div>
-            <NuxtLink v-for="item in trainingLinks" :key="item.to" :to="item.to" role="menuitem" class="training-menu-item" :class="{ 'training-menu-item-active': route.path === item.to || route.path.startsWith(item.to + '/') }" @click="trainingMenuOpen = false">
-              <span class="training-menu-icon"><component :is="item.icon" class="size-4" /></span>
-              <span class="min-w-0 flex-1"><b>{{ item.label }}</b><small>{{ item.desc }}</small></span>
-              <span v-if="route.path === item.to" class="training-active-dot" />
-            </NuxtLink>
+            <template v-for="(item, i) in trainingLinks" :key="item.to">
+              <div v-if="item.section && trainingLinks[i - 1]?.section !== item.section" class="popover-heading mt-1 border-t pt-2"><span>{{ item.section }}</span></div>
+              <NuxtLink :to="item.to" role="menuitem" class="training-menu-item" :class="{ 'training-menu-item-active': route.path === item.to || route.path.startsWith(item.to + '/') }" @click="trainingMenuOpen = false">
+                <span class="training-menu-icon"><component :is="item.icon" class="size-4" /></span>
+                <span class="min-w-0 flex-1"><b>{{ item.label }}</b><small>{{ item.desc }}</small></span>
+                <span v-if="route.path === item.to" class="training-active-dot" />
+              </NuxtLink>
+            </template>
           </div>
         </div>
 

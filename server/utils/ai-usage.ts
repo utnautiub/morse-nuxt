@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { createError, getCookie, setCookie } from 'h3'
 import type { H3Event } from 'h3'
 
-type DemoFeature = 'explain' | 'plan' | 'chat'
+type DemoFeature = 'explain' | 'plan' | 'chat' | 'keying'
 interface DemoReservation {
   key: string
   owner: string

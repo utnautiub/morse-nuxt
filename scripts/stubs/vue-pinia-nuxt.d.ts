@@ -23,7 +23,7 @@ declare module 'pinia' {
   type Unwrap<T> = { [K in keyof T]: T[K] extends import('vue').Ref<infer V> ? V : T[K] }
   export function defineStore<T>(id: string, setup: () => T): () => Unwrap<T>
 }
-declare module '@lucide/vue' { export const Activity: any, BrainCircuit: any, AudioLines: any, BookOpen: any, ChartLine: any, CircleHelp: any, ClipboardCheck: any, Gauge: any, House: any, MessageCircle: any, PencilLine: any, Settings: any, Sparkles: any, Timer: any }
+declare module '@lucide/vue' { export const Activity: any, BrainCircuit: any, AudioLines: any, BookOpen: any, ChartLine: any, CircleHelp: any, ClipboardCheck: any, FileAudio: any, Gauge: any, House: any, Keyboard: any, MessageCircle: any, PencilLine: any, Settings: any, Sparkles: any, Timer: any }
 declare module 'clsx' { export type ClassValue = any; export function clsx(...a: any[]): string }
 declare module 'tailwind-merge' { export function twMerge(...a: string[]): string }
 
