@@ -113,8 +113,10 @@ watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.va
 
 <template>
   <header class="site-header sticky top-0 z-40 border-b bg-background/92 backdrop-blur-xl" data-guide="site-navigation">
-    <div class="site-header-inner mx-auto flex min-h-[72px] w-full max-w-[1320px] items-center gap-5 px-6 max-xl:gap-4 max-lg:min-h-[62px] max-lg:px-4">
-      <NuxtLink to="/" class="group flex shrink-0 items-center gap-3 text-foreground no-underline" aria-label="Về trang giới thiệu Morse">
+    <div
+      class="site-header-inner mx-auto flex min-h-[72px] w-full max-w-[1320px] items-center gap-5 px-6 max-xl:gap-4 max-lg:min-h-[62px] max-lg:px-4">
+      <NuxtLink to="/" class="group flex shrink-0 items-center gap-3 text-foreground no-underline"
+        aria-label="Về trang giới thiệu Morse">
         <span class="brand-mark"><img src="/icons/morse-logo.png" alt="" width="36" height="36" /></span>
         <span class="brand-copy flex flex-col leading-none">
           <span class="text-[14px] font-semibold tracking-[-0.035em]">Morse</span>
@@ -123,25 +125,33 @@ watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.va
       </NuxtLink>
 
       <nav class="hidden min-w-0 flex-1 items-center gap-1 lg:flex" aria-label="Điều hướng chính">
-        <NuxtLink
-          v-for="link in desktopLinks.slice(0, 3)"
-          :key="link.to"
-          :to="link.to"
+        <NuxtLink v-for="link in desktopLinks.slice(0, 3)" :key="link.to" :to="link.to"
           :aria-current="active(link.match) ? 'page' : undefined"
           class="nav-link inline-flex h-10 items-center rounded-lg border px-3 text-xs font-medium no-underline transition-colors"
-          :class="active(link.match) ? 'nav-link-active' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'"
-        >{{ link.label }}</NuxtLink>
+          :class="active(link.match) ? 'nav-link-active' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'">
+          {{ link.label }}</NuxtLink>
 
         <div ref="trainingMenu" class="relative">
-          <button type="button" class="nav-link inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors" :class="trainingActive ? 'nav-link-active' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'" :aria-expanded="trainingMenuOpen" aria-haspopup="menu" @click="trainingMenuOpen = !trainingMenuOpen">
-            Luyện tập <ChevronDown class="size-3.5 transition-transform" :class="{ 'rotate-180': trainingMenuOpen }" />
+          <button type="button"
+            class="nav-link inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors"
+            :class="trainingActive ? 'nav-link-active' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'"
+            :aria-expanded="trainingMenuOpen" aria-haspopup="menu" @click="trainingMenuOpen = !trainingMenuOpen">
+            Luyện tập
+            <ChevronDown class="size-3.5 transition-transform" :class="{ 'rotate-180': trainingMenuOpen }" />
           </button>
-          <div v-if="trainingMenuOpen" class="header-popover training-popover" role="menu" aria-label="Các cách luyện tập">
-            <div class="popover-heading"><span>CÁC CÁCH LUYỆN</span><span class="font-mono">{{ String(trainingLinks.length).padStart(2, '0') }}</span></div>
+          <div v-if="trainingMenuOpen" class="header-popover training-popover" role="menu"
+            aria-label="Các cách luyện tập">
+            <div class="popover-heading"><span>CÁC CÁCH LUYỆN</span><span class="font-mono">{{
+              String(trainingLinks.length).padStart(2, '0') }}</span></div>
             <template v-for="(item, i) in trainingLinks" :key="item.to">
-              <div v-if="item.section && trainingLinks[i - 1]?.section !== item.section" class="popover-heading mt-1 border-t pt-2"><span>{{ item.section }}</span></div>
-              <NuxtLink :to="item.to" role="menuitem" class="training-menu-item" :class="{ 'training-menu-item-active': route.path === item.to || route.path.startsWith(item.to + '/') }" @click="trainingMenuOpen = false">
-                <span class="training-menu-icon"><component :is="item.icon" class="size-4" /></span>
+              <div v-if="item.section && trainingLinks[i - 1]?.section !== item.section"
+                class="popover-heading mt-1 border-t pt-2"><span>{{ item.section }}</span></div>
+              <NuxtLink :to="item.to" role="menuitem" class="training-menu-item"
+                :class="{ 'training-menu-item-active': route.path === item.to || route.path.startsWith(item.to + '/') }"
+                @click="trainingMenuOpen = false">
+                <span class="training-menu-icon">
+                  <component :is="item.icon" class="size-4" />
+                </span>
                 <span class="min-w-0 flex-1"><b>{{ item.label }}</b><small>{{ item.desc }}</small></span>
                 <span v-if="route.path === item.to" class="training-active-dot" />
               </NuxtLink>
@@ -149,18 +159,15 @@ watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.va
           </div>
         </div>
 
-        <NuxtLink
-          :to="progressLink.to"
-          :aria-current="active(progressLink.match) ? 'page' : undefined"
+        <NuxtLink :to="progressLink.to" :aria-current="active(progressLink.match) ? 'page' : undefined"
           class="nav-link inline-flex h-10 items-center rounded-lg border px-3 text-xs font-medium no-underline transition-colors"
-          :class="active(progressLink.match) ? 'nav-link-active' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'"
-        >{{ progressLink.label }}</NuxtLink>
-        <NuxtLink
-          :to="coachLink.to"
-          :aria-current="active(coachLink.match) ? 'page' : undefined"
+          :class="active(progressLink.match) ? 'nav-link-active' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'">
+          {{ progressLink.label }}</NuxtLink>
+        <NuxtLink :to="coachLink.to" :aria-current="active(coachLink.match) ? 'page' : undefined"
           class="nav-link inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium no-underline transition-colors"
-          :class="active(coachLink.match) ? 'nav-link-active' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'"
-        ><BrainCircuit class="size-3.5" />{{ coachLink.label }}</NuxtLink>
+          :class="active(coachLink.match) ? 'nav-link-active' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground'">
+          <BrainCircuit class="size-3.5" />{{ coachLink.label }}
+        </NuxtLink>
       </nav>
 
       <div class="ml-auto flex shrink-0 items-center gap-2">
@@ -170,40 +177,51 @@ watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.va
         <span class="mr-1 hidden max-w-[118px] truncate text-xs font-medium sm:block lg:hidden">{{ title }}</span>
 
         <div ref="themeMenu" class="relative">
-          <button type="button" class="palette-trigger" :aria-expanded="themeMenuOpen" aria-haspopup="dialog" aria-label="Đổi màu giao diện" title="Đổi màu giao diện" @click="themeMenuOpen = !themeMenuOpen">
-            <span class="palette-trigger-swatch" :style="{ background: `linear-gradient(135deg, ${activePalette.colors[0]} 0 48%, ${activePalette.colors[1]} 49% 72%, ${activePalette.colors[2]} 73% 100%)` }" />
+          <button type="button" class="palette-trigger" :aria-expanded="themeMenuOpen" aria-haspopup="dialog"
+            aria-label="Đổi màu giao diện" title="Đổi màu giao diện" @click="themeMenuOpen = !themeMenuOpen">
+            <span class="palette-trigger-swatch"
+              :style="{ background: `linear-gradient(135deg, ${activePalette.colors[0]} 0 48%, ${activePalette.colors[1]} 49% 72%, ${activePalette.colors[2]} 73% 100%)` }" />
             <Palette class="size-4" />
             <ChevronDown class="size-3 transition-transform" :class="{ 'rotate-180': themeMenuOpen }" />
           </button>
-          <div v-if="themeMenuOpen" class="header-popover palette-popover" role="dialog" aria-label="Chọn màu giao diện">
-            <div class="popover-heading"><span>MÀU GIAO DIỆN</span><span class="font-mono">{{ palettes.length }} kiểu</span></div>
-            <button v-for="item in palettes" :key="item.id" type="button" class="palette-menu-choice" :aria-pressed="theme.palette.value === item.id" @click="choosePalette(item.id)">
-              <span class="palette-menu-preview" :style="{ background: item.colors[0], borderColor: item.colors[1] }"><i :style="{ background: item.colors[1] }" /><i :style="{ background: item.colors[2] }" /></span>
+          <div v-if="themeMenuOpen" class="header-popover palette-popover" role="dialog"
+            aria-label="Chọn màu giao diện">
+            <div class="popover-heading"><span>MÀU GIAO DIỆN</span><span class="font-mono">{{ palettes.length }}
+                kiểu</span>
+            </div>
+            <button v-for="item in palettes" :key="item.id" type="button" class="palette-menu-choice"
+              :aria-pressed="theme.palette.value === item.id" @click="choosePalette(item.id)">
+              <span class="palette-menu-preview" :style="{ background: item.colors[0], borderColor: item.colors[1] }"><i
+                  :style="{ background: item.colors[1] }" /><i :style="{ background: item.colors[2] }" /></span>
               <span class="flex-1 text-left text-sm font-medium">{{ item.label }}</span>
               <Check v-if="theme.palette.value === item.id" class="size-4 text-primary" />
             </button>
             <div class="mx-2 my-2 border-t" />
-            <div class="popover-heading"><span>CỠ CHỮ</span><span class="font-mono">{{ Math.round(theme.fontScale.value * 100) }}%</span></div>
+            <div class="popover-heading"><span>CỠ CHỮ</span><span class="font-mono">{{ Math.round(theme.fontScale.value
+                * 100)
+                }}%</span></div>
             <div class="palette-scale-grid">
-              <button v-for="scale in fontScales" :key="scale" type="button" class="palette-scale-choice" :aria-pressed="Math.abs(theme.fontScale.value - scale) < 0.01" @click="theme.setFontScale(scale)">{{ Math.round(scale * 100) }}%</button>
+              <button v-for="scale in fontScales" :key="scale" type="button" class="palette-scale-choice"
+                :aria-pressed="Math.abs(theme.fontScale.value - scale) < 0.01" @click="theme.setFontScale(scale)">{{
+                  Math.round(scale * 100) }}%</button>
             </div>
           </div>
         </div>
-        <NuxtLink to="/help" class="header-action help-action no-underline" :aria-current="route.path === '/help' ? 'page' : undefined" aria-label="Trợ giúp" title="Trợ giúp"><CircleHelp class="size-4" /></NuxtLink>
-        <Button variant="outline" size="icon" class="header-action" aria-label="Cài đặt nhanh" title="Cài đặt nhanh" @click="settings.dialogOpen = true"><Settings2 class="size-4" /></Button>
+        <NuxtLink to="/help" class="header-action help-action no-underline"
+          :aria-current="route.path === '/help' ? 'page' : undefined" aria-label="Trợ giúp" title="Trợ giúp">
+          <CircleHelp class="size-4" />
+        </NuxtLink>
+        <Button variant="outline" size="icon" class="header-action" aria-label="Cài đặt nhanh" title="Cài đặt nhanh"
+          @click="settings.dialogOpen = true">
+          <Settings2 class="size-4" />
+        </Button>
       </div>
     </div>
   </header>
 
   <Transition name="anniversary-fx">
-    <div
-      v-if="anniversaryFx"
-      class="anniversary-fx"
-      role="status"
-      aria-live="polite"
-      aria-label="Kỷ niệm 75 năm Trường Sĩ quan Thông tin"
-      @click="closeAnniversaryFx"
-    >
+    <div v-if="anniversaryFx" class="anniversary-fx" role="status" aria-live="polite"
+      aria-label="Kỷ niệm 75 năm Trường Sĩ quan Thông tin" @click="closeAnniversaryFx">
       <div class="anniversary-fx-noise" aria-hidden="true" />
       <div class="anniversary-fx-sweep" aria-hidden="true" />
       <div class="anniversary-fx-rays" aria-hidden="true" />
@@ -211,12 +229,15 @@ watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.va
         <div class="anniversary-fx-emblem" aria-hidden="true">
           <span class="anniversary-fx-emblem-glow" />
           <span class="anniversary-fx-logo-wrap">
-            <span class="anniversary-fx-emblem-disc" />
-            <img src="/images/anniversary/logo-tsqtt.png" alt="" width="500" height="911" decoding="async" />
+            <img src="/images/anniversary/logo-tsqtt.png" alt="" width="512" height="512" decoding="async" />
           </span>
         </div>
-        <div class="anniversary-fx-kicker">TRƯỜNG SĨ QUAN THÔNG TIN</div>
-        <div class="anniversary-fx-number">75</div>
+        <div class="anniversary-fx-number" aria-hidden="true">
+          <img class="anniversary-fx-75" src="/images/anniversary/number-75.png" alt="" width="900" height="644"
+            decoding="async" />
+          <img class="anniversary-fx-nam" src="/images/anniversary/word-nam.png" alt="" width="700" height="273"
+            decoding="async" />
+        </div>
         <div class="anniversary-fx-line"><span>1951</span><em>•</em><span>2026</span></div>
         <div class="anniversary-fx-title">KỶ NIỆM 75 NĂM NGÀY TRUYỀN THỐNG</div>
         <div class="anniversary-fx-sub">11.11.1951 — 11.11.2026</div>
