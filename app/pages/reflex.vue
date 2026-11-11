@@ -3,12 +3,12 @@ import { ArrowRight, Check, Headphones, Minus, Plus, Settings2, Sparkles, Volume
 import { buildTimeline, DIGITS, LETTERS, MORSE, normalizeKochFocusCharacters, patternOf, PUNCT } from '~/utils/morse'
 import { characterCadenceSeconds } from '~/utils/morse/reflex-timing'
 import { toPlayOpts } from '~/utils/audio'
-import type { Timeline } from '~/types'
+import type { ReflexReview, Timeline } from '~/types'
 
 type ReflexMode = 'fixed' | 'adaptive'
 type ReflexPhase = 'ready' | 'listening' | 'answering' | 'feedback' | 'finished'
 type ReflexCategory = 'letters' | 'digits' | 'symbols'
-interface ReflexAnswer { target: string; answer: string; correct: boolean; ms: number; cpm: number; abbrev: boolean; timedOut?: boolean }
+interface ReflexAnswer { target: string; answer: string; correct: boolean; ms: number; cpm: number; abbrev: boolean; reviewedAt: number; timedOut?: boolean }
 interface MobileKeyboardRow { label: string; chars: string[]; compact?: boolean; rowClass?: string }
 
 useHead({ title: 'Trò chơi phản xạ Morse' })
@@ -70,7 +70,17 @@ function pulseFocusAction() {
 
 const mobileSettingsOpen = ref(false)
 const mobileSettingsPanel = ref<HTMLElement | null>(null)
-const mobileSettingsDrag = useBottomSheetDrag({
+const {
+  dragging: mobileSettingsDragging,
+  entered: mobileSettingsEntered,
+  closing: mobileSettingsClosing,
+  panelStyle: mobileSettingsPanelStyle,
+  onPointerDown: onMobileSettingsPointerDown,
+  onPointerMove: onMobileSettingsPointerMove,
+  onPointerUp: onMobileSettingsPointerUp,
+  onPointerCancel: onMobileSettingsPointerCancel,
+  dismiss: dismissMobileSettings,
+} = useBottomSheetDrag({
   open: mobileSettingsOpen,
   panel: mobileSettingsPanel,
   dismiss: () => { mobileSettingsOpen.value = false },
@@ -288,7 +298,7 @@ function answer(character: string, timedOut = false) {
   const ms = timedOut ? (currentCountdownLimitSeconds.value || countdownLimitSeconds.value) * 1000 : Math.max(0, Math.round(performance.now() - responseStartedAt.value))
   clearAnswerCountdown()
   const correct = !timedOut && answerChar === target.value
-  answers.value.push({ target: target.value, answer: answerChar, correct, ms, cpm: questionSpeed.value, abbrev: questionAbbrev.value, timedOut })
+  answers.value.push({ target: target.value, answer: answerChar, correct, ms, cpm: questionSpeed.value, abbrev: questionAbbrev.value, reviewedAt: Date.now(), timedOut })
 
   if (correct) {
     streak.value++
@@ -342,6 +352,13 @@ function finishGame() {
   }
   stats.acc = stats.n ? stats.correct / stats.n : 0
   const avgCpm = Math.round(answers.value.reduce((sum, row) => sum + row.cpm, 0) / answers.value.length)
+  const reflexReviews: ReflexReview[] = answers.value.map(row => ({
+    character: row.target,
+    correct: row.correct,
+    latencyMs: row.ms,
+    cpm: row.cpm,
+    at: row.reviewedAt,
+  }))
   sessions.record({
     mode: `reflex-${mode.value}`,
     cpm: avgCpm,
@@ -349,6 +366,7 @@ function finishGame() {
     sec: Math.max(1, Math.round((performance.now() - startedAt.value) / 1000)),
     profile: 'clean',
     avgMs: avgResponse.value,
+    reflexReviews,
     ...stats,
   })
   saved = true
@@ -461,22 +479,22 @@ onBeforeUnmount(() => {
         v-if="!isMobile || !focusMode || mobileSettingsOpen"
         ref="mobileSettingsPanel"
         class="reflex-aside flex min-w-0 flex-col gap-4"
-        :class="{ 'reflex-mobile-settings-open': isMobile && focusMode && mobileSettingsOpen, 'is-sheet-entered': mobileSettingsDrag.entered, 'is-sheet-dragging': mobileSettingsDrag.dragging, 'is-sheet-dismissing': mobileSettingsDrag.closing }"
-        :style="isMobile && focusMode && mobileSettingsOpen ? mobileSettingsDrag.panelStyle : undefined"
+        :class="{ 'reflex-mobile-settings-open': isMobile && focusMode && mobileSettingsOpen, 'is-sheet-entered': mobileSettingsEntered, 'is-sheet-dragging': mobileSettingsDragging, 'is-sheet-dismissing': mobileSettingsClosing }"
+        :style="isMobile && focusMode && mobileSettingsOpen ? mobileSettingsPanelStyle : undefined"
       >
         <button
           v-if="isMobile && focusMode"
           type="button"
           class="sheet-drag-handle-hit reflex-settings-drag-handle"
           aria-label="Kéo xuống để đóng thiết lập; nhấn Enter để đóng"
-          @pointerdown="mobileSettingsDrag.onPointerDown"
-          @pointermove="mobileSettingsDrag.onPointerMove"
-          @pointerup="mobileSettingsDrag.onPointerUp"
-          @pointercancel="mobileSettingsDrag.onPointerCancel"
-          @keydown.enter.prevent="mobileSettingsDrag.dismiss()"
-          @keydown.space.prevent="mobileSettingsDrag.dismiss()"
+          @pointerdown="onMobileSettingsPointerDown"
+          @pointermove="onMobileSettingsPointerMove"
+          @pointerup="onMobileSettingsPointerUp"
+          @pointercancel="onMobileSettingsPointerCancel"
+          @keydown.enter.prevent="dismissMobileSettings()"
+          @keydown.space.prevent="dismissMobileSettings()"
         ><span class="sheet-drag-handle" aria-hidden="true" /></button>
-        <div v-if="isMobile && focusMode" class="flex items-center justify-between gap-3"><b class="text-sm">Thiết lập trò chơi</b><Button variant="ghost" size="sm" @click="mobileSettingsDrag.dismiss()">Đóng <X class="size-3.5" /></Button></div>
+        <div v-if="isMobile && focusMode" class="flex items-center justify-between gap-3"><b class="text-sm">Thiết lập trò chơi</b><Button variant="ghost" size="sm" @click="dismissMobileSettings()">Đóng <X class="size-3.5" /></Button></div>
         <Card class="reflex-settings-card" data-guide="reflex-settings">
           <CardHeader><CardTitle>Chế độ chơi</CardTitle><CardDescription>Chọn loại tín hiệu và tốc độ phù hợp.</CardDescription></CardHeader>
           <CardContent class="flex flex-col gap-4">

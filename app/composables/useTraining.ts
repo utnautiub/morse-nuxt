@@ -2,7 +2,7 @@ import type { AlignResult } from '~/types'
 import type { TrainVariant } from '~/config/training'
 import { alignStats, buildTimeline, DIGITS, KOCH, LETTERS, normalizeKochFocusCharacters, randomGroups } from '~/utils/morse'
 import { frame, FRAME_TOKENS, generate, GROUP_KINDS, DIGIT_KINDS, kindOf, newNr } from '~/utils/messages'
-import { adaptiveWeights, weightedGroups } from '~/utils/stats'
+import { adaptiveWeights, buildReflexMemory, weightedGroups } from '~/utils/stats'
 import { encodeMp3, loadLame, renderPCM, toPlayOpts, toTimingOpts } from '~/utils/audio'
 import { makeZip, saveFile } from '~/utils/files'
 import { DEFAULT_NAMES } from '~/config/names'
@@ -51,7 +51,7 @@ export function useTraining(variant: TrainVariant) {
     if (variant === 'koch') return randomGroups(pp.count, customKochChars.value.length ? customKochChars.value : KOCH.slice(0, pp.level + 1)).join(' ')
     if (variant === 'adaptive') {
       const pl = pp.pool === 'koch' ? KOCH.slice(0, pp.level + 1) : POOLS[pp.pool] || POOLS.both!
-      return weightedGroups(pp.count, adaptiveWeights(pl, sessions.table)).join(' ')
+      return weightedGroups(pp.count, adaptiveWeights(pl, sessions.table, buildReflexMemory(sessions.all, Date.now()))).join(' ')
     }
     return generate(pp.kind, pp.count)
   }

@@ -3,7 +3,18 @@ import { X } from '@lucide/vue'
 
 const open = defineModel<boolean>('open', { default: false })
 const sheet = ref<HTMLElement | null>(null)
-const sheetDrag = useBottomSheetDrag({
+const {
+  dragging: sheetDragging,
+  entered: sheetEntered,
+  closing: sheetClosing,
+  panelStyle: sheetPanelStyle,
+  backdropStyle: sheetBackdropStyle,
+  onPointerDown: onSheetPointerDown,
+  onPointerMove: onSheetPointerMove,
+  onPointerUp: onSheetPointerUp,
+  onPointerCancel: onSheetPointerCancel,
+  dismiss: dismissSheet,
+} = useBottomSheetDrag({
   open,
   panel: sheet,
   dismiss: () => { open.value = false },
@@ -13,7 +24,7 @@ const sheetDrag = useBottomSheetDrag({
 })
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') sheetDrag.dismiss()
+  if (event.key === 'Escape') dismissSheet()
 }
 watch(open, async (value) => {
   if (!import.meta.client) return
@@ -33,16 +44,16 @@ onBeforeUnmount(() => {
     <div
       v-if="open"
       class="mobile-menu-overlay"
-      :class="{ 'is-sheet-dragging': sheetDrag.dragging, 'is-sheet-dismissing': sheetDrag.closing }"
-      :style="sheetDrag.backdropStyle"
-      @click.self="sheetDrag.dismiss()"
+      :class="{ 'is-sheet-dragging': sheetDragging, 'is-sheet-dismissing': sheetClosing }"
+      :style="sheetBackdropStyle"
+      @click.self="dismissSheet()"
       @keydown="onKeydown"
     >
       <section
         ref="sheet"
         class="mobile-menu-sheet"
-        :class="{ 'is-sheet-entered': sheetDrag.entered, 'is-sheet-dragging': sheetDrag.dragging, 'is-sheet-dismissing': sheetDrag.closing }"
-        :style="sheetDrag.panelStyle"
+        :class="{ 'is-sheet-entered': sheetEntered, 'is-sheet-dragging': sheetDragging, 'is-sheet-dismissing': sheetClosing }"
+        :style="sheetPanelStyle"
         role="dialog"
         aria-modal="true"
         aria-label="Menu điều hướng"
@@ -52,21 +63,21 @@ onBeforeUnmount(() => {
           type="button"
           class="sheet-drag-handle-hit"
           aria-label="Kéo xuống để đóng menu; nhấn Enter để đóng"
-          @pointerdown="sheetDrag.onPointerDown"
-          @pointermove="sheetDrag.onPointerMove"
-          @pointerup="sheetDrag.onPointerUp"
-          @pointercancel="sheetDrag.onPointerCancel"
-          @keydown.enter.prevent="sheetDrag.dismiss()"
-          @keydown.space.prevent="sheetDrag.dismiss()"
+          @pointerdown="onSheetPointerDown"
+          @pointermove="onSheetPointerMove"
+          @pointerup="onSheetPointerUp"
+          @pointercancel="onSheetPointerCancel"
+          @keydown.enter.prevent="dismissSheet()"
+          @keydown.space.prevent="dismissSheet()"
         ><span class="sheet-drag-handle" aria-hidden="true" /></button>
         <div class="mobile-menu-heading">
           <div class="min-w-0">
             <div class="eyebrow">KHÔNG GIAN MORSE</div>
             <h2 class="mt-1 text-lg font-semibold tracking-tight">Đi đến đâu?</h2>
           </div>
-          <Button variant="outline" size="icon" aria-label="Đóng menu" @click="sheetDrag.dismiss()"><X /></Button>
+          <Button variant="outline" size="icon" aria-label="Đóng menu" @click="dismissSheet()"><X /></Button>
         </div>
-        <LayoutNavList class="mobile-nav-list" @navigate="sheetDrag.dismiss()" />
+        <LayoutNavList class="mobile-nav-list" @navigate="dismissSheet()" />
         <div class="mobile-menu-foot"><span>HỌC TẬP CÁ NHÂN</span><span>HOẠT ĐỘNG NGOẠI TUYẾN</span></div>
       </section>
     </div>

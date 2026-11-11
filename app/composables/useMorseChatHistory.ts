@@ -1,4 +1,5 @@
 import type { MorseGuideKind } from '~/utils/morse/chat-scope'
+import type { ChatAction } from '~/utils/chat-actions'
 
 export type MorseChatRole = 'user' | 'assistant'
 export type MorseChatSource = 'ai' | 'local' | 'welcome'
@@ -10,6 +11,8 @@ export interface MorseChatMessage {
   source: MorseChatSource
   includeInContext?: boolean
   guide?: MorseGuideKind
+  showSourceLabel?: boolean
+  actions?: ChatAction[]
 }
 
 export interface MorseChatConversation {
@@ -25,7 +28,6 @@ interface MorseChatHistoryState {
   conversations: MorseChatConversation[]
 }
 
-const WELCOME = 'Chào bạn! Mình là Trợ lý Morse. Mình sẽ hướng dẫn bạn từng bước: học bảng mã, nhận diện tín hiệu, thao tác manip và luyện phản xạ. Các câu cơ bản và bài tập được xử lý ngay trên thiết bị, không tốn lượt AI. Bạn có thể nói “Tôi muốn học Morse” để bắt đầu từ E và T.'
 const STORAGE_KEY = 'morse:chat-history-v1'
 const MAX_CONVERSATIONS = 20
 const MAX_MESSAGES_PER_CONVERSATION = 100
@@ -45,7 +47,7 @@ function createConversation(title = 'Cuộc trò chuyện mới'): MorseChatConv
     id,
     title,
     updatedAt: Date.now(),
-    messages: [{ id: messageId(), role: 'assistant', source: 'welcome', includeInContext: false, content: WELCOME }],
+    messages: [],
   }
 }
 
@@ -54,7 +56,7 @@ function initialState(): MorseChatHistoryState {
     id: 'chat-starter',
     title: 'Cuộc trò chuyện mới',
     updatedAt: 0,
-    messages: [{ id: 1, role: 'assistant', source: 'welcome', includeInContext: false, content: WELCOME }],
+    messages: [],
   }
   return { version: 1, activeConversationId: first.id, conversations: [first] }
 }
@@ -170,11 +172,12 @@ export function useMorseChatHistory() {
     return current
   }
 
-  function addMessage(role: MorseChatRole, content: string, source: MorseChatSource, includeInContext = true, guide?: MorseGuideKind) {
+  function addMessage(role: MorseChatRole, content: string, source: MorseChatSource, includeInContext = true, guide?: MorseGuideKind, showSourceLabel?: boolean) {
     const conversation = ensureActiveConversation()
     const message: MorseChatMessage = {
       id: messageId(), role, content, source, includeInContext,
       ...(guide ? { guide } : {}),
+      ...(showSourceLabel === undefined ? {} : { showSourceLabel }),
     }
     conversation.messages.push(message)
     if (role === 'user' && (conversation.title === 'Cuộc trò chuyện mới' || conversation.title === 'Bắt đầu trò chuyện')) {
@@ -184,7 +187,7 @@ export function useMorseChatHistory() {
       conversation.messages.splice(0, conversation.messages.length - MAX_MESSAGES_PER_CONVERSATION)
     }
     conversation.updatedAt = Date.now()
-    return message
+    return conversation.messages[conversation.messages.length - 1]!
   }
 
   function removeMessage(id: number) {

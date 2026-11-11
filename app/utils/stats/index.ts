@@ -1,5 +1,6 @@
 export * from './aggregate'
 export * from './adaptive'
+export * from './reflex-memory'
 export * from './session'
 export * from './labels'
 export * from './exam'

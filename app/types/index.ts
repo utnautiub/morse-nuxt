@@ -59,6 +59,15 @@ export interface GroupGrade {
   groups: number; exact: number; chars: number; okChars: number; score: number
 }
 
+/** Một lượt phản xạ theo ký tự; được lưu cùng session để tự đồng bộ giữa thiết bị. */
+export interface ReflexReview {
+  character: string
+  correct: boolean
+  latencyMs: number
+  cpm: number
+  at: number
+}
+
 /** Một lần luyện / thi (đơn vị lưu trữ và đồng bộ). */
 export interface Session extends Partial<AlignResult> {
   id?: string
@@ -67,6 +76,7 @@ export interface Session extends Partial<AlignResult> {
   correct: number; wrong: number; missed: number
   kind?: string; profile?: string; name?: string; legacy?: boolean
   sL?: number; sD?: number; avg?: number; avgMs?: number
+  reflexReviews?: ReflexReview[]
 }
 
 /** Bản ghi trong kho offline. */

@@ -27,6 +27,15 @@ test('luyện thích ứng: tỷ lệ giảm dần khi tiến bộ', () => {
   const q0 = q(base), q1 = q([sess({ Q: [10, 9], J: [10, 9] }), ...base]), q2 = q([sess({ Q: [30, 30], J: [30, 30] }), ...base])
   assert.ok(q1 < q0 && q2 < q1)
 })
+test('luyện thích ứng: ký tự có retrievability dưới 85% được tăng trọng số dù accuracy cao', () => {
+  const pool = ['Q', 'K', 'M']
+  const table = charTable([sess({ Q: [20, 19], K: [20, 19], M: [20, 19] })])
+  const base = adaptiveWeights(pool, table)
+  const memory = { Q: { character: 'Q', stability: 1, difficulty: 5, lastReviewAt: 1, avgLatencyMs: 300, optimalWpm: 15, reviews: 10, retrievability: 0.7 } }
+  const scheduled = adaptiveWeights(pool, table, memory)
+  assert.ok(scheduled.find(item => item.c === 'Q')!.w > base.find(item => item.c === 'Q')!.w)
+  assert.equal(scheduled.find(item => item.c === 'Q')!.state, 'weak')
+})
 test('chuỗi ngày luyện và chuỗi dài nhất', () => {
   const at = (...d: number[]) => d.map(i => sess({}, i * day))
   assert.equal(streakInfo(at(0, 1, 2, 4)).current, 3); assert.equal(streakInfo(at(0, 1, 2, 4)).best, 3)

@@ -24,6 +24,10 @@ let lastX = 0
 let lastMoveAt = 0
 let dragStarted = false
 let gestureCancelled = false
+let navLeft = 0
+let navWidth = 0
+let itemCenters: number[] = []
+let itemWidths: number[] = []
 let hideTimer: ReturnType<typeof setTimeout> | undefined
 let suppressTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -38,13 +42,10 @@ function navItems() {
 }
 
 function indexAtX(clientX: number) {
-  const items = navItems()
-  if (!items.length) return -1
+  if (!itemCenters.length) return -1
   let best = 0
   let distance = Number.POSITIVE_INFINITY
-  items.forEach((item, index) => {
-    const rect = item.getBoundingClientRect()
-    const center = rect.left + rect.width / 2
+  itemCenters.forEach((center, index) => {
     const nextDistance = Math.abs(clientX - center)
     if (nextDistance < distance) {
       distance = nextDistance
@@ -55,13 +56,9 @@ function indexAtX(clientX: number) {
 }
 
 function setBlobAt(clientX: number, index: number, stretch = 1) {
-  const nav = navRef.value
-  const item = navItems()[index]
-  if (!nav || !item) return
-  const navRect = nav.getBoundingClientRect()
-  const rect = item.getBoundingClientRect()
-  blobX.value = Math.max(8, Math.min(navRect.width - 8, clientX - navRect.left))
-  blobWidth.value = Math.max(44, Math.min(72, rect.width * 0.76))
+  if (!navRef.value || !itemWidths[index]) return
+  blobX.value = Math.max(8, Math.min(navWidth - 8, clientX - navLeft))
+  blobWidth.value = Math.max(44, Math.min(72, itemWidths[index]! * 0.76))
   blobStretch.value = Math.max(0.92, Math.min(1.55, stretch))
   previewIndex.value = index
 }
@@ -97,6 +94,15 @@ function onPointerDown(event: PointerEvent) {
   if (!target || !navRef.value?.contains(target)) return
   const index = Number(target.dataset.navIndex)
   if (!Number.isFinite(index)) return
+  const nav = navRef.value
+  if (!nav) return
+  const navRect = nav.getBoundingClientRect()
+  navLeft = navRect.left
+  navWidth = navRect.width
+  const items = navItems()
+  const rects = items.map(item => item.getBoundingClientRect())
+  itemCenters = rects.map(rect => rect.left + rect.width / 2)
+  itemWidths = rects.map(rect => rect.width)
 
   clearGestureTimers()
   pointerId = event.pointerId
@@ -160,15 +166,9 @@ function onPointerUp(event: PointerEvent) {
 
   if (event.cancelable) event.preventDefault()
   const index = indexAtX(event.clientX)
-  const items = navItems()
-  const target = items[index]
-  if (target) {
-    const navRect = navRef.value?.getBoundingClientRect()
-    const rect = target.getBoundingClientRect()
-    if (navRect) {
-      blobX.value = rect.left + rect.width / 2 - navRect.left
-      blobWidth.value = Math.min(72, Math.max(44, rect.width * .78))
-    }
+  if (index >= 0 && itemCenters[index] !== undefined) {
+    blobX.value = itemCenters[index]! - navLeft
+    blobWidth.value = Math.min(72, Math.max(44, itemWidths[index]! * .78))
     previewIndex.value = index
   }
   isSettling.value = true

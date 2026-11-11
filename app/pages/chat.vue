@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { Bot, Check, CircleHelp, MessageCircle, RotateCcw, Send, Settings2, Sparkles, Target, X, Trash2 } from '@lucide/vue'
+import { ArrowRight, Bot, Check, CircleHelp, MessageCircle, RotateCcw, Send, Settings2, Sparkles, Target, X, Trash2 } from '@lucide/vue'
 import { AI_CHAT_MODELS, DEMO_AI_MODEL, DEMO_AI_OUTPUT_TOKENS, useAiChatSettings } from '~/composables/useAiChatSettings'
 import { useMorseChatEngine } from '~/composables/useMorseChatEngine'
 import { useMorseChatHistory } from '~/composables/useMorseChatHistory'
 import { KOCH, MORSE } from '~/utils/morse'
-import { resolveLocalMorseReply, type MorseGuideKind } from '~/utils/morse/chat-scope'
 import ChatQuickGuide from '~/components/chat/ChatQuickGuide.vue'
 
 useHead({
@@ -12,7 +11,6 @@ useHead({
   meta: [{ name: 'description', content: 'Trò chuyện về Morse, luyện câu hỏi tương tác và nhận phản hồi từng phần.' }],
 })
 
-type MessageRole = 'user' | 'assistant'
 interface Exercise {
   kind: 'decode' | 'encode'
   target: string
@@ -44,28 +42,26 @@ const activeOutputTokens = computed(() => hasApiKey.value ? Number(config.value.
 const canSend = computed(() => draft.value.trim().length > 0 && !busy.value)
 const allowedTargets = computed(() => KOCH.filter(character => /^[A-Z0-9]$/.test(character) && MORSE[character]))
 
-function scrollToLatest() {
+function isNearLatest() {
+  const list = messageList.value
+  return !list || list.scrollHeight - list.scrollTop - list.clientHeight < 120
+}
+
+function scrollToLatest(force = false) {
   void nextTick().then(() => {
     const list = messageList.value
-    if (list) list.scrollTo({ top: list.scrollHeight, behavior: busy.value ? 'auto' : 'smooth' })
+    if (list && (force || isNearLatest())) list.scrollTo({ top: list.scrollHeight, behavior: busy.value ? 'auto' : 'smooth' })
   })
 }
 
-watch(() => messages.value.map(message => `${message.id}:${message.content.length}`).join('|'), scrollToLatest, { flush: 'post' })
+watch(() => messages.value.map(message => `${message.id}:${message.content.length}`).join('|'), () => {
+  if (busy.value && isNearLatest()) scrollToLatest()
+}, { flush: 'post' })
 
-function addMessage(role: MessageRole, content: string, source: 'ai' | 'local' | 'welcome', includeInContext = true, guide?: MorseGuideKind) {
-  history.addMessage(role, content, source, includeInContext, guide)
-  scrollToLatest()
-}
-
-/** Các câu hỏi phổ biến được trả lời tại máy, không gọi API và không tiêu lượt demo. */
 function sendQuickHelp(question: string) {
   if (busy.value) return
-  const priorContext = messages.value.filter(message => message.includeInContext !== false).slice(-6).map(message => message.content).join('\n')
-  const reply = resolveLocalMorseReply(question, priorContext)
-  if (!reply) return
-  addMessage('user', question, 'local')
-  addMessage('assistant', reply.content, 'local', !reply.outOfScope, reply.guide)
+  draft.value = question
+  void sendMessage()
 }
 
 function newChat() {
@@ -83,13 +79,11 @@ function selectConversation(id: string) {
   if (busy.value) return
   history.selectConversation(id)
   showHistory.value = false
-  scrollToLatest()
 }
 
 function deleteConversation(id: string) {
   if (busy.value) return
   history.deleteConversation(id)
-  scrollToLatest()
 }
 
 function formatConversationDate(timestamp: number) {
@@ -107,15 +101,8 @@ function createExercise(kind: Exercise['kind'], preferredTarget?: string, target
   exercise.value = { kind, target, targets: pool.length < allowedTargets.value.length ? pool : undefined }
   exerciseAnswer.value = ''
   exerciseFeedback.value = null
-  scrollToLatest()
+  scrollToLatest(true)
 }
-
-// Nếu bài học được bắt đầu từ widget mini, action được giữ chung và thực thi ở trang chat đầy đủ.
-watch(chatEngine.pendingAction, (action) => {
-  if (!action) return
-  createExercise(action.kind, action.target, action.targets)
-  chatEngine.pendingAction.value = null
-}, { immediate: true })
 
 function normalizedMorse(value: string) {
   return value.replace(/[·•]/g, '.').replace(/[—–−_]/g, '-').replace(/\s+/g, '').replace(/[^.-]/g, '')
@@ -152,9 +139,6 @@ function continueExercise() {
   const current = exercise.value
   const result = exerciseFeedback.value
   if (!current || !result) return
-  addMessage('assistant', result.correct
-    ? 'Tốt! Bạn đã nhận diện đúng. Sang câu tiếp theo nhé.'
-    : 'Không sao — học bằng cách thử và sửa lỗi là bình thường. Làm thêm một câu tương tự để củng cố phản xạ nhé.', 'local')
   createExercise(current.kind, undefined, current.targets)
 }
 
@@ -174,8 +158,9 @@ async function sendMessage() {
   const text = draft.value.trim()
   if (!text || busy.value) return
   draft.value = ''
-  await chatEngine.send(text)
-  scrollToLatest()
+  const pending = chatEngine.send(text)
+  scrollToLatest(true)
+  await pending
 }
 
 function requestPageGuide() {
@@ -195,6 +180,8 @@ onMounted(async () => {
   const rawDraft = Array.isArray(route.query.draft) ? route.query.draft[0] : route.query.draft
   const initialPrompt = typeof rawPrompt === 'string' ? rawPrompt.trim().slice(0, 4000) : ''
   const initialDraft = typeof rawDraft === 'string' ? rawDraft.trim().slice(0, 4000) : ''
+  await nextTick()
+  scrollToLatest(true)
   if (!initialPrompt && !initialDraft) return
   const query = { ...route.query }
   delete query.prompt
@@ -239,14 +226,14 @@ onMounted(async () => {
       </div>
     </section>
 
-    <div class="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2.5 sm:px-6" data-guide="chat-shortcuts">
+    <div class="chat-shortcuts flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2.5 sm:px-6" data-guide="chat-shortcuts">
       <span class="mr-1 hidden text-[10px] font-semibold uppercase tracking-wide text-muted-foreground sm:inline">Thực hành</span>
       <button type="button" class="inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs hover:bg-muted" @click="createExercise('decode')"><Target class="size-3.5" />Đoán ký tự</button>
       <button type="button" class="inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs hover:bg-muted" @click="createExercise('encode')"><Sparkles class="size-3.5" />Gõ mã Morse</button>
       <span class="ml-auto hidden text-[11px] text-muted-foreground sm:inline">Bài luyện tự chấm · Không tốn lượt AI</span>
     </div>
 
-    <div ref="messageList" class="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6" role="log" aria-label="Nội dung trò chuyện" aria-live="polite" data-guide="chat-messages">
+    <div ref="messageList" class="chat-message-list min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6" role="log" aria-label="Nội dung trò chuyện" aria-live="polite" data-guide="chat-messages">
       <div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <div v-for="message in messages" :key="message.id" class="flex gap-3" :class="message.role === 'user' ? 'justify-end' : 'justify-start'">
           <span v-if="message.role === 'assistant'" class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border bg-muted/50"><Bot class="size-4" /></span>
@@ -254,9 +241,14 @@ onMounted(async () => {
             <p v-if="message.role === 'user'" class="whitespace-pre-wrap break-words">{{ message.content }}</p>
             <ChatMessageContent v-else :content="message.content" />
             <ChatQuickGuide v-if="message.guide" :kind="message.guide" />
+            <div v-if="message.actions?.length" class="mt-3 flex flex-wrap gap-2">
+              <NuxtLink v-for="action in message.actions" :key="action.to" :to="action.to" class="inline-flex min-h-9 items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-xs font-semibold no-underline transition hover:bg-muted">
+                {{ action.label }}<ArrowRight class="size-3.5" />
+              </NuxtLink>
+            </div>
             <span v-if="busy && message.id === messages[messages.length - 1]?.id" class="ml-0.5 inline-block h-4 w-1 animate-pulse rounded-sm bg-current align-middle" aria-label="Đang tạo câu trả lời" />
             <span v-if="message.source === 'ai' && message.content" class="mt-2 block text-[10px] text-muted-foreground">{{ busy && message.id === messages[messages.length - 1]?.id ? 'Đang tạo câu trả lời…' : 'Trợ lý AI' }}</span>
-            <span v-else-if="message.role === 'assistant' && message.source === 'local'" class="mt-2 block text-[10px] text-muted-foreground">Hướng dẫn tại thiết bị · Không tốn lượt AI</span>
+            <span v-else-if="message.role === 'assistant' && message.source === 'local' && message.showSourceLabel !== false" class="mt-2 block text-[10px] text-muted-foreground">Hướng dẫn tại thiết bị · Không tốn lượt AI</span>
           </div>
         </div>
 
@@ -289,10 +281,10 @@ onMounted(async () => {
       </div>
     </section>
 
-    <div class="shrink-0 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pt-4" data-guide="chat-composer">
+    <div class="chat-composer shrink-0 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pt-4" data-guide="chat-composer">
       <div class="mx-auto max-w-3xl">
         <form class="flex items-end gap-2 rounded-2xl border bg-card p-2 shadow-sm" @submit.prevent="sendMessage">
-          <textarea id="chat-composer" ref="composer" v-model="draft" rows="1" maxlength="4000" class="max-h-36 min-h-11 min-w-0 flex-1 resize-y rounded-xl bg-transparent px-2.5 py-2 text-sm leading-6 outline-none" placeholder="Hỏi về mã Morse, thao tác manip, tư thế ngồi hoặc bài luyện…" :disabled="busy" @keydown="onComposerKeydown" />
+          <textarea id="chat-composer" ref="composer" v-model="draft" rows="1" maxlength="4000" class="max-h-28 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-xl bg-transparent px-2.5 py-2 text-sm leading-6 outline-none" placeholder="Hỏi về mã Morse, thao tác manip, tư thế ngồi hoặc bài luyện…" :disabled="busy" @keydown="onComposerKeydown" />
           <button v-if="!busy" type="submit" class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40" :disabled="!canSend" aria-label="Gửi tin nhắn"><Send class="size-4" /></button>
           <button v-else type="button" class="grid size-10 shrink-0 place-items-center rounded-xl border hover:bg-muted" aria-label="Dừng tạo câu trả lời" @click="chatEngine.stop()"><X class="size-4" /></button>
         </form>

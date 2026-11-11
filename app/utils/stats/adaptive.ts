@@ -1,5 +1,6 @@
 // Luyện thông minh: chọn tần suất xuất hiện của từng ký tự theo độ chính xác gần đây.
 import type { AdaptiveWeight, CharTable } from '../../types'
+import type { ReflexMemoryState } from './reflex-memory'
 
 /**
  * Xác suất xuất hiện của từng ký tự.
@@ -7,13 +8,17 @@ import type { AdaptiveWeight, CharTable } from '../../types'
  * - Khi các ký tự đó tiến gần 90%, phần của nhóm yếu co lại dần; đạt 90% thì về mức bình thường.
  * - Ký tự chưa đủ dữ liệu được phát nhỉnh hơn một chút để thăm dò.
  */
-export function adaptiveWeights(pool: string[], table: CharTable): AdaptiveWeight[] {
+export function adaptiveWeights(pool: string[], table: CharTable, reflexMemory: Record<string, ReflexMemoryState> = {}): AdaptiveWeight[] {
   type Info = { c: string; state: AdaptiveWeight['state']; r: number; gap: number }
   const info: Info[] = pool.map(c => {
     const e = table[c]
-    if (!e || e.raw < 3) return { c, state: 'new', r: 1.6, gap: 0 }
-    if (e.acc >= 0.9) return { c, state: 'ok', r: 1, gap: 0 }
-    const gap = (0.9 - e.acc) / 0.9
+    const state = reflexMemory[c]
+    const accuracyGap = e && e.raw >= 3 && e.acc < 0.9 ? (0.9 - e.acc) / 0.9 : 0
+    const decayGap = state && state.retrievability < 0.85 ? (0.85 - state.retrievability) / 0.85 : 0
+    const gap = Math.max(accuracyGap, decayGap)
+    if (!e && !decayGap) return { c, state: 'new', r: 1.6, gap: 0 }
+    if (e && e.raw < 3 && !decayGap) return { c, state: 'new', r: 1.6, gap: 0 }
+    if (gap <= 0) return { c, state: 'ok', r: 1, gap: 0 }
     return { c, state: 'weak', gap, r: 1 + 18 * gap * gap + 6 * gap }
   })
   const weak = info.filter(x => x.state === 'weak'), rest = info.filter(x => x.state !== 'weak')

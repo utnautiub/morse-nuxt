@@ -1,12 +1,12 @@
 <script setup lang="ts">
 useHead({ title: 'Học ký hiệu Morse' })
 
-const tab = ref('listen')
+const tab = ref('weak')
 const pool = ref('letters')
 const tabs = [
+  { value: 'weak', label: 'Ký tự yếu' },
   { value: 'listen', label: 'Nghe và xem' },
   { value: 'quiz', label: 'Luyện nghe' },
-  { value: 'weak', label: 'Ký tự yếu' },
 ]
 function practice(p: string) {
   pool.value = p; tab.value = 'quiz'

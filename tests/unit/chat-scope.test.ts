@@ -36,7 +36,8 @@ test('câu hỏi chưa nhận diện không bị chặn cứng; chuyển sang AI
 test('lời chào và câu giới thiệu được xử lý tự nhiên tại máy', () => {
   const reply = resolveLocalMorseReply('Xin chào bạn, bạn giới thiệu về bạn đi')
   assert.equal(reply?.outOfScope, undefined)
-  assert.match(reply?.content ?? '', /Trợ lý Morse/)
+  assert.equal(reply?.content, 'Chào bạn! Bạn muốn học hoặc luyện phần nào?')
+  assert.equal(reply?.showSourceLabel, false)
   assert.equal(isOutsideMorseScope('Xin chào bạn, bạn giới thiệu về bạn đi'), false)
 })
 

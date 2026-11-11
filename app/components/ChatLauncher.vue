@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bot, Maximize2, Send, X } from '@lucide/vue'
+import { ArrowDown, Bot, Maximize2, Send, X } from '@lucide/vue'
 import { useMorseChatEngine } from '~/composables/useMorseChatEngine'
 import { useMorseChatHistory } from '~/composables/useMorseChatHistory'
 import ChatMessageContent from '~/components/ChatMessageContent.vue'
@@ -25,6 +25,7 @@ const isChatPage = computed(() => route.path === '/chat')
 const busy = engine.busy
 const messages = history.messages
 const recentMessages = computed(() => messages.value.slice(-10))
+const isAtLatest = ref(true)
 
 watch(() => route.fullPath, () => { isOpen.value = false; miniPanelStyle.value = {} })
 watch(isOpen, (open) => { if (open) void nextTick(placeMiniPanelNearBubble) })
@@ -35,9 +36,27 @@ watch(isChatPage, (value) => { if (value) { isOpen.value = false; miniPanelStyle
 watch(() => messages.value.map(message => `${message.id}:${message.content.length}`).join('|'), () => {
   void nextTick(() => {
     const list = messageList.value
-    if (list) list.scrollTo({ top: list.scrollHeight, behavior: busy.value ? 'auto' : 'smooth' })
+    if (!list) return
+    if (busy.value && isAtLatest.value) list.scrollTo({ top: list.scrollHeight, behavior: 'auto' })
+    else updateMiniScrollState()
   })
 }, { flush: 'post' })
+
+function updateMiniScrollState() {
+  const list = messageList.value
+  if (!list) return
+  isAtLatest.value = list.scrollHeight - list.scrollTop - list.clientHeight < 32
+}
+
+function scrollMiniToLatest() {
+  void nextTick().then(() => {
+    const list = messageList.value
+    if (list) {
+      list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' })
+      updateMiniScrollState()
+    }
+  })
+}
 
 async function placeMiniPanelNearBubble() {
   await nextTick()
@@ -78,8 +97,7 @@ function openWidget() {
   void nextTick(() => {
     void placeMiniPanelNearBubble()
     composer.value?.focus()
-    const list = messageList.value
-    if (list) list.scrollTop = list.scrollHeight
+    updateMiniScrollState()
   })
 }
 
@@ -94,12 +112,9 @@ async function sendPrompt() {
   const prompt = draft.value.trim()
   if (!prompt || busy.value) return
   draft.value = ''
-  const result = await engine.send(prompt)
-  if (result?.action) {
-    isOpen.value = false
-    await router.push('/chat')
-    return
-  }
+  const pending = engine.send(prompt)
+  scrollMiniToLatest()
+  await pending
   void nextTick(() => composer.value?.focus())
 }
 
@@ -157,16 +172,19 @@ async function openFullChat() {
         <button type="button" class="grid size-8 shrink-0 place-items-center rounded-lg border hover:bg-muted" aria-label="Đóng chatbot" title="Đóng" @click="closeWidget"><X class="size-4" /></button>
       </header>
 
-      <div ref="messageList" class="min-h-28 flex-1 space-y-3 overflow-y-auto px-3 py-3" role="log" aria-label="Tin nhắn gần đây" aria-live="polite">
-        <div v-for="message in recentMessages" :key="message.id" class="flex gap-2" :class="message.role === 'user' ? 'justify-end' : 'justify-start'">
-          <span v-if="message.role === 'assistant'" class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border bg-muted/50"><Bot class="size-3" /></span>
-          <div class="max-w-[90%] rounded-xl px-3 py-2 text-xs leading-5" :class="message.role === 'user' ? 'bg-primary text-primary-foreground' : 'border bg-background'">
-            <p v-if="message.role === 'user'" class="whitespace-pre-wrap break-words">{{ message.content }}</p>
-            <ChatMessageContent v-else :content="message.content" />
+      <div class="relative min-h-28 flex-1">
+        <div ref="messageList" class="h-full min-h-28 space-y-3 overflow-y-auto px-3 py-3" role="log" aria-label="Tin nhắn gần đây" aria-live="polite" @scroll="updateMiniScrollState">
+          <div v-for="message in recentMessages" :key="message.id" class="flex gap-2" :class="message.role === 'user' ? 'justify-end' : 'justify-start'">
+            <span v-if="message.role === 'assistant'" class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border bg-muted/50"><Bot class="size-3" /></span>
+            <div class="max-w-[90%] rounded-xl px-3 py-2 text-xs leading-5" :class="message.role === 'user' ? 'bg-primary text-primary-foreground' : 'border bg-background'">
+              <p v-if="message.role === 'user'" class="whitespace-pre-wrap break-words">{{ message.content }}</p>
+              <ChatMessageContent v-else :content="message.content" />
+            </div>
           </div>
+          <p v-if="busy" class="text-[11px] text-muted-foreground">Đang tạo câu trả lời…</p>
+          <p v-if="engine.errorMessage.value" class="rounded-lg border border-destructive/25 bg-destructive/5 p-2 text-xs text-destructive" role="alert">{{ engine.errorMessage.value }}</p>
         </div>
-        <p v-if="busy" class="text-[11px] text-muted-foreground">Đang tạo câu trả lời…</p>
-        <p v-if="engine.errorMessage.value" class="rounded-lg border border-destructive/25 bg-destructive/5 p-2 text-xs text-destructive" role="alert">{{ engine.errorMessage.value }}</p>
+        <button v-if="!isAtLatest && recentMessages.length" type="button" class="absolute bottom-3 right-3 inline-flex min-h-9 items-center gap-1.5 rounded-full border bg-background px-3 text-xs font-medium shadow-md hover:bg-muted" aria-label="Cuộn tới tin mới nhất" @click="scrollMiniToLatest"><ArrowDown class="size-3.5" />Tin mới nhất</button>
       </div>
 
       <form class="flex shrink-0 items-end gap-2 border-t bg-background p-3" @submit.prevent="sendPrompt">

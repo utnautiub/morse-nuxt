@@ -15,6 +15,7 @@ export interface LocalMorseReply {
   guide?: MorseGuideKind
   outOfScope?: boolean
   action?: LocalMorseAction
+  showSourceLabel?: boolean
 }
 
 function normalize(value: string): string {
@@ -43,7 +44,8 @@ export function resolveLocalMorseReply(question: string, priorContext = '', weak
   // Chào hỏi / giới thiệu về trợ lý là thao tác điều hướng, không cần tốn một lượt AI.
   if (/\b(xin chao|chao ban|ban la ai|gioi thieu ve ban|ban co the lam gi|ban lam duoc gi)\b/.test(q)) {
     return {
-      content: 'Mình là **Trợ lý Morse**. Mình hướng dẫn bạn học bảng mã, nhận diện và phát tín hiệu, sử dụng manip, giữ tư thế luyện tập thoải mái, rồi luyện từng câu để tăng phản xạ. Mình sẽ đi từng bước; phần chấm đúng/sai do ứng dụng kiểm tra theo bảng mã chuẩn. Bạn có thể nói **“Tôi muốn học Morse”** để bắt đầu từ đầu.',
+      content: 'Chào bạn! Bạn muốn học hoặc luyện phần nào?',
+      showSourceLabel: false,
     }
   }
 
