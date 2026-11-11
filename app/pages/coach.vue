@@ -272,7 +272,7 @@ function labelForKind(kind: PracticeStep['kind']) {
                 reviewAssessment.attempts }} lượt ({{ reviewAssessment.accuracy }}%), phản hồi trung bình {{
               reviewAssessment.avgMs }} ms, hết giờ {{ reviewAssessment.timeouts }} lượt.</p>
           <p v-if="reviewAssessment.mistakes.length" class="mt-2 text-xs text-muted-foreground">Lượt sai gần đây: {{
-            reviewAssessment.mistakes.map(row => `${row.target}→${row.answer || 'hết giờ'}`).join(' · ') }}</p>
+            reviewAssessment.mistakes.map(row => `${row.target}→${row.answer || 'hết giờ'}`).join(' · ')}}</p>
           <p class="mt-2 text-xs text-muted-foreground">Bạn có thể để ô câu hỏi trống để AI tự đánh giá số liệu này,
             hoặc nhập câu hỏi cụ thể bên dưới.</p>
         </div>
@@ -316,7 +316,7 @@ function labelForKind(kind: PracticeStep['kind']) {
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2"><b class="text-sm">Mục tiêu phản hồi theo tốc độ</b><span
               class="rounded-full border px-2 py-0.5 text-[10px]" :class="reactionAssessment.class">{{
-              reactionAssessment.label }}</span></div>
+                reactionAssessment.label }}</span></div>
           <p class="mt-1 text-xs leading-5 text-muted-foreground">Ngưỡng tham chiếu được tính theo tốc độ bạn chọn, tối
             thiểu 1,5 giây. Đây là mục tiêu luyện tập, không phải tiêu chuẩn tuyệt đối.</p>
           <p class="mt-1 text-sm">Mục tiêu: <b class="font-mono">≤ {{ responseTarget.toLocaleString('vi-VN') }} ms</b>
@@ -369,8 +369,8 @@ function labelForKind(kind: PracticeStep['kind']) {
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <p class="max-w-2xl text-xs leading-5 text-muted-foreground">{{ snapshot.attempts ? `Bạn đã luyện
           ${snapshot.minutes} phút trong các buổi gần đây${snapshot.recentSpeed ? `, tốc độ trung bình
-          ${snapshot.recentSpeed} chữ/phút` : ''}.` : 'Dữ liệu thống kê được lưu cục bộ. Bạn có thể bắt đầu mà không cần
-          đăng nhập.' }}</p>
+          ${snapshot.recentSpeed} chữ/phút` : ''}.` :
+          'Dữ liệu thống kê được lưu cục bộ. Bạn có thể bắt đầu mà không cần đăng nhập.' }}</p>
         <NuxtLink to="/progress"
           class="inline-flex items-center gap-1.5 text-sm font-medium no-underline hover:underline">Xem lịch sử
           <ArrowRight class="size-4" />
@@ -405,8 +405,8 @@ function labelForKind(kind: PracticeStep['kind']) {
         <button type="button"
           class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="explanationBusy" @click="askAi">
-          <Send class="size-4" />{{ explanationBusy ? 'Đang hỏi AI…' : reviewAssessment && !question.trim() ? 'Đánh giá
-          bằng AI' : 'Hỏi AI' }}
+          <Send class="size-4" />{{ explanationBusy ? 'Đang hỏi AI…' : reviewAssessment && !question.trim() ?
+            'Đánh giá bằng AI' : 'Hỏi AI' }}
         </button>
       </div>
       <div v-if="localExplanation" class="mt-4 rounded-lg border bg-muted/30 p-4" role="status" aria-live="polite">
@@ -464,8 +464,9 @@ function labelForKind(kind: PracticeStep['kind']) {
         </div>
       </div>
       <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-        <p class="max-w-2xl text-xs leading-5 text-muted-foreground">{{ aiConsentEnabled ? 'Quyền chia sẻ AI đang bật
-          trên thiết bị này.' : 'Quyền chia sẻ AI đang tắt; chưa có dữ liệu nào được gửi.' }} Khi yêu cầu AI, ứng dụng
+        <p class="max-w-2xl text-xs leading-5 text-muted-foreground">{{ aiConsentEnabled ?
+          'Quyền chia sẻ AI đang bật trên thiết bị này.' : 'Quyền chia sẻ AI đang tắt; chưa có dữ liệu nào được gửi.' }}
+          Khi yêu cầu AI, ứng dụng
           sẽ hỏi xác nhận nếu cần bật quyền.</p>
         <NuxtLink :to="{ path: '/settings', query: { focus: 'ai-consent' } }"
           class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm font-medium text-foreground no-underline hover:bg-muted">
@@ -504,7 +505,7 @@ function labelForKind(kind: PracticeStep['kind']) {
             <div class="min-w-0 flex-1"><b class="text-sm">{{ item.title }}</b>
               <p class="mt-1 text-xs leading-5 text-muted-foreground">{{ item.goal }}</p>
               <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground"><span>{{
-                  item.minutes }} phút</span><span>·</span><span>{{ labelForKind(item.kind) }}</span><span
+                item.minutes }} phút</span><span>·</span><span>{{ labelForKind(item.kind) }}</span><span
                   v-if="item.focusCharacters.length">· {{ item.focusCharacters.join(' ') }}</span></div>
               <NuxtLink :to="routeFor(item.kind, item.focusCharacters)"
                 class="mt-2 inline-flex items-center gap-1 text-xs font-medium no-underline hover:underline">Bắt đầu
@@ -540,13 +541,14 @@ function labelForKind(kind: PracticeStep['kind']) {
         <button type="button"
           class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="planBusy" @click="improvePlan">
-          <RefreshCw class="size-4" :class="{ 'animate-spin': planBusy }" />{{ planBusy ? 'Đang cá nhân hóa…' : 'Tối ưu
-          kế hoạch bằng AI' }}
+          <RefreshCw class="size-4" :class="{ 'animate-spin': planBusy }" />{{ planBusy ? 'Đang cá nhân hóa…' :
+            'Tối ưu kế hoạch bằng AI' }}
         </button>
       </div>
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-        <p class="max-w-2xl text-xs leading-5 text-muted-foreground">{{ aiConsentEnabled ? 'Quyền chia sẻ AI đang bật
-          trên thiết bị này.' : 'Quyền chia sẻ AI đang tắt; chưa có dữ liệu nào được gửi.' }} Khi yêu cầu AI, ứng dụng
+        <p class="max-w-2xl text-xs leading-5 text-muted-foreground">{{ aiConsentEnabled ?
+          'Quyền chia sẻ AI đang bật trên thiết bị này.' : 'Quyền chia sẻ AI đang tắt; chưa có dữ liệu nào được gửi.' }}
+          Khi yêu cầu AI, ứng dụng
           sẽ hỏi xác nhận nếu cần bật quyền.</p>
         <NuxtLink :to="{ path: '/settings', query: { focus: 'ai-consent' } }"
           class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm font-medium text-foreground no-underline hover:bg-muted">
