@@ -10,6 +10,7 @@ const pwaShellRevision = process.env.VERCEL_GIT_COMMIT_SHA
 // Ứng dụng chạy hoàn toàn ở trình duyệt (SPA, ssr: false) để mở và dùng được khi không có mạng.
 // Dùng `nuxt build` trên Vercel để đóng gói PWA và route API máy chủ Gemini.
 export default defineNuxtConfig({
+  modules: ['@vercel/analytics'],
   compatibilityDate: '2025-07-15',
   ssr: false,
   runtimeConfig: {
