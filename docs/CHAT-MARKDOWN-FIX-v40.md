@@ -18,7 +18,7 @@ Các câu trả lời cũ/mới đôi khi hiển thị nguyên mã LaTeX như `(
 - `app/composables/useMorseChatEngine.ts`
 - `server/api/ai/chat.post.ts`
 - `tests/unit/chat-markdown.test.ts`
-- `PATCH-HUONG-DAN-v40.md`
+- `PATCH-HUONG-DAN-TONG-HOP.md` (lịch sử patch v40 và v40.1)
 
 ## Kết quả kiểm tra
 
