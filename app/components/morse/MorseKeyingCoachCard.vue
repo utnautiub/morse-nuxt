@@ -57,7 +57,7 @@ async function askAi() {
     aiText.value = response.text
     notice.value = personalKey
       ? `Nhận xét do ${response.model} tạo; key cá nhân không đi qua máy chủ ứng dụng.`
-      : `Đã dùng lượt demo của chức năng nhận xét nhịp phát (${response.model || 'model mặc định của website'}). Muốn dùng thêm, hãy nhập API key cá nhân trong Cài đặt.`
+      : `Đã nhận xét bằng AI demo (${response.model || 'model mặc định của website'}). Có thể tiếp tục dùng; áp dụng giới hạn tốc độ chung.`
   } catch (error: unknown) {
     notice.value = `${errorMessage(error, 'Chưa gọi được Gemini.')} Lời khuyên ngoại tuyến vẫn dùng được.`
   } finally {

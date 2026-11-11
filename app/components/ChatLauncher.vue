@@ -166,7 +166,7 @@ async function openFullChat() {
         <span class="grid size-8 shrink-0 place-items-center rounded-lg border bg-muted/60"><Bot class="size-4" /></span>
         <div class="min-w-0 flex-1">
           <h2 class="text-xs font-semibold">Trợ lý Morse</h2>
-          <p class="truncate text-[10px] text-muted-foreground">{{ engine.hasPersonalKey.value ? 'API key cá nhân' : 'Demo · 1 lượt/phiên' }}</p>
+          <p class="truncate text-[10px] text-muted-foreground">{{ engine.hasPersonalKey.value ? 'API key cá nhân' : 'Demo · dùng nhiều lần' }}</p>
         </div>
         <button type="button" class="grid size-8 shrink-0 place-items-center rounded-lg border hover:bg-muted" aria-label="Mở chatbot toàn trang" title="Mở chatbot toàn trang" @click="openFullChat"><Maximize2 class="size-3.5" /></button>
         <button type="button" class="grid size-8 shrink-0 place-items-center rounded-lg border hover:bg-muted" aria-label="Đóng chatbot" title="Đóng" @click="closeWidget"><X class="size-4" /></button>

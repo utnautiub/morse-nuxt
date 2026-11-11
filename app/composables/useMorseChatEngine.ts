@@ -26,7 +26,7 @@ function providerError(status: number, detail: string, usingPersonalKey: boolean
   } catch { /* Google có thể trả lỗi không phải JSON */ }
   if (status === 400) return 'Yêu cầu chưa hợp lệ hoặc model không hỗ trợ thiết lập này. Kiểm tra lại model trong Cài đặt.'
   if (status === 401 || status === 403) return usingPersonalKey ? 'API key cá nhân không hợp lệ hoặc chưa có quyền dùng model này. Kiểm tra key trong Google AI Studio.' : 'API key demo của website chưa hợp lệ hoặc đã hết quota.'
-  if (status === 429) return usingPersonalKey ? 'Google đang giới hạn lượt gọi hoặc key cá nhân đã hết quota. Kiểm tra hạn mức của key.' : 'Bạn có thể đã dùng lượt demo của chức năng này trong phiên hiện tại. Thêm API key cá nhân trong Cài đặt để dùng tiếp.'
+  if (status === 429) return usingPersonalKey ? 'Google đang giới hạn lượt gọi hoặc key cá nhân đã hết quota. Kiểm tra hạn mức của key.' : 'Yêu cầu AI demo đang bị giới hạn tốc độ hoặc quota từ Google. Hãy đợi một chút rồi thử lại.'
   if (status === 404) return 'Không tìm thấy model đã chọn. Hãy chọn model khác trong Cài đặt.'
   if (detail.toLowerCase().includes('failed to fetch')) return 'Không kết nối được Gemini. Kiểm tra mạng, quyền truy cập/referrer của key hoặc thử lại.'
   return `Chưa nhận được phản hồi từ Gemini (HTTP ${status || 'không rõ'}). Kiểm tra kết nối và cấu hình trong Cài đặt.`

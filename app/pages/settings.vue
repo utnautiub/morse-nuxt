@@ -79,7 +79,7 @@ const demo = () => player.play(buildTimeline('CQ CQ DE MORSE K', toTimingOpts(se
         <Card data-guide="settings-ai">
           <CardHeader>
             <CardTitle>Cấu hình AI</CardTitle>
-            <CardDescription>Cấu hình này áp dụng cho chatbot, giải thích lỗi và cá nhân hóa kế hoạch. Có thể dùng lượt demo của website hoặc dùng API key cá nhân để tự chọn model.</CardDescription>
+            <CardDescription>Cấu hình này áp dụng cho chatbot, giải thích lỗi và cá nhân hóa kế hoạch. AI demo dùng được nhiều lần, có giới hạn tốc độ chung; API key cá nhân cho phép tự chọn model.</CardDescription>
           </CardHeader>
           <CardContent>
             <div

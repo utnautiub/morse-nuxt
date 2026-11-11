@@ -19,7 +19,7 @@
 
 - Người học đặt câu hỏi bằng tiếng Việt; khi chưa đồng ý gửi dữ liệu, ứng dụng cung cấp giải thích ngoại tuyến.
 - Khi người dùng bật đồng ý, trình duyệt chỉ gửi câu hỏi và bản tóm tắt thống kê đến endpoint `/api/ai/coach`.
-- Ở chế độ demo, endpoint gọi Gemini Developer API từ máy chủ bằng model mặc định `gemini-3.5-flash-lite`. Khóa chỉ lưu ở `NUXT_GEMINI_API_KEY`, không đưa vào biến `NUXT_PUBLIC_*`. Mỗi phiên có một lượt thành công cho chức năng giải thích và một lượt cho chức năng kế hoạch; chatbot có quota độc lập.
+- Ở chế độ demo, endpoint gọi Gemini Developer API từ máy chủ bằng model mặc định `gemini-3.5-flash-lite`. Khóa chỉ lưu ở `NUXT_GEMINI_API_KEY`, không đưa vào biến `NUXT_PUBLIC_*`. Mỗi địa chỉ mạng có tối đa 20 lượt trong cửa sổ 24 giờ, dùng chung giữa các chức năng AI; quota Google vẫn áp dụng.
 - Đầu ra bị giới hạn 256 token cho giải thích và 480 token cho kế hoạch; mức suy luận đặt `MINIMAL`. Dữ liệu được lọc và giới hạn trước khi gửi.
 
 ## Giai đoạn 3 — Kế hoạch luyện thích ứng
@@ -36,5 +36,5 @@ Làm theo [`TRIEN-KHAI-AI.md`](TRIEN-KHAI-AI.md). Khi triển khai Vercel, dùng
 
 - Không gửi toàn bộ lịch sử hoặc thông tin nhận dạng người dùng.
 - Không để AI tự chấm câu trả lời hay sửa bảng mã Morse.
-- Demo giới hạn một lượt thành công cho mỗi chức năng trong phiên, cùng giới hạn 12 yêu cầu mỗi IP/phút; khi cấu hình Upstash REST, bộ đếm dùng chung giữa các Vercel Function. Trước khi public, cần cấu hình Upstash và quota/budget ở Google AI Studio.
+- Demo cho phép tối đa 20 lượt mỗi địa chỉ mạng trong cửa sổ 24 giờ; khi cấu hình Upstash REST, bộ đếm dùng chung giữa các Vercel Function. Trước khi public, cần cấu hình Upstash và quota/budget ở Google AI Studio.
 - Trước production, xác nhận `npm run typecheck`, `npm test`, `npm run build`, xem audit dependency và thử endpoint không có khóa/khóa sai.

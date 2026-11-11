@@ -1,5 +1,5 @@
 import { createError, defineEventHandler, readBody, setResponseHeader } from 'h3'
-import { checkAiRateLimit, commitDemoUsage, releaseDemoUsage, reserveDemoUsage } from '../../utils/ai-usage'
+import { checkAiRateLimit } from '../../utils/ai-usage'
 
 const VALID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,?/=+()@'
 const instructions = `Bạn là huấn luyện viên cá nhân cho ứng dụng học mã Morse, trả lời bằng tiếng Việt tự nhiên, thực tế và ngắn gọn. Với tác vụ giải thích, trả lời tối đa khoảng 90 từ, thường 3–5 câu; kết luận trước, không chào hỏi, không dùng Markdown và không nêu quá 3 ý. Chỉ dựa trên dữ liệu tổng hợp được cung cấp. Không tự sửa bảng mã Morse chuẩn, không tự chấm câu trả lời và không phỏng đoán dữ liệu chưa có. Khi mô tả mã, ưu tiên nói số chấm/gạch và vị trí khác nhau thay vì chèn chuỗi chấm-gạch thô; giao diện sẽ hiển thị mã bằng ký hiệu trực quan. Không yêu cầu thông tin nhận dạng cá nhân. Nếu số mẫu ít, phải nói rõ đó mới là nhận xét sơ bộ. Nếu có assessment, hãy đánh giá chính xác kết quả sau luyện: nêu số đúng, tỷ lệ, thời gian phản hồi và lượt hết giờ; chỉ coi là đạt sơ bộ nếu có ít nhất 10 lượt, độ chính xác từ 90% trở lên và không hết giờ, đồng thời khuyến nghị kiểm tra lại sau nghỉ để xác nhận độ bền. Đề xuất tối đa 2 việc tiếp theo, ưu tiên các ký tự trong assessment. Với tác vụ plan, chỉ trả về JSON hợp lệ, không markdown, theo đúng dạng: {"focusCharacters":["E"],"sessions":[{"title":"...","minutes":3,"kind":"reflex","goal":"..."}],"explanation":"..."}. sessions tối đa 3 mục; kind chỉ nhận reflex, adaptive, learn; minutes là số từ 1 đến 10; ký tự phải thuộc danh sách hợp lệ được cung cấp. QUAN TRỌNG KHI LẬP KẾ HOẠCH: weakCharacters chỉ chứa ký tự đã ghi nhận dưới 90%, được sắp theo độ chính xác tăng dần; hãy ưu tiên những ký tự này theo thứ tự, không được chọn ký tự đạt từ 90% trở lên làm điểm yếu. focusCharacters phải là tập con của snapshot.focusCharacters; không tự thêm ký tự ngoài danh sách này. Nếu samples nhỏ, ghi rõ đó mới là tín hiệu sơ bộ. Nếu không có ký tự yếu, trả focusCharacters là [] và lên kế hoạch kiểm tra trộn, không bịa ra điểm yếu.`
@@ -154,7 +154,6 @@ export default defineEventHandler(async (event) => {
     ? { task, question, snapshot, ...(assessment ? { assessment } : {}) }
     : { task, snapshot, allowedCharacters: VALID_CHARS.split(''), allowedKinds: ['reflex', 'adaptive', 'learn'], requirements: 'Đề xuất 2–3 bài ngắn, thực hiện được ngay bằng các đường dẫn trong app: reflex=/reflex, adaptive=/train/adaptive, learn=/learn.' }
 
-  const demoReservation = await reserveDemoUsage(event, task)
   let response: unknown
   try {
     response = await $fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -172,7 +171,6 @@ export default defineEventHandler(async (event) => {
       timeout: 20_000,
     })
   } catch (error) {
-    await releaseDemoUsage(demoReservation)
     const upstream = error && typeof error === 'object'
       ? Number(('statusCode' in error ? (error as { statusCode?: number }).statusCode : undefined) ?? ('status' in error ? (error as { status?: number }).status : undefined) ?? 0)
       : 0
@@ -184,10 +182,8 @@ export default defineEventHandler(async (event) => {
 
   const text = getGeminiText(response)
   if (!text) {
-    await releaseDemoUsage(demoReservation)
     throw createError({ statusCode: 502, statusMessage: 'Gemini không trả về nội dung hợp lệ. Hãy thử lại hoặc dùng gợi ý ngoại tuyến.' })
   }
-  await commitDemoUsage(demoReservation)
   // Bảo vệ thêm ở lớp ứng dụng; giới hạn token vẫn là giới hạn chính tại API.
   return { text: text.slice(0, task === 'plan' ? 6000 : 1800), model }
 })

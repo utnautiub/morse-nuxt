@@ -38,7 +38,6 @@ export default defineEventHandler(async (event) => {
   const model = String(config.geminiModel || 'gemini-3.5-flash-lite').trim()
   if (!/^[a-zA-Z0-9._-]{3,100}$/.test(model)) throw createError({ statusCode: 500, statusMessage: 'Tên model Gemini trong cấu hình không hợp lệ.' })
 
-  const reservation = await reserveDemoUsage(event, 'keying')
   let response: unknown
   try {
     response = await $fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -52,7 +51,6 @@ export default defineEventHandler(async (event) => {
       timeout: 20_000,
     })
   } catch (error) {
-    await releaseDemoUsage(reservation)
     const upstream = error && typeof error === 'object'
       ? Number(('statusCode' in error ? (error as { statusCode?: number }).statusCode : undefined) ?? ('status' in error ? (error as { status?: number }).status : undefined) ?? 0)
       : 0
@@ -63,9 +61,7 @@ export default defineEventHandler(async (event) => {
 
   const text = getGeminiText(response)
   if (!text) {
-    await releaseDemoUsage(reservation)
     throw createError({ statusCode: 502, statusMessage: 'Gemini không trả về nội dung hợp lệ. Hãy thử lại hoặc dùng lời khuyên ngoại tuyến.' })
   }
-  await commitDemoUsage(reservation)
   return { text: text.slice(0, 1800), model }
 })

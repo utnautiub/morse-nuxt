@@ -6,7 +6,7 @@
 - Dùng **`npm run build`** để Vercel đóng gói ứng dụng cùng các API trong `server/api` thành Vercel Function. Không dùng `npm run generate` cho bản production có AI vì xuất bản tĩnh sẽ không kèm endpoint Gemini.
 - `@vite-pwa/nuxt` + Workbox lưu shell ứng dụng, JS/CSS, biểu tượng và các tài nguyên học cần thiết. Điều hướng client dùng hash; bài học không cần gọi API máy chủ.
 - Tiến bộ được lưu bằng IndexedDB trên thiết bị. Khi offline, bài học, trò chơi, bảng mã, phân tích cục bộ và kế hoạch nền vẫn khả dụng.
-- Khi chưa có key cá nhân, `/api/ai/coach` và `/api/ai/chat` dùng key website ở phía máy chủ. Mỗi phiên trình duyệt có một lượt thành công cho từng chức năng `explain`, `plan` và `chat`; phản hồi chatbot vẫn stream theo từng phần.
+- Khi chưa có key cá nhân, `/api/ai/coach`, `/api/ai/chat` và `/api/ai/keying` dùng key website ở phía máy chủ. Có thể gọi nhiều lần; không còn quota một lượt theo phiên.
 - Khi người dùng nhập key cá nhân ở Cài đặt, model và trần đầu ra mới được mở khóa. Chatbot và tác vụ Huấn luyện viên gọi Gemini trực tiếp từ trình duyệt, không gửi key cá nhân qua backend Morse Personal và không tiêu thụ quota demo của website.
 - Các API AI không được lưu cache Service Worker.
 
@@ -24,7 +24,7 @@ Bắt buộc cho AI ở giai đoạn 2–3 của trang Huấn luyện viên:
 - `NUXT_GEMINI_API_KEY`: khóa Gemini API lấy từ Google AI Studio; chỉ lưu phía máy chủ.
 - `NUXT_GEMINI_MODEL`: mặc định `gemini-3.5-flash-lite`, model demo tiết kiệm cho câu hỏi ngắn. Người dùng không thể đổi model demo từ giao diện.
 
-Khi chạy demo, giải thích bị giới hạn 256 token, kế hoạch 480 token và chat 384 token. Mỗi phiên có một lượt thành công cho mỗi chức năng. Nếu muốn dùng thêm, người học tự nhập API key cá nhân trong Cài đặt; model và đầu ra được mở khóa khi key không rỗng. Key cá nhân được lưu trong localStorage và gửi trực tiếp từ trình duyệt đến Google, nên chỉ dùng key riêng, đặt quota/giới hạn HTTP referrer và không lưu trên máy công cộng. Mở [Google AI Studio để tạo key](https://aistudio.google.com/apikey) hoặc xem [hướng dẫn API key chính thức](https://ai.google.dev/gemini-api/docs/api-key).
+Khi chạy demo, giải thích bị giới hạn 256 token, kế hoạch 480 token, nhận xét nhịp phát 320 token và chat 768 token. Mỗi địa chỉ mạng được tối đa 20 lượt AI demo trong một cửa sổ trượt 24 giờ, dùng chung giữa chatbot, giải thích, kế hoạch và nhận xét luyện phát; bộ đếm Upstash được chia sẻ giữa các Vercel Function. Google vẫn có thể áp dụng quota riêng hoặc trả 429. API key cá nhân được lưu trong localStorage và gửi trực tiếp từ trình duyệt đến Google, nên chỉ dùng key riêng, đặt quota/giới hạn HTTP referrer và không lưu trên máy công cộng. Mở [Google AI Studio để tạo key](https://aistudio.google.com/apikey) hoặc xem [hướng dẫn API key chính thức](https://ai.google.dev/gemini-api/docs/api-key).
 
 Cần cấu hình bộ đếm dùng chung để bật AI trên Vercel và kiểm soát lượt gọi giữa nhiều Vercel Function:
 
@@ -39,9 +39,9 @@ Có thể sao chép `.env.example` thành `.env` để chạy local. Không comm
 
 - Model demo: `gemini-3.5-flash-lite`, được Google mô tả là model chi phí thấp/độ trễ thấp cho tác vụ tốc độ cao. Xem [danh sách model](https://ai.google.dev/gemini-api/docs/models) và [bảng giá hiện hành](https://ai.google.dev/gemini-api/docs/pricing), vì giá và hạn mức có thể thay đổi.
 - Mức suy luận: `MINIMAL`.
-- Giới hạn đầu ra demo: 256 token cho giải thích; 480 token cho kế hoạch JSON tối đa 3 bài; 384 token cho chatbot.
+- Giới hạn đầu ra demo: 256 token cho giải thích; 480 token cho kế hoạch JSON tối đa 3 bài; 768 token cho chatbot; 320 token cho nhận xét luyện phát.
 - Câu hỏi giải thích giới hạn 600 ký tự; thống kê được lọc và chỉ gửi khi người dùng đồng ý.
-- Giới hạn chống spam cơ bản: 12 yêu cầu mỗi IP trong một phút, bên cạnh một lượt thành công cho mỗi chức năng trong phiên. API không cache kết quả và không đưa key website về trình duyệt.
+- Giới hạn demo: tối đa 20 yêu cầu mỗi IP trong 24 giờ, dùng chung giữa các chức năng AI. API không cache kết quả và không đưa key website về trình duyệt.
 
 Các giới hạn trên không thay thế quota/budget ở Google AI Studio. Sau khi mở công khai, theo dõi mức dùng, đặt quota phù hợp và kiểm tra định kỳ.
 

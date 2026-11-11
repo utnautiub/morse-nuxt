@@ -84,6 +84,7 @@ Các điểm dưới đây mô tả cách Morse Personal kết hợp và triển
 - Lưu trữ luyện tập và cài đặt chính ở thiết bị. Dữ liệu chỉ đồng bộ khi người dùng/cấu hình bật cơ chế đồng bộ tương ứng.
 - Câu hỏi gửi tới AI là nội dung người dùng chủ động yêu cầu xử lý. Bản tóm tắt tiến độ chỉ được gửi khi đã bật quyền chia sẻ; không gửi toàn bộ lịch sử luyện tập hoặc thông tin nhận dạng theo luồng Huấn luyện viên.
 - API key demo ở cấu hình máy chủ. API key cá nhân được gọi trực tiếp từ trình duyệt tới nhà cung cấp AI; không đặt secret trong biến public.
+- AI demo cho phép tối đa 20 lượt trên mỗi địa chỉ IP trong cửa sổ trượt 24 giờ, dùng chung giữa chatbot, giải thích, kế hoạch và nhận xét luyện phát. Trên Vercel, Upstash Redis giữ bộ đếm dùng chung giữa các instance; nhà cung cấp AI vẫn có thể áp dụng quota riêng. Người dùng cùng mạng có thể dùng chung hạn mức theo IP.
 - Mô hình không được dùng để tự chấm ký tự Morse hay thay đổi bảng mã chuẩn.
 - Kết quả của phân tích tệp phụ thuộc chất lượng tín hiệu và trình duyệt giải mã. Nên xem cảnh báo/tính chất tín hiệu trước khi diễn giải điểm.
 - Điểm RAG dùng để sắp xếp kết quả, không phải phần trăm đúng. Đánh giá truy xuất và đánh giá câu trả lời cuối cần được báo cáo riêng.

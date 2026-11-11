@@ -93,7 +93,7 @@ Triển khai bản có AI bằng `npm run build`; không dùng `npm run generate
 
 ## AI và kho tri thức RAG
 
-- Nếu không nhập API key cá nhân, chatbot và Huấn luyện viên có thể dùng endpoint demo phía server; quota demo phụ thuộc cấu hình triển khai.
+- Nếu không nhập API key cá nhân, chatbot, Huấn luyện viên và nhận xét luyện phát dùng endpoint demo phía server. Mỗi địa chỉ IP có tối đa 20 lượt demo trong cửa sổ trượt 24 giờ, dùng chung giữa các chức năng; Google có thể áp dụng quota riêng. Trên Vercel cần cấu hình Upstash Redis để bộ đếm dùng chung giữa các instance.
 - API key cá nhân, model và giới hạn đầu ra được quản lý trong Cài đặt. Key cá nhân được gọi trực tiếp từ trình duyệt tới nhà cung cấp; không chuyển key qua server Morse Personal.
 - Các biến cấu hình server gồm `NUXT_GEMINI_API_KEY`, `NUXT_GEMINI_MODEL`, `NUXT_UPSTASH_REDIS_REST_URL`/`NUXT_UPSTASH_REDIS_REST_TOKEN` (quota dùng chung), `NUXT_UPSTASH_VECTOR_REST_URL`/`NUXT_UPSTASH_VECTOR_REST_TOKEN` (tìm kiếm vector), `NUXT_RAG_EMBEDDING_MODEL`, `NUXT_RAG_INGEST_TOKEN` và nhóm `NUXT_R2_*` cho file gốc.
 - RAG có nội dung lõi để dự phòng; khi cấu hình Gemini Embedding và Upstash Vector, tìm kiếm có thể kết hợp ngữ nghĩa với từ khóa. Điểm xếp hạng chỉ phục vụ sắp xếp, không phải xác suất đúng.
