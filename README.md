@@ -19,6 +19,9 @@ Morse Personal là ứng dụng web/PWA tiếng Việt dành cho việc tra cứ
 | `/exam` | Chọn bài thi cơ bản hoặc nâng cao. |
 | `/exam/basic` | Bài thi 30 chữ cái rồi 30 chữ số, tốc độ trong dải cơ bản, có tạm dừng/tiếp tục và bảng điện kết quả. |
 | `/exam/advanced` | Bài thi cùng cấu trúc ở dải tốc độ nâng cao. Chỉ lưu bài khi hoàn thành cả hai đợt. |
+| `/exam/standard` | Thi chuẩn như bản gốc: 2 bản điện mẫu + bản chính thức 50 nhóm chữ, rồi số (số tắt), có đầu điện, nhập phiếu trong 30 phút, chấm theo nhóm. |
+| (trang luyện thu) | Tùy chọn **Viết chữ bằng tay (Beta)**: nghe xong ký tự nào viết ký tự đó, nét chữ bay xuống bảng điện. |
+| `/write` | **Beta.** Luyện thu viết chữ: nghe Morse và viết tay từng ký tự vào ô; tự chấm hoặc nhờ AI đọc chữ viết. |
 | `/exam/stats` | Tổng hợp số bài thi, độ chính xác trung bình/tốt nhất, lịch sử từng bài và các ký tự/cặp thường nhầm. |
 | `/progress` | Biểu đồ theo khoảng thời gian, lịch sử phiên luyện, chuỗi ngày, thời gian, độ chính xác, tốc độ tốt nhất, ký tự yếu, mục tiêu và tóm tắt thống kê thi. |
 | `/plans` | Tạo/sửa/xóa lộ trình cá nhân tối đa 8 bước; từng bước chọn phương pháp, thời lượng, ký tự tập trung và mục tiêu. Kế hoạch AI đã lưu là chỉ đọc. |

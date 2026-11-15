@@ -16,7 +16,7 @@ const inRange = computed(() => series.value.reduce((t, d) => ({ n: t.n + d.n, ok
 const accAvg = computed(() => (inRange.value.n ? inRange.value.ok / inRange.value.n : null))
 const minutes7 = computed(() => week.value.reduce((t, d) => t + d.min, 0))
 const todayMin = computed(() => week.value[week.value.length - 1]?.min ?? 0)
-const examSessions = computed(() => sessions.all.filter(s => s.mode === 'exam-basic' || s.mode === 'exam-advanced'))
+const examSessions = computed(() => sessions.all.filter(s => s.mode === 'exam-basic' || s.mode === 'exam-advanced' || s.mode === 'exam-self'))
 const examAverage = computed(() => examSessions.value.length ? Math.round(examSessions.value.reduce((sum, s) => sum + s.acc, 0) / examSessions.value.length * 100) : 0)
 const examBest = computed(() => examSessions.value.length ? Math.round(Math.max(...examSessions.value.map(s => s.acc)) * 100) : 0)
 /** Tốc độ cao nhất (30 ngày) trong các bài đạt độ chính xác mục tiêu. */
@@ -57,6 +57,7 @@ const bestCpm = computed(() => {
       <div class="flex min-w-0 flex-col gap-5">
         <ProgressGoalsCard :best-cpm="bestCpm" :today-min="todayMin" :week="week" />
         <ProgressWeakCard />
+        <ProgressEffectCard />
       </div>
     </div>
   </div>

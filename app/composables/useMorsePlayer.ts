@@ -1,6 +1,6 @@
 import type { PlayOpts, Timeline } from '~/types'
 import { findChar, inTone } from '~/utils/morse'
-import { playTimeline, type PlayHandle } from '~/utils/audio'
+import { audibleTime, playTimeline, type PlayHandle } from '~/utils/audio'
 
 /** Phát tín hiệu Morse, theo dõi ký tự đang phát, đèn tín hiệu và thời gian. */
 export function useMorsePlayer() {
@@ -26,7 +26,8 @@ export function useMorsePlayer() {
     playing.value = true; idx.value = -1; lamp.value = false; elapsed.value = 0; total.value = tl.total
     const tick = () => {
       if (handle !== h) return
-      const t = h.ctx.currentTime - h.t0
+      // Đèn và ký tự bám theo tiếng thật sự nghe được (trừ độ trễ ra loa), không theo lúc lên lịch.
+      const t = audibleTime(h.ctx, h.t0)
       if (t >= tl.total + 0.05) {
         const cb = onEnd
         handle = null; onEnd = null

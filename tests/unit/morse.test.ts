@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { alignGroups, alignStats, buildTimeline, gradeGroups, GROUPS, groupChars, KOCH, MORSE, mergeAlign, normalizeKochFocusCharacters, patternOf } from '../../app/utils/morse'
-import { frame, generate, KINDS } from '../../app/utils/messages'
+import { frame, generate, headerLine, KINDS } from '../../app/utils/messages'
 
 const near = (a: number, b: number, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≉ ${b}`)
 
@@ -72,4 +72,21 @@ test('thời lượng bản điện 30 nhóm khớp phần mềm cũ ở 15 ch�
   assert.equal(Math.round(legacy.total), 671) // 11:11, tương thích cách hiển thị của phần mềm cũ
   const normal = buildTimeline(`= ${body} +`, { cpm: 15, charSpace: 1, wordSpace: 1 })
   assert.ok(legacy.total > normal.total + 45)
+})
+
+test('khoảng nghỉ quanh "=" và "+" hiệu chỉnh được bằng frameGapUnits, mặc định 7 đơn vị', () => {
+  const gap = (tl: ReturnType<typeof buildTimeline>, i: number) => tl.events[i + 1]!.s - tl.events[i]!.s - tl.events[i]!.d
+  const u = 0.066
+  // "=" gồm 5 phần tử → phần tử cuối có chỉ số 4; ký tự kế tiếp bắt đầu ở chỉ số 5.
+  const def = buildTimeline('= EEEEE +', { cpm: 75, groupSize: 5, groupSpaceUnits: 11.9 })
+  near(gap(def, 4), 7 * u)
+  const cal = buildTimeline('= EEEEE +', { cpm: 75, groupSize: 5, groupSpaceUnits: 11.9, frameGapUnits: 12 })
+  near(gap(cal, 4), 12 * u)
+  // khoảng nghỉ giữa hai nhóm không bị ảnh hưởng
+  const two = buildTimeline('= EEEEE EEEEE +', { cpm: 75, groupSize: 5, groupSpaceUnits: 11.9, frameGapUnits: 12 })
+  near(gap(two, 9), 11.9 * u)
+})
+test('dòng đầu điện cho phiếu nhập thi chuẩn', () => {
+  assert.equal(headerLine({ nr: '1735', groups: 50 }), 'MSG ENG NR 01735 50 =')
+  assert.equal(headerLine({ nr: '12345', groups: 50, digits: true }), 'MSG % NR 12345 50 =')
 })
