@@ -4,7 +4,7 @@ import type { Session } from '~/types'
 
 useHead({ title: 'Thi kiểm tra Morse' })
 const sessions = useSessionsStore()
-const exams = computed(() => sessions.all.filter(s => s.mode === 'exam-basic' || s.mode === 'exam-advanced'))
+const exams = computed(() => sessions.all.filter(s => s.mode === 'exam-basic' || s.mode === 'exam-advanced' || s.mode === 'exam-self'))
 const averageAccuracy = computed(() => exams.value.length ? Math.round(exams.value.reduce((sum, item) => sum + item.acc, 0) / exams.value.length * 100) : null)
 const bestAccuracy = computed(() => exams.value.length ? Math.round(Math.max(...exams.value.map(item => item.acc)) * 100) : null)
 const latest = computed(() => exams.value[0] as Session | undefined)
@@ -50,6 +50,15 @@ const dateOf = (ts: number) => new Date(ts).toLocaleDateString('vi-VN', { day: '
         </CardContent>
       </Card>
     </section>
+
+    <Card data-guide="exam-standard">
+      <CardHeader>
+        <div class="mb-1 flex items-center gap-2"><Badge variant="outline">Theo bản gốc</Badge></div>
+        <CardTitle>Thi chuẩn như bản gốc</CardTitle>
+        <CardDescription>Bản điện mẫu rồi chính thức, chữ rồi số, mỗi phần 50 nhóm có đầu điện; phát ở 75 hoặc 40 chữ/phút, nhập lại vào phiếu trong 30 phút và chấm theo nhóm.</CardDescription>
+      </CardHeader>
+      <CardContent><NuxtLink to="/exam/standard" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90">Vào thi chuẩn <ArrowRight class="size-4" /></NuxtLink></CardContent>
+    </Card>
 
     <Card data-guide="exam-history">
       <CardHeader class="flex-row flex-wrap items-center justify-between gap-3">

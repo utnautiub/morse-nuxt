@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   AudioLines, BookOpen, Check, ChartLine, ChevronDown, CircleHelp, FileAudio, Gauge, BrainCircuit,
-  Keyboard, Palette, Settings2, Sparkles, Timer, ClipboardCheck,
+  Keyboard, Palette, PencilLine, Settings2, Sparkles, Timer, ClipboardCheck,
 } from '@lucide/vue'
 import type { PaletteId } from '~/composables/useAppTheme'
 
@@ -24,13 +24,14 @@ const desktopLinks = [
 ]
 const progressLink = desktopLinks[3]!
 const coachLink = desktopLinks[4]!
-const trainingLinks: Array<{ to: string; label: string; desc: string; icon: typeof BookOpen; section?: string }> = [
+const trainingLinks: Array<{ to: string; label: string; desc: string; icon: typeof BookOpen; section?: string; beta?: boolean }> = [
   { to: '/plans', label: 'Bài luyện của tôi', desc: 'Tạo và quản lý lộ trình riêng', icon: BookOpen },
   { to: '/train/speed', label: 'Theo tốc độ', desc: 'Luyện đều nhịp, tăng dần tốc độ', icon: Gauge },
   { to: '/train/farnsworth', label: 'Farnsworth', desc: 'Kéo giãn khoảng nghỉ khi mới học', icon: Timer },
   { to: '/train/koch', label: 'Học theo Koch', desc: 'Học thêm ký tự theo từng cấp độ', icon: AudioLines },
   { to: '/train/adaptive', label: 'Luyện thông minh', desc: 'Tập trung vào ký tự hay nhầm', icon: Sparkles },
-  { to: '/exam', label: 'Thi kiểm tra', desc: 'Hai đợt: chữ cái và chữ số', icon: ClipboardCheck },
+  { to: '/exam', label: 'Thi kiểm tra', desc: 'Hai đợt: chữ cái và chữ số; có cả thi chuẩn như bản gốc', icon: ClipboardCheck },
+  { to: '/write', label: 'Luyện thu viết chữ', desc: 'Nghe Morse rồi viết tay từng ký tự', icon: PencilLine, beta: true },
   { to: '/send', label: 'Luyện phát bằng phím Space', desc: 'Tự phát tín hiệu, xem dạng sóng và nhận chấm nhịp', icon: Keyboard, section: 'PHÁT VÀ CHẤM TÍN HIỆU' },
   { to: '/audio', label: 'Chấm tệp âm thanh', desc: 'Tải mp3/wav để đọc nội dung và chỉ ra đoạn lỗi', icon: FileAudio, section: 'PHÁT VÀ CHẤM TÍN HIỆU' },
 ]
@@ -52,6 +53,7 @@ const title = computed(() => route.path === '/exam/stats' ? 'Thống kê thi' : 
   '/exam': 'Thi kiểm tra',
   '/send': 'Luyện phát Morse',
   '/audio': 'Chấm tệp âm thanh',
+  '/write': 'Luyện thu viết chữ (Beta)',
   '/progress': 'Tiến bộ cá nhân',
   '/coach': 'Huấn luyện viên AI',
   '/plans': 'Bài luyện của tôi',
@@ -152,7 +154,7 @@ watch(() => route.path, () => { themeMenuOpen.value = false; trainingMenuOpen.va
                 <span class="training-menu-icon">
                   <component :is="item.icon" class="size-4" />
                 </span>
-                <span class="min-w-0 flex-1"><b>{{ item.label }}</b><small>{{ item.desc }}</small></span>
+                <span class="min-w-0 flex-1"><b>{{ item.label }}<span v-if="item.beta" class="ml-1.5 rounded bg-primary/10 px-1 py-px align-middle text-[9px] font-semibold uppercase tracking-wide text-primary">Beta</span></b><small>{{ item.desc }}</small></span>
                 <span v-if="route.path === item.to" class="training-active-dot" />
               </NuxtLink>
             </template>

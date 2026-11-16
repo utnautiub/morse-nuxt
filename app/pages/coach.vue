@@ -3,6 +3,7 @@ import { ArrowRight, AudioLines, BookOpen, Check, Clock, MessageCircle, RefreshC
 import type { CoachSnapshot, PracticeStep } from '~/utils/coach'
 import { buildCoachSnapshot, buildLocalPracticePlan, buildOfflineExplanation, extractQuestionCharacters, reactionTargetMs, validateAiPlan } from '~/utils/coach'
 import { KOCH, normalizeKochFocusCharacters } from '~/utils/morse'
+import { buildEffectReport, effectForCoach } from '~/utils/stats'
 import { useAiChatSettings } from '~/composables/useAiChatSettings'
 import { requestPersonalCoach } from '~/utils/gemini-personal'
 
@@ -32,6 +33,7 @@ const reviewAssessment = computed(() => {
 })
 const snapshot = computed(() => buildCoachSnapshot(sessions.all, sessions.table))
 const localPlan = computed(() => buildLocalPracticePlan(snapshot.value))
+const effectSummary = computed(() => effectForCoach(buildEffectReport(sessions.all)))
 const question = ref('')
 const questionInput = ref<HTMLTextAreaElement | null>(null)
 const aiConsent = useAiConsent()
@@ -105,6 +107,8 @@ const summaryToShare = computed(() => ({
   weakCharacters: snapshot.value.weakCharacters.slice(0, 6),
   confusions: snapshot.value.confusions.slice(0, 5),
   focusCharacters: snapshot.value.focusCharacters.slice(0, 6),
+  // Hiệu quả trước/sau của các ký tự yếu (đã tóm tắt, không định danh); null khi chưa đủ dữ liệu.
+  ...(effectSummary.value ? { effect: effectSummary.value } : {}),
 }))
 
 function explainOffline() {

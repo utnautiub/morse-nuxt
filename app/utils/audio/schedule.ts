@@ -1,6 +1,7 @@
 // Biến dòng thời gian Morse thành đồ thị Web Audio. Chạy được trên AudioContext thật và OfflineAudioContext (ghi tệp).
 import type { Env, PlayOpts, Timeline } from '../../types'
 import { buildTimeline } from '../morse/timeline'
+import { scheduleMark } from './envelope'
 
 export interface ScheduleOpts extends Omit<PlayOpts, 'env' | 'profile' | 'noise' | 'noiseVol' | 'randomize'> {
   env?: Env
@@ -29,7 +30,6 @@ export function schedule(c: BaseAudioContext, tl: Timeline, o: ScheduleOpts, t0:
   const total = tl.total, end = t0 + total + 0.25
   const stops: (() => void)[] = []
   const sigLevel = vol * 0.6 * (E.sig ?? 1)
-  const r = Math.max(0.001, Math.min(0.02, rise / 1000))
   const base = tone + (pitchJitter ? rnd(-pitchJitter, pitchJitter) : 0)
 
   const voice = (tlx: Timeline, freq: number, level: number, withFade: boolean) => {
@@ -55,9 +55,7 @@ export function schedule(c: BaseAudioContext, tl: Timeline, o: ScheduleOpts, t0:
     node.connect(c.destination)
     for (const e of tlx.events) {
       if (e.s >= total) break
-      const s = t0 + e.s, f = s + e.d, rr = Math.min(r, e.d / 2.2)
-      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(level, s + rr)
-      g.gain.setValueAtTime(level, Math.max(s + rr, f - rr)); g.gain.linearRampToValueAtTime(0, f)
+      scheduleMark(g.gain, t0 + e.s, t0 + e.s + e.d, level, rise / 1000)
     }
     osc.start(t0); osc.stop(end)
     stops.push(() => { try { g.gain.cancelScheduledValues(0); g.gain.value = 0; osc.stop() } catch { /* đã dừng */ } })

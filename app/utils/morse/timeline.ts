@@ -1,6 +1,9 @@
 import type { Timeline, TimelineChar, TimelineEvent, TimingOpts } from '../../types'
 import { patternOf, unitSec } from './code'
 
+/** Token khung bản điện: "=" mở đầu, "+" kết thúc. */
+export const FRAME_MARKS: ReadonlySet<string> = new Set(['=', '+'])
+
 /**
  * Dựng dòng thời gian phát. cpm: chữ/phút.
  * charSpace / wordSpace: hệ số giãn cách giữa ký tự / giữa nhóm (1 = chuẩn; > 1 = Farnsworth).
@@ -10,6 +13,7 @@ export function buildTimeline(text: string, opts: TimingOpts = {}): Timeline {
   const { cpm = 75, farn, abbrev = false, ramp = null } = opts
   const cs = opts.charSpace ?? farn ?? 1, ws = opts.wordSpace ?? farn ?? 1
   const groupSize = Number.isFinite(opts.groupSize) && (opts.groupSize ?? 0) > 0 ? Math.round(opts.groupSize!) : 0
+  const frameGapUnits = Number.isFinite(opts.frameGapUnits) && (opts.frameGapUnits ?? 0) > 0 ? opts.frameGapUnits! : 7
   const groupSpaceUnits = Number.isFinite(opts.groupSpaceUnits) && (opts.groupSpaceUnits ?? 0) > 0 ? opts.groupSpaceUnits! : 7
   const src = text.toUpperCase().replace(/\s+/g, ' ').trim()
   const events: TimelineEvent[] = [], chars: TimelineChar[] = []
@@ -29,7 +33,9 @@ export function buildTimeline(text: string, opts: TimingOpts = {}): Timeline {
           && rightToken.length === groupSize
           && /^[A-Z0-9]+$/.test(leftToken)
           && /^[A-Z0-9]+$/.test(rightToken)
-        const gapUnits = isGroupBoundary ? groupSpaceUnits : 7
+        // Dấu khung "=" / "+" có khoảng nghỉ riêng để hiệu chuẩn độc lập với khoảng nghỉ giữa các nhóm.
+        const touchesFrame = FRAME_MARKS.has(leftToken) || FRAME_MARKS.has(rightToken)
+        const gapUnits = touchesFrame ? frameGapUnits : isGroupBoundary ? groupSpaceUnits : 7
         t += Math.max(0, gapUnits * lastU * ws - 3 * lastU * cs)
       }
       lastWasSpace = true

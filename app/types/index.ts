@@ -32,6 +32,8 @@ export interface TimingOpts {
   cpm?: number; farn?: number; charSpace?: number; wordSpace?: number; abbrev?: boolean
   /** Với bản điện chia nhóm ký tự cố định, số đơn vị nghỉ giữa hai nhóm. */
   groupSize?: number; groupSpaceUnits?: number
+  /** Số đơn vị nghỉ ngay trước/sau dấu mở "=" và dấu kết "+" của bản điện. Mặc định 7 (khớp mốc 11:11 của phần mềm cũ); hiệu chuẩn bằng scripts/calibrate-morse.ts. */
+  frameGapUnits?: number
   ramp?: { from: number; to: number } | null
 }
 

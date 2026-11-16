@@ -4,12 +4,12 @@ import type { Session } from '~/types'
 
 useHead({ title: 'Thống kê thi Morse' })
 const sessions = useSessionsStore()
-const exams = computed(() => sessions.all.filter(s => s.mode === 'exam-basic' || s.mode === 'exam-advanced'))
+const exams = computed(() => sessions.all.filter(s => s.mode === 'exam-basic' || s.mode === 'exam-advanced' || s.mode === 'exam-self'))
 const avg = computed(() => exams.value.length ? Math.round(exams.value.reduce((n, s) => n + s.acc, 0) / exams.value.length * 100) : 0)
 const best = computed(() => exams.value.length ? Math.round(Math.max(...exams.value.map(s => s.acc)) * 100) : 0)
 const totalCorrect = computed(() => exams.value.reduce((sum, s) => sum + (s.correct || 0), 0))
 const totalChars = computed(() => exams.value.reduce((sum, s) => sum + (s.n || 0), 0))
-const label = (s: Session) => s.mode === 'exam-advanced' ? 'Thi nâng cao' : 'Thi cơ bản'
+const label = (s: Session) => s.mode === 'exam-advanced' ? 'Thi nâng cao' : s.mode === 'exam-self' ? 'Thi chuẩn' : 'Thi cơ bản'
 const date = (ts: number) => new Date(ts).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 const confusions = computed(() => {
   const map: Record<string, number> = {}

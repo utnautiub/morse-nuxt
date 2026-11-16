@@ -4,6 +4,10 @@ import { speakChars, speakNames, type SpeakHandle } from '~/utils/audio'
 export function useSpeaker() {
   const speaking = ref(false)
   const idx = ref(-1)
+  /** Các ký tự đang/đã được đọc (đã chuẩn hóa chữ hoa, khoảng trắng đơn): idx là chỉ số trong mảng này. */
+  const chars = ref<string[]>([])
+  /** Lý do không đọc được (tải giọng lỗi, thiết bị không hỗ trợ…); rỗng nếu bình thường. */
+  const error = ref('')
   let handle: { stop(): void } | null = null
   let raf = 0
 
@@ -15,16 +19,23 @@ export function useSpeaker() {
 
   async function speak(text: string, cpm: number, vol = 0.7, names: Record<string, string> | null = null, onEnd?: () => void) {
     stop()
-    const chars = text.toUpperCase().replace(/\s+/g, ' ').trim().split('')
+    error.value = ''
+    const list = text.toUpperCase().replace(/\s+/g, ' ').trim().split('')
+    chars.value = list
+    if (!list.length) { error.value = 'Chưa có bản điện để đọc.'; return }
     const finish = () => { handle = null; speaking.value = false; idx.value = -1; onEnd?.() }
     if (names) {
       speaking.value = true; idx.value = -1
-      handle = speakNames(chars, names, { rate: Math.min(1.5, Math.max(0.6, cpm / 70)), vol, onIdx: (i) => { idx.value = i }, onEnd: finish })
+      handle = speakNames(list, names, { rate: Math.min(1.5, Math.max(0.6, cpm / 70)), vol, onIdx: (i) => { idx.value = i }, onEnd: finish })
       return
     }
     const per = Math.max(0.42, 60 / cpm)
-    const h: SpeakHandle & { ctx: AudioContext } = await speakChars(chars, per, per * 0.8, vol)
-    handle = h; speaking.value = true; idx.value = -1
+    let h: SpeakHandle & { ctx: AudioContext }
+    speaking.value = true
+    try { h = await speakChars(list, per, per * 0.8, vol) }
+    catch (e) { speaking.value = false; error.value = e instanceof Error ? e.message : 'Không tải được giọng đọc.'; return }
+    if (!speaking.value) { h.stop(); return }
+    handle = h; idx.value = -1
     const tick = () => {
       if (handle !== h) return
       const t = h.ctx.currentTime - h.t0
@@ -37,5 +48,5 @@ export function useSpeaker() {
     raf = requestAnimationFrame(tick)
   }
   onBeforeUnmount(stop)
-  return { speaking, idx, speak, stop }
+  return { speaking, idx, chars, error, speak, stop }
 }

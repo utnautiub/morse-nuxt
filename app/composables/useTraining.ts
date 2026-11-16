@@ -1,5 +1,5 @@
 import type { AlignResult } from '~/types'
-import type { TrainVariant } from '~/config/training'
+import { TIMING_CALIBRATION, type TrainVariant } from '~/config/training'
 import { alignStats, buildTimeline, DIGITS, KOCH, LETTERS, normalizeKochFocusCharacters, randomGroups } from '~/utils/morse'
 import { frame, FRAME_TOKENS, generate, GROUP_KINDS, DIGIT_KINDS, kindOf, newNr } from '~/utils/messages'
 import { adaptiveWeights, buildReflexMemory, weightedGroups } from '~/utils/stats'
@@ -116,7 +116,8 @@ export function useTraining(variant: TrainVariant) {
     return toTimingOpts(settings.s, {
       abbrev: settings.s.abbrev && (kindCanContainDigits || /\d/.test(body)),
       groupSize,
-      groupSpaceUnits: groupSize ? 11.9 : undefined,
+      groupSpaceUnits: groupSize ? TIMING_CALIBRATION.groupSpaceUnits : undefined,
+      frameGapUnits: TIMING_CALIBRATION.frameGapUnits,
       ramp: variant === 'speed' && P.value.ramp ? { from: P.value.rampFrom * 5, to: P.value.rampTo * 5 } : null,
     })
   }

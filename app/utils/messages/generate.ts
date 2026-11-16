@@ -34,7 +34,7 @@ export function generate(kind: string, count: number, opts: { alphabet?: string[
   }
 }
 
-/** Tạo khung bản điện khi chế độ mở đầu/kết thúc được bật. */
+/** Tạo khung bản điện phát đi: "= nội dung +" khi chế độ mở đầu/kết thúc được bật. */
 export function frame(body: string, o: { header?: boolean; nr?: string; kind?: string }): string {
   if (!o.header) return body
   return `= ${body.trim()} +`
@@ -42,3 +42,12 @@ export function frame(body: string, o: { header?: boolean; nr?: string; kind?: s
 /** Số token mở đầu cần bỏ qua khi đếm nhóm (dấu "="). */
 export const FRAME_TOKENS = 1
 export const newNr = (): string => String(ri(10000, 99999))
+
+/**
+ * Dòng đầu điện in trên phiếu nhập của bài thi chuẩn. Khuôn lấy từ các chuỗi trong phần mềm cũ
+ * ("msg eng nr" + số hiệu + "50" + "="; bản điện số dùng "msg % nr"). Dòng này hiển thị để người thi
+ * điền theo khuôn mẫu, không phát thành tín hiệu. Đây là suy luận từ mã nhị phân: cần đối chiếu với màn hình bản gốc.
+ */
+export function headerLine(o: { nr: string; groups: number; digits?: boolean }): string {
+  return `MSG ${o.digits ? '%' : 'ENG'} NR ${o.nr.padStart(5, '0')} ${o.groups} =`
+}

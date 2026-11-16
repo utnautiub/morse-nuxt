@@ -8097,3 +8097,454 @@ body.training-focus-active main.app-main>*:not(footer) {
     opacity: .8;
   }
 }
+/* ===== Nhập bản thu bằng chữ viết tay (Beta): bảng điện theo ô và bảng viết ===== */
+.ink-sheet {
+  --ink-slot: clamp(2.05rem, 8.6vw, 2.9rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .7rem .85rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: .8rem;
+  background: hsl(var(--background));
+  padding: .75rem;
+}
+
+.ink-sheet-group,
+.ink-sheet-end {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: .22rem;
+}
+
+.ink-sheet-end {
+  flex-direction: column;
+  align-items: center;
+  gap: .15rem;
+}
+
+.ink-sheet-gnum,
+.ink-sheet-tag {
+  color: hsl(var(--muted-foreground));
+  font-family: var(--font-mono);
+  font-size: .58rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ink-sheet-gnum {
+  align-self: center;
+  min-width: .9rem;
+  text-align: right;
+  padding-right: .1rem;
+}
+
+.ink-slot {
+  position: relative;
+  display: inline-flex;
+  width: var(--ink-slot);
+  height: var(--ink-slot);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid hsl(var(--input));
+  border-radius: .45rem;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  cursor: default;
+  padding: 0;
+  scroll-margin-top: 4.5rem;
+  scroll-margin-bottom: calc(var(--ink-pad-h, 0px) + 3.5rem);
+  transition: border-color .14s ease, background .14s ease, box-shadow .14s ease;
+}
+
+.ink-slot:disabled {
+  opacity: 1;
+}
+
+.ink-slot.is-next {
+  border-color: hsl(var(--primary) / .75);
+  box-shadow: 0 0 0 2px hsl(var(--primary) / .14);
+}
+
+.ink-slot.is-incoming {
+  border-style: dashed;
+  border-color: hsl(var(--primary) / .55);
+  background: hsl(var(--primary) / .06);
+}
+
+.ink-slot.is-skipped {
+  background: hsl(var(--muted) / .5);
+}
+
+.ink-slot.is-ok {
+  border-color: rgb(16 185 129 / .7);
+  background: rgb(16 185 129 / .09);
+}
+
+.ink-slot.is-bad {
+  border-color: hsl(var(--destructive) / .65);
+  background: hsl(var(--destructive) / .07);
+}
+
+.ink-slot.is-none:not(:disabled) {
+  cursor: pointer;
+  border-style: dashed;
+}
+
+.ink-slot:not(:disabled) {
+  cursor: pointer;
+}
+
+.ink-slot-art,
+.ink-slot-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ink-slot-art {
+  padding: .12rem;
+  animation: inkSlotLand .22s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.ink-slot-ghost {
+  color: hsl(var(--muted-foreground));
+  font-size: .9rem;
+}
+
+.ink-slot-key {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: hsl(var(--muted-foreground));
+  font-family: var(--font-mono);
+  font-size: .56rem;
+  line-height: 1;
+}
+
+.ink-sheet:has(.ink-slot-key) {
+  row-gap: 1.2rem;
+}
+
+@keyframes inkSlotLand {
+  from { transform: scale(1.18); opacity: .6; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* Bảng viết: tấm trượt từ đáy trên màn hình nhỏ; thẻ nổi ở góc phải dưới trên màn hình rộng. */
+.ink-pad {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 70;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+  border-top: 1px solid hsl(var(--border));
+  border-radius: 1rem 1rem 0 0;
+  background: hsl(var(--card));
+  box-shadow: 0 -10px 30px rgb(0 0 0 / .14);
+  padding: .6rem .8rem calc(.6rem + env(safe-area-inset-bottom, 0px));
+}
+
+.ink-pad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+}
+
+.ink-pad-title {
+  display: block;
+  font-size: .86rem;
+  line-height: 1.2;
+}
+
+.ink-pad-sub {
+  display: block;
+  color: hsl(var(--muted-foreground));
+  font-size: .7rem;
+  line-height: 1.3;
+}
+
+.ink-pad-board {
+  width: min(100%, 34dvh);
+  margin-inline: auto;
+}
+
+.ink-pad-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+}
+
+.ink-pad-send {
+  margin-left: auto;
+  min-width: 5.2rem;
+}
+
+@media (min-width: 1024px) {
+  .ink-pad {
+    right: 1.25rem;
+    bottom: 1.25rem;
+    left: auto;
+    width: min(19.5rem, 28vw);
+    min-width: 17rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 1rem;
+    box-shadow: 0 14px 40px rgb(0 0 0 / .2);
+    padding: .75rem;
+  }
+
+  .ink-pad-board {
+    width: 100%;
+  }
+}
+
+/* Điện thoại nằm ngang: ô viết bên trái, nút bên phải để không che cả màn hình. */
+@media (max-height: 520px) and (max-width: 1023px) {
+  .ink-pad {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "head board" "actions board";
+    align-items: center;
+    column-gap: 1rem;
+  }
+
+  .ink-pad-head { grid-area: head; }
+  .ink-pad-board { grid-area: board; width: min(62dvh, 14rem); margin: 0; }
+  .ink-pad-actions { grid-area: actions; justify-content: flex-start; }
+}
+
+@media (max-width: 380px) {
+  .ink-pad-label { display: none; }
+}
+
+/* Màn hình nhỏ: chừa chỗ cuối bảng điện để ô cuối không bị bảng viết che. */
+@media (max-width: 1023px) {
+  body.ink-pad-open .training-typed-content,
+  body.ink-pad-open .training-workspace-main {
+    padding-bottom: calc(var(--ink-pad-h, 0px) + .75rem);
+  }
+}
+
+.ink-pad-enter-active,
+.ink-pad-leave-active {
+  transition: transform .24s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
+}
+
+.ink-pad-enter-from,
+.ink-pad-leave-to {
+  transform: translateY(24px);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-pad-enter-active,
+  .ink-pad-leave-active,
+  .ink-slot,
+  .ink-slot-art { transition: none; animation: none; }
+}
+
+.ink-pad-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .9rem;
+  min-height: 2.4rem;
+}
+
+.ink-pad-hintchar {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+@media (max-height: 520px) and (max-width: 1023px) {
+  .ink-pad-hint { justify-content: flex-start; }
+}
+
+/* Bảng viết kéo thả được: tay nắm là phần đầu bảng, đổi cỡ bằng góc dưới phải. */
+.ink-pad-head {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.ink-pad-head:active {
+  cursor: grabbing;
+}
+
+/* Tay nắm đổi cỡ ở 4 cạnh và 4 góc (vùng chạm đủ rộng cho cảm ứng). */
+.ink-pad-h {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+}
+
+.ink-pad-h-n,
+.ink-pad-h-s {
+  right: 18px;
+  left: 18px;
+  height: 12px;
+  cursor: ns-resize;
+}
+
+.ink-pad-h-e,
+.ink-pad-h-w {
+  top: 18px;
+  bottom: 18px;
+  width: 12px;
+  cursor: ew-resize;
+}
+
+.ink-pad-h-n { top: -4px; }
+.ink-pad-h-s { bottom: -4px; }
+.ink-pad-h-e { right: -4px; }
+.ink-pad-h-w { left: -4px; }
+
+.ink-pad-h-ne,
+.ink-pad-h-nw,
+.ink-pad-h-se,
+.ink-pad-h-sw {
+  width: 22px;
+  height: 22px;
+}
+
+.ink-pad-h-ne { top: -6px; right: -6px; cursor: nesw-resize; }
+.ink-pad-h-sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.ink-pad-h-nw { top: -6px; left: -6px; cursor: nwse-resize; }
+.ink-pad-h-se { right: -6px; bottom: -6px; cursor: nwse-resize; }
+
+.ink-pad-h-se::after {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid hsl(var(--muted-foreground) / .6);
+  border-bottom: 2px solid hsl(var(--muted-foreground) / .6);
+  border-radius: 0 0 3px 0;
+  content: "";
+}
+
+.ink-pad.is-floating {
+  border: 1px solid hsl(var(--border));
+  border-radius: 1rem;
+  box-shadow: 0 14px 40px rgb(0 0 0 / .22);
+  min-width: 0;
+  padding: .6rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: none;
+}
+
+.ink-pad.is-floating .ink-pad-head,
+.ink-pad.is-floating .ink-pad-board,
+.ink-pad.is-floating .ink-pad-actions {
+  grid-area: auto;
+}
+
+.ink-pad.is-floating .ink-pad-board {
+  width: 100%;
+  margin: 0;
+}
+
+.ink-pad.is-floating .ink-pad-actions {
+  justify-content: center;
+}
+
+.ink-pad-reset {
+  flex: none;
+  height: 1.75rem;
+  padding-inline: .4rem;
+}
+
+/* Ô ghi dấu mở đầu "=" và dấu kết "+" của bản điện (bảng gõ). */
+.training-frame-row {
+  display: flex;
+  align-items: center;
+  gap: .42rem;
+}
+
+.training-frame-row .training-answer-row-label {
+  width: 1.9rem;
+  flex: none;
+}
+
+.training-frame-cell {
+  width: 3.4rem;
+  flex: none;
+}
+
+.training-frame-cell input {
+  text-align: center;
+}
+
+.training-frame-note {
+  color: hsl(var(--muted-foreground));
+  font-size: .7rem;
+}
+
+/* Đọc bản điện: hiện ký tự đang đọc và cả dòng chữ. */
+.training-read-live {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: .75rem;
+  background: hsl(var(--muted) / .35);
+  padding: .75rem 1rem;
+}
+
+.training-read-char {
+  display: inline-flex;
+  width: 3.6rem;
+  height: 3.6rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: .7rem;
+  background: hsl(var(--card));
+  box-shadow: inset 0 0 0 1px hsl(var(--border));
+  font-family: var(--font-mono);
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.training-read-line {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: .1rem;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.training-read-gap {
+  width: .9rem;
+}
+
+.training-read-ch {
+  min-width: 1ch;
+  border-radius: .25rem;
+  padding: 0 .08rem;
+  color: hsl(var(--muted-foreground));
+  text-align: center;
+}
+
+.training-read-ch.is-done {
+  color: hsl(var(--foreground));
+}
+
+.training-read-ch.is-current {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}

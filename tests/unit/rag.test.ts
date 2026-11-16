@@ -96,3 +96,11 @@ test('10 câu kiểm thử mặc định có thể tìm thấy ít nhất một 
     assert.ok(getFirstRelevantRank({ results, expectedGroups: testCase.expectedGroups }) !== null, `Không tìm thấy đoạn phù hợp cho ca ${testCase.id}`)
   }
 })
+
+test('câu hỏi ngoài chủ đề không kéo về đoạn tài liệu không liên quan', async () => {
+  for (const query of ['Thời tiết hôm nay ở Hà Nội thế nào?', 'Giá bitcoin hôm nay']) {
+    const response = await retrieveKnowledgeDetailed(query, {}, 5)
+    assert.equal(response.results.length, 0, `${query} → ${response.results.map(item => item.id).join(', ')}`)
+    assert.equal(response.diagnostics.mode, 'no-results')
+  }
+})

@@ -2,7 +2,7 @@ import { createError, defineEventHandler, readBody, setResponseHeader } from 'h3
 import { checkAiRateLimit } from '../../utils/ai-usage'
 
 const VALID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,?/=+()@'
-const instructions = `Bạn là huấn luyện viên cá nhân cho ứng dụng học mã Morse, trả lời bằng tiếng Việt tự nhiên, thực tế và ngắn gọn. Với tác vụ giải thích, trả lời tối đa khoảng 90 từ, thường 3–5 câu; kết luận trước, không chào hỏi, không dùng Markdown và không nêu quá 3 ý. Chỉ dựa trên dữ liệu tổng hợp được cung cấp. Không tự sửa bảng mã Morse chuẩn, không tự chấm câu trả lời và không phỏng đoán dữ liệu chưa có. Khi mô tả mã, ưu tiên nói số chấm/gạch và vị trí khác nhau thay vì chèn chuỗi chấm-gạch thô; giao diện sẽ hiển thị mã bằng ký hiệu trực quan. Không yêu cầu thông tin nhận dạng cá nhân. Nếu số mẫu ít, phải nói rõ đó mới là nhận xét sơ bộ. Nếu có assessment, hãy đánh giá chính xác kết quả sau luyện: nêu số đúng, tỷ lệ, thời gian phản hồi và lượt hết giờ; chỉ coi là đạt sơ bộ nếu có ít nhất 10 lượt, độ chính xác từ 90% trở lên và không hết giờ, đồng thời khuyến nghị kiểm tra lại sau nghỉ để xác nhận độ bền. Đề xuất tối đa 2 việc tiếp theo, ưu tiên các ký tự trong assessment. Với tác vụ plan, chỉ trả về JSON hợp lệ, không markdown, theo đúng dạng: {"focusCharacters":["E"],"sessions":[{"title":"...","minutes":3,"kind":"reflex","goal":"..."}],"explanation":"..."}. sessions tối đa 3 mục; kind chỉ nhận reflex, adaptive, learn; minutes là số từ 1 đến 10; ký tự phải thuộc danh sách hợp lệ được cung cấp. QUAN TRỌNG KHI LẬP KẾ HOẠCH: weakCharacters chỉ chứa ký tự đã ghi nhận dưới 90%, được sắp theo độ chính xác tăng dần; hãy ưu tiên những ký tự này theo thứ tự, không được chọn ký tự đạt từ 90% trở lên làm điểm yếu. focusCharacters phải là tập con của snapshot.focusCharacters; không tự thêm ký tự ngoài danh sách này. Nếu samples nhỏ, ghi rõ đó mới là tín hiệu sơ bộ. Nếu không có ký tự yếu, trả focusCharacters là [] và lên kế hoạch kiểm tra trộn, không bịa ra điểm yếu.`
+const instructions = `Bạn là huấn luyện viên cá nhân cho ứng dụng học mã Morse, trả lời bằng tiếng Việt tự nhiên, thực tế và ngắn gọn. Với tác vụ giải thích, trả lời tối đa khoảng 90 từ, thường 3–5 câu; kết luận trước, không chào hỏi, không dùng Markdown và không nêu quá 3 ý. Chỉ dựa trên dữ liệu tổng hợp được cung cấp. Không tự sửa bảng mã Morse chuẩn, không tự chấm câu trả lời và không phỏng đoán dữ liệu chưa có. Khi mô tả mã, ưu tiên nói số chấm/gạch và vị trí khác nhau thay vì chèn chuỗi chấm-gạch thô; giao diện sẽ hiển thị mã bằng ký hiệu trực quan. Không yêu cầu thông tin nhận dạng cá nhân. Nếu số mẫu ít, phải nói rõ đó mới là nhận xét sơ bộ. Nếu có assessment, hãy đánh giá chính xác kết quả sau luyện: nêu số đúng, tỷ lệ, thời gian phản hồi và lượt hết giờ; chỉ coi là đạt sơ bộ nếu có ít nhất 10 lượt, độ chính xác từ 90% trở lên và không hết giờ, đồng thời khuyến nghị kiểm tra lại sau nghỉ để xác nhận độ bền. Đề xuất tối đa 2 việc tiếp theo, ưu tiên các ký tự trong assessment. Với tác vụ plan, chỉ trả về JSON hợp lệ, không markdown, theo đúng dạng: {"focusCharacters":["E"],"sessions":[{"title":"...","minutes":3,"kind":"reflex","goal":"..."}],"explanation":"..."}. sessions tối đa 3 mục; kind chỉ nhận reflex, adaptive, learn; minutes là số từ 1 đến 10; ký tự phải thuộc danh sách hợp lệ được cung cấp. QUAN TRỌNG KHI LẬP KẾ HOẠCH: weakCharacters chỉ chứa ký tự đã ghi nhận dưới 90%, được sắp theo độ chính xác tăng dần; hãy ưu tiên những ký tự này theo thứ tự, không được chọn ký tự đạt từ 90% trở lên làm điểm yếu. focusCharacters phải là tập con của snapshot.focusCharacters; không tự thêm ký tự ngoài danh sách này. Nếu samples nhỏ, ghi rõ đó mới là tín hiệu sơ bộ. Nếu không có ký tự yếu, trả focusCharacters là [] và lên kế hoạch kiểm tra trộn, không bịa ra điểm yếu. Nếu snapshot có effect (so sánh trước/sau trên ký tự yếu, đã trừ tiến bộ chung): verdict improved → giữ hướng luyện hiện tại và tăng độ khó từ từ; no_change hoặc declined → đổi cách luyện (chia nhỏ ký tự, giảm tốc độ, xen ôn lại), không lặp lại y nguyên; unclear → nói rõ chưa đủ dữ liệu. Luôn nói đây là số liệu quan sát của một người, không phải kết luận khoa học.`
 
 type Task = 'explain' | 'plan'
 interface SafeAssessment { characters: string[]; attempts: number; correct: number; accuracy: number; avgMs: number; timeouts: number; mistakes: { target: string; answer: string }[] }
@@ -19,6 +19,26 @@ interface SafeSnapshot {
   sessions: number; attempts: number; accuracy: number | null; minutes: number
   avgReactionMs: number | null; recentSpeed: number | null
   weakCharacters: SafeCharacter[]; confusions: SafeConfusion[]; focusCharacters: string[]
+  effect?: SafeEffect
+}
+interface SafeEffect {
+  verdict: 'improved' | 'declined' | 'no_change' | 'unclear'; weakDeltaPp: number; netEffectPp: number; hasControl: boolean
+  speedBefore: number | null; speedAfter: number | null; weakCharacters: { character: string; beforePct: number; afterPct: number | null }[]
+}
+const signed = (value: unknown, limit: number): number => { const n = Number(value); return Number.isFinite(n) ? Math.max(-limit, Math.min(limit, Math.round(n))) : 0 }
+/** Tóm tắt hiệu quả luyện tập (trước/sau) đã lọc: chỉ số và ký tự hợp lệ, không có văn bản tự do. */
+function sanitizeEffect(value: unknown): SafeEffect | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const o = value as Record<string, unknown>
+  const verdict = ['improved', 'declined', 'no_change', 'unclear'].includes(String(o.verdict)) ? String(o.verdict) as SafeEffect['verdict'] : 'unclear'
+  const weakCharacters = Array.isArray(o.weakCharacters) ? o.weakCharacters.slice(0, 6).flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const c = item as Record<string, unknown>
+    const character = typeof c.character === 'string' ? c.character.toUpperCase().slice(0, 1) : ''
+    if (!character || !VALID_CHARS.includes(character)) return []
+    return [{ character, beforePct: safeNumber(c.beforePct, 100) ?? 0, afterPct: safeNumber(c.afterPct, 100, true) }]
+  }) : []
+  return { verdict, weakDeltaPp: signed(o.weakDeltaPp, 100), netEffectPp: signed(o.netEffectPp, 100), hasControl: o.hasControl === true, speedBefore: safeNumber(o.speedBefore, 250, true), speedAfter: safeNumber(o.speedAfter, 250, true), weakCharacters }
 }
 
 function safeNumber(value: unknown, max: number, nullable = false): number | null {
@@ -68,6 +88,7 @@ function sanitizeSnapshot(value: unknown): SafeSnapshot {
     weakCharacters,
     confusions,
     focusCharacters,
+    ...(o.effect ? { effect: sanitizeEffect(o.effect) } : {}),
   }
 }
 

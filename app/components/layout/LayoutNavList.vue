@@ -26,6 +26,7 @@ const active = (to: string) => {
         >
           <span class="mobile-nav-item-icon"><component :is="item.icon" class="size-4" /></span>
           <span>{{ item.label }}</span>
+          <span v-if="item.beta" class="ml-1 rounded-full border px-1.5 text-[10px] font-semibold uppercase leading-4 tracking-wide text-muted-foreground">Beta</span>
           <span v-if="active(item.to)" class="mobile-nav-item-active-dot" aria-hidden="true" />
         </NuxtLink>
       </div>

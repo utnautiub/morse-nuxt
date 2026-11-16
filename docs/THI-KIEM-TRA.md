@@ -33,3 +33,15 @@ Bài thi chưa hoàn thành không được ghi thành kết quả chính thức
 - Tắt hiệu ứng điền ký tự, tạm dừng/tiếp tục và kết thúc bài chưa hoàn thành.
 - Hoàn thành cả hai đợt, kiểm tra kết quả trong `/exam/stats`, Tiến bộ và bộ lọc lịch sử Thi.
 - Kiểm tra trên desktop và thiết bị di động với chiều cao màn hình thấp.
+
+## Thi chuẩn như bản gốc (`/exam/standard`)
+
+Theo quy trình "Tự kiểm tra thu bản điện" trong tài liệu của phần mềm gốc:
+
+1. 2 bản điện chữ mẫu (5 nhóm, có thể bỏ qua) → bản điện chữ chính thức 50 nhóm.
+2. 2 bản điện số mẫu → bản điện số chính thức 50 nhóm, phát bằng số tắt.
+3. Phát có đầu điện ("=" … "+") ở 75 hoặc 40 chữ/phút, tín hiệu sạch, mỗi bản chỉ phát một lần.
+4. Nhập lại vào phiếu (dòng đầu điện `MSG ENG NR … 50 =`) trong tối đa 30 phút; hết giờ tự nộp.
+5. Chấm theo nhóm: điểm = số nhóm đúng hoàn toàn ÷ tổng nhóm × 10; điểm trung bình của phần chữ và phần số. Kết quả lưu với chế độ `exam-self` (nhãn "Thi chuẩn như bản gốc"), có điểm chữ/số/trung bình.
+
+Chưa chắc chắn (suy luận từ tài liệu và chuỗi trong tệp gốc, cần đối chiếu khi chạy bản gốc): số nhóm của bản điện mẫu (mặc định 5), mẫu dòng đầu điện, và khoảng nghỉ quanh "=" và "+" (`TIMING_CALIBRATION` trong `app/config/training.ts`; đo bằng `scripts/calibrate-morse.ts`).

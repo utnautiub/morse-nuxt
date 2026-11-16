@@ -168,3 +168,26 @@ Tài liệu này gom các ghi chú `THAY-DOI-v*.md` trước đây thành một 
 - Hợp nhất kết quả vector/từ khóa bằng RRF, giữ chẩn đoán nguồn truy xuất và xem điểm RRF là thứ hạng, không phải xác suất đúng.
 - Thêm đánh giá Hit@K, Precision@K, MRR@K và xuất báo cáo Markdown/CSV/JSON.
 - Tách đánh giá khả năng truy xuất khỏi đánh giá độ đúng của câu trả lời AI; nhãn tự động cần được rà soát theo tài liệu thật.
+## Cải tiến về độ giống bản gốc, âm thanh, AI và luyện chép tay
+
+- Khoảng nghỉ quanh "=" và "+" có tham số riêng `frameGapUnits`; hằng số nhịp gom về `TIMING_CALIBRATION`. Thêm `scripts/calibrate-morse.ts` để đo nhịp từ MP3 xuất ra từ bản gốc.
+- Thêm `/exam/standard`: thi chuẩn như bản gốc (50 nhóm, đầu điện, phiếu nhập 30 phút, chấm theo nhóm).
+- Đường bao dấu Morse dạng raised-cosine; đèn và ký tự đang phát bù độ trễ ra loa (`baseLatency + outputLatency`).
+- Thêm `/write` (Beta): luyện thu viết chữ bằng ô vẽ tay, tự chấm hoặc nhờ AI đọc chữ viết (cần bật chia sẻ AI và API key cá nhân).
+- Thêm thẻ "Hiệu quả luyện tập" (trước/sau, trừ tiến bộ chung), xuất CSV cho thử nghiệm nhóm; kết quả tóm tắt được đưa vào snapshot của huấn luyện viên AI.
+- Nhiễu "thực tế" mặc định tự sinh trong trình duyệt; ghi chú nguồn gốc tài nguyên trong `docs/NGUON-GOC-TAI-NGUYEN.md`.
+
+## Viết chữ ngay trong chế độ nghe (Beta)
+
+- Trang luyện thu có mục "Viết chữ bằng tay thay vì gõ (Beta)". Bật lên thì bảng điện đổi thành các ô vuông theo ký tự (nhóm 5 ô), có ô riêng cho dấu mở "=" và dấu kết "+".
+- Hai cách hiện bảng viết: "Hiện khi nghe xong ký tự" (tấm viết chỉ hiện khi có ký tự cần viết) và "Luôn bật bảng vẽ". Viết xong (tự gửi sau khi nhấc bút, hoặc bấm Xong) thì nét chữ bay xuống đúng ô của bảng điện. Ô được điền theo thứ tự nên viết chậm hơn tín hiệu vẫn không lệch ô; có nút Bỏ qua cho ký tự không kịp.
+- Vị trí: màn hình nhỏ là tấm trượt từ đáy (bảng điện được chừa chỗ để không bị che); màn hình rộng là thẻ nổi ở góc dưới bên phải, không đè lên bảng điện ở bên trái.
+- Chấm: bấm Kiểm tra để xem lại, nhờ AI đọc chữ (cần chia sẻ AI và khóa cá nhân) hoặc chạm từng ô để tự đánh dấu đúng/sai, rồi Chấm điểm; kết quả đi qua đường chấm và lưu lịch sử như bình thường.
+- Mã: `useInkEntry` (trạng thái), `TrainingInkPad`, `TrainingInkSheet`, `utils/ink/slots.ts` (ánh xạ ký tự ↔ ô), `utils/ink/fly.ts` (hiệu ứng bay; tôn trọng "giảm chuyển động").
+
+## Đợt sửa lỗi bổ sung (viết tay, đọc bản điện, RAG)
+
+- Bảng nhập thường có ô "Đầu" (`=`) và "Kết" (`+`) như bản mực; không chấm điểm, chỉ báo đáp án đúng sau khi kiểm tra.
+- Kéo giãn bảng viết giữ cố định cạnh/góc đối diện (không còn giãn cả 4 phía).
+- "Đọc bản điện": hiện ký tự đang đọc cùng cả văn bản đang chạy; lỗi tải giọng đọc được hiển thị thay vì im lặng. Nguyên nhân gốc chưa tái hiện được (chưa chạy trên trình duyệt thật).
+- RAG: 13 tài liệu Morse tiếng Việt để nạp qua `/admin/rag` (thư mục `tai-lieu-rag/`, không nằm trong mã), viết lại nhánh từ khóa (khớp nguyên từ, IDF, cụm từ, ngưỡng loại kết quả ngoài chủ đề). Xem `docs/NGUON-TAI-LIEU-MORSE.md`.
