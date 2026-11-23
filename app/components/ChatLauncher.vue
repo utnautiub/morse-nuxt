@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ArrowDown, Bot, Maximize2, Send, X } from '@lucide/vue'
+import { ArrowDown, Bot, Maximize2, Send, Sparkles, X } from '@lucide/vue'
 import { useMorseChatEngine } from '~/composables/useMorseChatEngine'
 import { useMorseChatHistory } from '~/composables/useMorseChatHistory'
 import ChatMessageContent from '~/components/ChatMessageContent.vue'
 import type { FloatingDockLayout } from '~/utils/floating-dock'
+import { toAiPagePayload, useAiPage, useAskAi } from '~/composables/useAiPageContext'
 
 const route = useRoute()
 const router = useRouter()
@@ -15,7 +16,17 @@ const composer = ref<HTMLTextAreaElement | null>(null)
 const messageList = ref<HTMLElement | null>(null)
 const miniPanelElement = ref<HTMLElement | null>(null)
 const floatingDock = useState<FloatingDockLayout | null>('morse-floating-dock-layout-v1', () => null)
-const { hidden: assistHidden, hide: hideAssist } = useFloatingAssistDock()
+const { hidden: assistHidden, hide: hideAssist, restore: restoreAssist } = useFloatingAssistDock()
+const page = useAiPage()
+const consent = useAiConsent()
+const { request: askRequest } = useAskAi()
+const pageLocked = computed(() => page.value.locked)
+/** Ngữ cảnh trang gửi kèm câu hỏi; trang Chatbot toàn trang không cần (người học không "đang xem" trang nào khác). */
+function currentPagePayload() {
+  if (isChatPage.value) return null
+  consent.load()
+  return toAiPagePayload(page.value, consent.enabled.value)
+}
 const chatLauncherStyle = computed<Record<string, string>>(() => {
   const point = floatingDock.value?.chat
   return point ? { position: 'fixed', left: `${point.left}px`, top: `${point.top}px`, right: 'auto', bottom: 'auto' } : {}
@@ -112,11 +123,42 @@ async function sendPrompt() {
   const prompt = draft.value.trim()
   if (!prompt || busy.value) return
   draft.value = ''
-  const pending = engine.send(prompt)
+  const pending = engine.send(prompt, { page: currentPagePayload() })
   scrollMiniToLatest()
   await pending
   void nextTick(() => composer.value?.focus())
 }
+
+/** Câu hỏi gửi từ bất kỳ đâu (nút "Hỏi AI", bôi đen chữ, gợi ý): mở khung chat và gửi ngay, kèm ngữ cảnh trang. */
+watch(askRequest, (req) => {
+  if (!req) return
+  askRequest.value = null
+  if (!isChatPage.value) { restoreAssist(); openWidget() }
+  if (busy.value) { draft.value = req.prompt; return }
+  const pending = engine.send(req.prompt, { page: currentPagePayload() })
+  scrollMiniToLatest()
+  void pending.then(() => scrollMiniToLatest())
+})
+
+function askSuggestion(text: string) {
+  if (busy.value) return
+  draft.value = text
+  void sendPrompt()
+}
+
+// Đang thi (hoặc trang tự khóa trợ lý): đóng khung chat để không hỗ trợ trả lời.
+watch(pageLocked, (locked) => { if (locked) closeWidget() })
+
+/** Ctrl/⌘ + K: mở/đóng Trợ lý Morse ở mọi trang. */
+function onGlobalKey(event: KeyboardEvent) {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return
+  if (isChatPage.value || pageLocked.value) return
+  event.preventDefault()
+  if (isOpen.value) closeWidget()
+  else { restoreAssist(); openWidget() }
+}
+onMounted(() => window.addEventListener('keydown', onGlobalKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey))
 
 function onKeydown(event: KeyboardEvent) {
   if (event.isComposing) return
@@ -139,14 +181,14 @@ async function openFullChat() {
 </script>
 
 <template>
-  <template v-if="!isChatPage">
+  <template v-if="!isChatPage && !pageLocked">
     <button
       v-if="!isOpen && !assistHidden"
       type="button"
       class="chat-launcher-button fixed z-[65] grid size-12 place-items-center rounded-full border border-primary/15 bg-primary text-primary-foreground transition hover:scale-[1.03] focus-visible:outline-offset-4"
       :style="chatLauncherStyle"
-      aria-label="Mở Trợ lý Morse"
-      title="Mở Trợ lý Morse"
+      aria-label="Mở Trợ lý Morse (Ctrl+K)"
+      title="Hỏi AI về trang này (Ctrl+K)"
       @click="onLauncherClick"
       @pointerdown="onAssistPointerDown"
       @pointerup="onAssistPointerUp"
@@ -166,7 +208,7 @@ async function openFullChat() {
         <span class="grid size-8 shrink-0 place-items-center rounded-lg border bg-muted/60"><Bot class="size-4" /></span>
         <div class="min-w-0 flex-1">
           <h2 class="text-xs font-semibold">Trợ lý Morse</h2>
-          <p class="truncate text-[10px] text-muted-foreground">{{ engine.hasPersonalKey.value ? 'API key cá nhân' : 'Demo · dùng nhiều lần' }}</p>
+          <p class="truncate text-[10px] text-muted-foreground">Đang ở: {{ page.title }} · {{ engine.hasPersonalKey.value ? 'API key cá nhân' : 'Demo' }}</p>
         </div>
         <button type="button" class="grid size-8 shrink-0 place-items-center rounded-lg border hover:bg-muted" aria-label="Mở chatbot toàn trang" title="Mở chatbot toàn trang" @click="openFullChat"><Maximize2 class="size-3.5" /></button>
         <button type="button" class="grid size-8 shrink-0 place-items-center rounded-lg border hover:bg-muted" aria-label="Đóng chatbot" title="Đóng" @click="closeWidget"><X class="size-4" /></button>
@@ -187,14 +229,17 @@ async function openFullChat() {
         <button v-if="!isAtLatest && recentMessages.length" type="button" class="absolute bottom-3 right-3 inline-flex min-h-9 items-center gap-1.5 rounded-full border bg-background px-3 text-xs font-medium shadow-md hover:bg-muted" aria-label="Cuộn tới tin mới nhất" @click="scrollMiniToLatest"><ArrowDown class="size-3.5" />Tin mới nhất</button>
       </div>
 
-      <form class="flex shrink-0 items-end gap-2 border-t bg-background p-3" @submit.prevent="sendPrompt">
+      <div v-if="!busy && page.suggestions.length" class="chat-launcher-suggestions flex shrink-0 gap-1.5 overflow-x-auto border-t px-3 pt-2.5" aria-label="Câu hỏi gợi ý cho trang này">
+        <button v-for="item in page.suggestions" :key="item" type="button" class="inline-flex shrink-0 items-center gap-1 rounded-full border bg-muted/40 px-2.5 py-1 text-[11px] leading-4 hover:bg-muted" @click="askSuggestion(item)"><Sparkles class="size-3 text-primary" />{{ item }}</button>
+      </div>
+      <form class="flex shrink-0 items-end gap-2 border-t bg-background p-3" :class="{ 'border-t-0': !busy && page.suggestions.length }" @submit.prevent="sendPrompt">
         <textarea
           ref="composer"
           v-model="draft"
           rows="1"
           maxlength="4000"
           class="max-h-28 min-h-10 min-w-0 flex-1 resize-y rounded-xl border bg-background px-3 py-2 text-sm leading-5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
-          placeholder="Hỏi về Morse hoặc ứng dụng…"
+          placeholder="Hỏi bất cứ điều gì về trang này hoặc Morse…"
           aria-label="Nhập câu hỏi cho Trợ lý Morse"
           :disabled="busy"
           @keydown="onKeydown"

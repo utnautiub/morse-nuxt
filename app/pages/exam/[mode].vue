@@ -4,6 +4,7 @@ import type { AlignResult } from '~/types'
 import { buildTimeline, DIGITS, LETTERS } from '~/utils/morse'
 import { toPlayOpts } from '~/utils/audio'
 import { makeExamSequence, scoreExamResponses, type ExamResponse } from '~/utils/stats'
+import { alignSummary, EXAM_AI_LOCK, weakFromAlign } from '~/utils/ai-prompts'
 
 type ExamMode = 'basic' | 'advanced'
 type ExamStage = 'letters' | 'digits'
@@ -55,6 +56,11 @@ const allResponses = computed(() => [...letterResponses.value, ...digitResponses
 const metrics = computed<AlignResult>(() => scoreExamResponses(allResponses.value))
 const letterMetrics = computed(() => scoreExamResponses(letterResponses.value))
 const digitMetrics = computed(() => scoreExamResponses(digitResponses.value))
+// AI ở mọi trang: khóa trong lúc thi; sau khi xong thì trợ lý thấy kết quả để nhận xét.
+const examAiPrompt = computed(() => `Nhận xét bài thi ${mode.value === 'basic' ? 'cơ bản' : 'nâng cao'} vừa rồi của mình ở tốc độ ${speed.value} chữ/phút: ${alignSummary(metrics.value)}; chữ cái đúng ${Math.round(letterMetrics.value.acc * 100)}%, chữ số đúng ${Math.round(digitMetrics.value.acc * 100)}%. Mình nên luyện gì tiếp?`)
+useAiPageContext(() => state.value === 'finished'
+  ? { data: { exam: mode.value, speed: speed.value, accuracyPercent: Math.round(metrics.value.acc * 100), lettersPercent: Math.round(letterMetrics.value.acc * 100), digitsPercent: Math.round(digitMetrics.value.acc * 100), weak: weakFromAlign(metrics.value) }, suggestions: ['Nhận xét bài thi vừa rồi của mình'] }
+  : state.value === 'ready' ? {} : { locked: EXAM_AI_LOCK })
 const avgResponse = computed(() => allResponses.value.length ? Math.round(allResponses.value.reduce((total, item) => total + (item.responseMs || 0), 0) / allResponses.value.length) : 0)
 const rowIndices = [1, 2, 3, 4, 5, 6]
 const keyboardRows = computed(() => stage.value === 'letters'
@@ -381,7 +387,7 @@ onBeforeUnmount(() => {
 
       <Card v-if="state === 'finished'">
         <CardHeader><CardTitle class="flex items-center gap-2"><Trophy class="size-5 text-primary" />Hoàn thành bài thi</CardTitle><CardDescription>Kết quả đã được lưu trong Thống kê thi và Tiến bộ cá nhân.</CardDescription></CardHeader>
-        <CardContent class="flex flex-wrap gap-2"><NuxtLink to="/exam/stats" class="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline"><Trophy class="size-4" />Xem thống kê thi</NuxtLink><NuxtLink to="/progress" class="inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-medium no-underline hover:bg-muted">Tiến bộ <ArrowRight class="size-4" /></NuxtLink></CardContent>
+        <CardContent class="flex flex-wrap gap-2"><AiAskButton :prompt="examAiPrompt" label="Hỏi AI nhận xét bài thi" size="default" /><NuxtLink to="/exam/stats" class="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline"><Trophy class="size-4" />Xem thống kê thi</NuxtLink><NuxtLink to="/progress" class="inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-medium no-underline hover:bg-muted">Tiến bộ <ArrowRight class="size-4" /></NuxtLink></CardContent>
       </Card>
 
       <div v-if="isMobile && isRunning && state !== 'paused'" class="exam-mobile-dock" data-exam-keyboard>

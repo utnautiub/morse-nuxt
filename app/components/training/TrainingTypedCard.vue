@@ -3,6 +3,7 @@ import { ArrowUp, Check, LoaderCircle, Pencil, RotateCcw, Sparkles, Waves } from
 import type { ComponentPublicInstance } from 'vue'
 import { KOCH } from '~/utils/morse'
 import type { TrainingState } from '~/composables/useTraining'
+import { alignSummary } from '~/utils/ai-prompts'
 
 const props = defineProps<{ t: TrainingState }>()
 const ink = useInkEntry(props.t)
@@ -66,6 +67,7 @@ function setWaterfall(value: boolean) {
   if (value) { props.t.show = false; ink.setMode('off') }
 }
 const inkOn = computed(() => ink.enabled)
+const resultAiPrompt = computed(() => props.t.res ? `Phân tích bài thu vừa rồi của mình (${props.t.variant === 'koch' ? `Koch mức ${props.t.P.level}` : props.t.variant}): ${alignSummary(props.t.res)}. Vì sao mình sai các ký tự đó và nên luyện gì tiếp?` : '')
 // Ô ghi dấu mở đầu "=" và dấu kết "+" của bản điện (chỉ để tập ghi; không tính vào điểm).
 const frameOpen = ref('')
 const frameClose = ref('')
@@ -189,7 +191,10 @@ watch(() => props.t.focusMode, (active) => {
         <Badge v-if="t.res" :variant="t.res.acc >= 0.9 ? 'success' : 'destructive'">Chính xác {{ Math.round(t.res.acc * 100) }}%</Badge>
         <Button v-if="t.variant === 'koch' && t.res && t.res.acc >= 0.9 && t.P.level < KOCH.length - 1" variant="secondary" @click="t.nextLevel()"><ArrowUp />Lên mức {{ t.P.level + 1 }}</Button>
       </div>
-      <TrainingResultLine v-if="t.res" class="training-result-line" :r="t.res" />
+      <div v-if="t.res" class="flex flex-wrap items-center justify-between gap-2">
+        <TrainingResultLine class="training-result-line" :r="t.res" />
+        <AiAskButton :prompt="resultAiPrompt" label="Hỏi AI phân tích lỗi" />
+      </div>
       <TrainingInkPad v-if="inkOn" :entry="ink" />
     </CardContent>
   </Card>

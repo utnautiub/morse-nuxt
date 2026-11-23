@@ -32,6 +32,12 @@ const scoreTone = computed(() => {
 const shownIssues = computed(() => props.analysis.issues.slice(0, 12))
 const hiddenIssues = computed(() => Math.max(0, props.analysis.issues.length - shownIssues.value.length))
 const sameText = computed(() => !!props.analysis.expected && props.analysis.expected.align.acc === 1 && props.analysis.expected.align.extra === 0)
+const keyingAiPrompt = computed(() => {
+  const a = props.analysis
+  const counts = a.issues.reduce<Record<string, number>>((acc, issue) => { const k = ISSUE_LABEL[issue.kind]; acc[k] = (acc[k] || 0) + 1; return acc }, {})
+  const issueText = Object.entries(counts).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, n]) => `${k} ×${n}`).join(', ')
+  return `Phân tích nhịp phát vừa rồi của mình (${props.source === 'audio' ? 'từ tệp âm thanh' : 'bằng phím'}): điểm ${a.score ?? 'chưa đủ dữ liệu'}; ${tiles.value.map(t => `${t.label} ${t.value}`).join('; ')}${issueText ? `; lỗi: ${issueText}` : '; không có lỗi'}${a.expected ? `; văn bản mẫu "${a.expected.text}", người nhận đọc được "${a.decoded}"` : ''}. Mình nên sửa thế nào?`
+})
 const clock = (ms: number): string => `${Math.floor(ms / 60000)}:${(ms / 1000 % 60).toFixed(2).padStart(5, '0')}`
 </script>
 
@@ -56,6 +62,7 @@ const clock = (ms: number): string => `${Math.floor(ms / 60000)}:${(ms / 1000 % 
         <p v-if="analysis.dropped" class="text-xs text-muted-foreground">Đã bỏ qua {{ analysis.dropped }} tín hiệu quá ngắn hoặc nảy.</p>
         <div class="pt-1">
           <Button size="sm" variant="outline" :disabled="saved || analysis.score === null" @click="save"><component :is="saved ? Check : Save" /> {{ saved ? 'Đã lưu vào lịch sử' : 'Lưu vào lịch sử' }}</Button>
+          <AiAskButton class="ml-2" :prompt="keyingAiPrompt" label="Hỏi AI về nhịp phát" />
         </div>
       </div>
     </div>

@@ -6,6 +6,10 @@ import { confusions } from '~/utils/stats'
 const sessions = useSessionsStore()
 const weak = computed(() => Object.entries(sessions.table).filter(([, e]) => e.raw >= 2).map(([c, e]) => ({ c, acc: e.acc })).sort((a, b) => a.acc - b.acc).slice(0, 12))
 const conf = computed(() => confusions(sessions.all))
+const weakText = computed(() => weak.value.map(w => `${w.c} ${Math.round(w.acc * 100)}%`).join(', '))
+const confText = computed(() => conf.value.slice(0, 6).map(c => `${c[0]} ×${c[1]}`).join(', '))
+const weakAiPrompt = computed(() => `Độ chính xác theo ký tự của mình: ${weakText.value}${confText.value ? `; hay nhầm: ${confText.value}` : ''}. Hãy chỉ ra ký tự cần ưu tiên, vì sao mình hay nhầm và lập kế hoạch ôn ngắn.`)
+useAiPageContext(() => ({ data: weak.value.length ? { weakCharacters: weakText.value, confusions: confText.value } : null }))
 </script>
 
 <template>
@@ -18,7 +22,10 @@ const conf = computed(() => confusions(sessions.all))
         <h4 class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Hay nhầm</h4>
         <div class="flex flex-wrap gap-2"><Badge v-for="c in conf" :key="c[0]" variant="outline" class="font-mono">{{ c[0] }} ×{{ c[1] }}</Badge></div>
       </div>
-      <Button @click="navigateTo('/train/adaptive')"><Target />Luyện thông minh</Button>
+      <div class="flex flex-wrap gap-2">
+        <Button @click="navigateTo('/train/adaptive')"><Target />Luyện thông minh</Button>
+        <AiAskButton v-if="weak.length" :prompt="weakAiPrompt" label="Hỏi AI cách ôn" size="default" />
+      </div>
     </CardContent>
   </Card>
 </template>

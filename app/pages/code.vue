@@ -27,6 +27,13 @@ const visibleChars = computed(() => {
   return source.filter(char => !term || char.includes(term) || (patternOf(char, settings.s.abbrev) || MORSE[char] || '').includes(term.replace(/·/g, '.').replace(/—/g, '-')))
 })
 
+const codeAiPrompt = computed(() => {
+  const list = visibleChars.value.filter(char => char !== ' ').slice(0, 26)
+  const scope = query.value.trim() || category.value !== 'all' ? `các ký tự ${list.join(' ')}` : 'bảng chữ cái Morse'
+  return `Cho mình mẹo nhớ ${scope} (theo nhịp nghe, không đếm chấm gạch) và chỉ ra những cặp dễ nhầm.`
+})
+useAiPageContext(() => ({ data: { filter: category.value, search: query.value.trim().slice(0, 20), visible: visibleChars.value.length } }))
+
 function playChar(char: string) {
   player.play(buildTimeline(char, toTimingOpts(settings.s, { charSpace: 1, wordSpace: 1 })), toPlayOpts(settings.s))
 }
@@ -95,7 +102,8 @@ function playGroup() {
         <div class="rounded-lg border border-dashed p-4 text-xs leading-6 text-muted-foreground">
           <div class="mb-2 flex items-center gap-2 font-medium text-foreground"><AudioLines class="size-4" />Mẹo ghi nhớ</div>
           <p>Bắt đầu bằng cách nghe cả nhịp của một ký tự, thay vì đếm chấm và gạch riêng lẻ. Các ký tự dễ nhầm nên được luyện xen kẽ bằng âm thanh.</p>
-          <NuxtLink to="/reflex" class="mt-3 inline-flex items-center gap-1.5 font-medium text-foreground no-underline hover:underline">Thử phản xạ Morse <span aria-hidden="true">↗</span></NuxtLink>
+          <AiAskButton class="mt-3" :prompt="codeAiPrompt" label="Hỏi AI mẹo nhớ" />
+          <NuxtLink to="/reflex" class="mt-3 ml-2 inline-flex items-center gap-1.5 font-medium text-foreground no-underline hover:underline">Thử phản xạ Morse <span aria-hidden="true">↗</span></NuxtLink>
         </div>
       </aside>
     </section>

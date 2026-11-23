@@ -49,6 +49,7 @@ watch(() => route.path, (p) => {
     <LayoutDrawer v-model:open="drawer" />
     <PageGuide />
     <ChatLauncher />
+    <AiSelectionAsk />
     <FloatingAssistTab />
   </div>
   <SettingsDialog />

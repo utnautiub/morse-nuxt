@@ -12,6 +12,17 @@ const modeLinks = [
   { variant: 'koch' as const, label: 'Học theo Koch', icon: AudioLines },
   { variant: 'adaptive' as const, label: 'Luyện thông minh', icon: Sparkles },
 ].filter(item => TRAIN_VARIANTS.includes(item.variant))
+useAiPageContext(() => ({
+  data: {
+    method: props.variant,
+    groups: t.P.count,
+    ...(props.variant === 'koch' ? { kochLevel: t.P.level } : {}),
+    ...(t.focusCharacters.length ? { focusCharacters: t.focusCharacters.join('') } : {}),
+    // Chỉ sau khi chấm mới có kết quả; nội dung bản điện không gửi trước khi người học kiểm tra.
+    ...(t.res ? { lastResultAccuracyPercent: Math.round(t.res.acc * 100), correct: t.res.correct, wrong: t.res.wrong, missed: t.res.missed } : {}),
+  },
+  suggestions: t.res ? ['Phân tích lỗi bài thu vừa rồi', 'Mình có nên tăng tốc độ chưa?'] : [],
+}))
 </script>
 
 <template>

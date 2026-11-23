@@ -195,6 +195,14 @@ function mistakeReason(row: ReflexAnswer) {
   return `Hai mã bắt đầu khác nhau từ dấu thứ ${firstDiff + 1}. ${row.target}: ${morseText(row.target, row.abbrev)}; ${row.answer}: ${morseText(row.answer, row.abbrev)}. Hãy nghe lại và so sánh vị trí chấm/gạch này.`
 }
 const missedAnswers = computed(() => answers.value.filter(row => !row.correct))
+const reflexAiPrompt = computed(() => {
+  const timeouts = answers.value.filter(row => row.timedOut).length
+  const mistakes = missedAnswers.value.slice(0, 10).map(row => `${row.target}→${row.answer || 'hết giờ'}`).join(', ')
+  return `Nhận xét ván phản xạ vừa rồi của mình: đúng ${answers.value.filter(row => row.correct).length}/${answers.value.length} (${accuracy.value}%), phản xạ trung bình ${avgResponse.value} ms, hết giờ ${timeouts} lần, chuỗi đúng tốt nhất ${bestStreak.value}${mistakes ? `; các lượt sai (đáp án→mình chọn): ${mistakes}` : ''}. Mình nên cải thiện thế nào?`
+})
+useAiPageContext(() => phase.value === 'finished' && answers.value.length
+  ? { data: { mode: mode.value, answered: answers.value.length, accuracyPercent: accuracy.value, avgResponseMs: avgResponse.value, bestStreak: bestStreak.value }, suggestions: ['Nhận xét ván phản xạ vừa rồi'] }
+  : { data: { mode: mode.value } })
 const mistakeSummary = computed(() => missedAnswers.value.slice(0, 8).map(row => `${row.target}:${row.answer || 'timeout'}`).join(','))
 const assessmentLink = computed(() => ({ path: '/coach', query: { review: '1', chars: focusedCharacters.value.join(''), attempts: String(answers.value.length), correct: String(answers.value.filter(row => row.correct).length), accuracy: String(accuracy.value), avgMs: String(avgResponse.value), timeouts: String(answers.value.filter(row => row.timedOut).length), mistakes: mistakeSummary.value } }))
 function dismissMistake() { activeMistakeIndex.value = null }
@@ -554,6 +562,7 @@ onBeforeUnmount(() => {
             <div class="rounded-lg border p-3"><div class="eyebrow">TRẢ LỜI ĐÚNG</div><div class="mt-1 font-mono text-2xl font-semibold">{{ answers.filter(a => a.correct).length }}<span class="text-xs text-muted-foreground"> / {{ answers.length }}</span></div></div>
             <div class="rounded-lg border p-3"><div class="eyebrow">PHẢN XẠ TRUNG BÌNH</div><div class="mt-1 font-mono text-2xl font-semibold">{{ avgResponse }}<span class="text-xs text-muted-foreground"> ms</span></div></div>
             <div class="col-span-2 flex items-center justify-between border-t pt-3 text-sm"><span class="text-muted-foreground">Chuỗi đúng tốt nhất</span><b class="font-mono">{{ bestStreak }}</b></div>
+            <AiAskButton class="col-span-2" :prompt="reflexAiPrompt" label="Hỏi AI nhận xét ván chơi" size="default" />
             <NuxtLink to="/progress" class="col-span-2 inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2.5 text-sm font-medium no-underline transition-colors hover:bg-muted">Xem tiến bộ <ArrowRight class="size-4" /></NuxtLink>
           </CardContent>
         </Card>

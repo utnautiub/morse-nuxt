@@ -4,6 +4,7 @@ import type { H3Event } from 'h3'
 import { formatKnowledgeContext, retrieveKnowledgeDetailed } from '../../utils/rag'
 import { buildContextualRagQuery } from '../../../app/utils/rag-query'
 import { checkAiRateLimit } from '../../utils/ai-usage'
+import { pageContextBlock, sanitizeAiPagePayload } from '../../../app/utils/ai-page-context'
 
 interface ChatContent {
   role: 'user' | 'model'
@@ -78,7 +79,7 @@ export default defineEventHandler(async (event: H3Event) => {
   setResponseHeader(event, 'Vary', 'Origin')
 
   await checkAiRateLimit(event)
-  const body = await readBody<{ contents?: unknown; learnerContext?: unknown }>(event)
+  const body = await readBody<{ contents?: unknown; learnerContext?: unknown; pageContext?: unknown }>(event)
   if (!body || typeof body !== 'object' || JSON.stringify(body).length > 24_000) {
     throw createError({ statusCode: 413, statusMessage: 'Nội dung trò chuyện quá lớn.' })
   }
@@ -93,6 +94,7 @@ export default defineEventHandler(async (event: H3Event) => {
     : ''
   const retrievalQuery = buildContextualRagQuery(latestQuestion, previousUserQuestion)
   const learnerContext = sanitizeLearnerContext(body.learnerContext)
+  const pageBlock = pageContextBlock(sanitizeAiPagePayload(body.pageContext))
 
   const config = useRuntimeConfig(event)
   const apiKey = String(config.geminiApiKey || '')
@@ -120,7 +122,7 @@ export default defineEventHandler(async (event: H3Event) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: `${SYSTEM_PROMPT}${CHAT_ACTION_INSTRUCTION}${ragBlock}${learnerBlock}` }] },
+        systemInstruction: { parts: [{ text: `${SYSTEM_PROMPT}${CHAT_ACTION_INSTRUCTION}${pageBlock}${ragBlock}${learnerBlock}` }] },
         contents,
         generationConfig: { maxOutputTokens: 768, thinkingConfig: { thinkingLevel: 'MINIMAL' } },
       }),

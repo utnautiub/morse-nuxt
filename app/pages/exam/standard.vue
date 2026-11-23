@@ -2,6 +2,7 @@
 import { ArrowLeft, Check, Clock, Pause, Play, ArrowRight } from '@lucide/vue'
 import { buildTimeline } from '~/utils/morse'
 import { toPlayOpts } from '~/utils/audio'
+import { EXAM_AI_LOCK } from '~/utils/ai-prompts'
 import { cleanCell, gradeStandardExam, makeStandardExam, standardPlayText, standardTiming, STANDARD_EXAM, type StandardExam, type StandardSpeed } from '~/utils/stats'
 
 useHead({ title: 'Thi chuẩn như bản gốc' })
@@ -36,6 +37,7 @@ const phaseLabel = computed(() => {
 })
 const letterAnswer = computed(() => exam.value?.phases.find(p => p.id === 'letters')?.messages[0] ?? [])
 const digitAnswer = computed(() => exam.value?.phases.find(p => p.id === 'digits')?.messages[0] ?? [])
+const standardAiPrompt = computed(() => grade.value ? `Nhận xét bài thi chuẩn vừa rồi của mình ở tốc độ ${speed.value} chữ/phút: điểm chữ ${grade.value.letters.score.toFixed(1)} (${grade.value.letters.exact}/${grade.value.letters.groups} nhóm đúng), điểm số ${grade.value.digits.score.toFixed(1)} (${grade.value.digits.exact}/${grade.value.digits.groups} nhóm đúng), trung bình ${grade.value.average.toFixed(1)}, độ chính xác ký tự ${Math.round(grade.value.align.acc * 100)}%. Mình nên luyện gì để tăng điểm?` : '')
 const grade = computed(() => stage.value === 'result' ? gradeStandardExam({ letters: letterAnswer.value, digits: digitAnswer.value }, { letters: typedLetters.value, digits: typedDigits.value }) : null)
 const clock = computed(() => `${String(Math.floor(secLeft.value / 60)).padStart(2, '0')}:${String(secLeft.value % 60).padStart(2, '0')}`)
 const filled = computed(() => typedLetters.value.filter(Boolean).length + typedDigits.value.filter(Boolean).length)
@@ -113,6 +115,10 @@ function finish() {
   saved = true
 }
 function again() { stage.value = 'setup'; exam.value = null; secLeft.value = STANDARD_EXAM.entryMinutes * 60 }
+// AI ở mọi trang: khóa khi đang nghe/nhập bản điện; khi có điểm thì trợ lý thấy kết quả.
+useAiPageContext(() => stage.value === 'setup' ? {}
+  : grade.value ? { data: { exam: 'standard', speed: speed.value, lettersScore: grade.value.letters.score, digitsScore: grade.value.digits.score, average: grade.value.average, accuracyPercent: Math.round(grade.value.align.acc * 100) }, suggestions: ['Nhận xét bài thi chuẩn vừa rồi'] }
+    : { locked: EXAM_AI_LOCK })
 async function leave() { clearInterval(ticker); player.stop(); await navigateTo('/exam') }
 onBeforeUnmount(() => { clearInterval(ticker); player.stop() })
 </script>
@@ -173,6 +179,7 @@ onBeforeUnmount(() => { clearInterval(ticker); player.stop() })
         <CardFooter class="flex flex-wrap gap-2">
           <Button variant="outline" @click="showAnswer = !showAnswer">{{ showAnswer ? 'Ẩn đáp án' : 'Xem đáp án' }}</Button>
           <Button @click="again">Thi lại</Button>
+          <AiAskButton v-if="standardAiPrompt" :prompt="standardAiPrompt" label="Hỏi AI nhận xét" size="default" />
         </CardFooter>
       </Card>
 

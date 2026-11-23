@@ -1,0 +1,19 @@
+{
+  "name": "Morse SQTT Report",
+  "headFontFace": "Calibri",
+  "bodyFontFace": "Calibri",
+  "colors": {
+    "dk1": "1A1514",
+    "lt1": "FFFFFF",
+    "dk2": "4A3030",
+    "lt2": "F7F1F1",
+    "accent1": "990011",
+    "accent2": "2F3C7E",
+    "accent3": "B85042",
+    "accent4": "5C6B8A",
+    "accent5": "6B4F4F",
+    "accent6": "C4A35A",
+    "hlink": "2F3C7E",
+    "folHlink": "990011"
+  }
+}

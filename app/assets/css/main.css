@@ -8548,3 +8548,49 @@ body.training-focus-active main.app-main>*:not(footer) {
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
 }
+
+/* AI ở mọi trang: nút "Hỏi AI" hiện cạnh đoạn chữ đang bôi đen. */
+.ai-selection-ask {
+  position: fixed;
+  z-index: 70;
+  display: inline-flex;
+  width: 8rem;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  border: 1px solid hsl(var(--primary) / .25);
+  border-radius: 999px;
+  background: hsl(var(--primary));
+  box-shadow: 0 8px 24px hsl(var(--foreground) / .18);
+  color: hsl(var(--primary-foreground));
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.ai-selection-ask:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+
+.ai-selection-ask-enter-active,
+.ai-selection-ask-leave-active {
+  transition: opacity .15s ease, transform .15s ease;
+}
+
+.ai-selection-ask-enter-from,
+.ai-selection-ask-leave-to {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-selection-ask-enter-active,
+  .ai-selection-ask-leave-active {
+    transition: none;
+  }
+}
+
+.chat-launcher-suggestions {
+  scrollbar-width: none;
+}

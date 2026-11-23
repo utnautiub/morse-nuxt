@@ -191,3 +191,12 @@ Tài liệu này gom các ghi chú `THAY-DOI-v*.md` trước đây thành một 
 - Kéo giãn bảng viết giữ cố định cạnh/góc đối diện (không còn giãn cả 4 phía).
 - "Đọc bản điện": hiện ký tự đang đọc cùng cả văn bản đang chạy; lỗi tải giọng đọc được hiển thị thay vì im lặng. Nguyên nhân gốc chưa tái hiện được (chưa chạy trên trình duyệt thật).
 - RAG: 13 tài liệu Morse tiếng Việt để nạp qua `/admin/rag` (thư mục `tai-lieu-rag/`, không nằm trong mã), viết lại nhánh từ khóa (khớp nguyên từ, IDF, cụm từ, ngưỡng loại kết quả ngoài chủ đề). Xem `docs/NGUON-TAI-LIEU-MORSE.md`.
+
+## AI ở mọi trang
+
+- Trợ lý Morse biết người học đang ở trang nào: mỗi trang có mô tả và câu hỏi gợi ý riêng (`app/config/ai-pages.ts`), hiện dưới dạng nút gợi ý trong khung trợ lý; tiêu đề khung ghi "Đang ở: …".
+- Trang/thành phần gửi thêm dữ liệu đang hiển thị qua `useAiPageContext()`; dữ liệu này chỉ đi kèm câu hỏi khi người học bật chia sẻ AI. Máy chủ lọc lại (`app/utils/ai-page-context.ts`) trước khi đưa vào lời nhắc, cả ở chế độ demo lẫn API key cá nhân.
+- Nút "Hỏi AI" ngay tại kết quả: luyện thu, thi cơ bản/nâng cao, thi chuẩn, trò chơi phản xạ, luyện phát và chấm tệp âm thanh, ký tự yếu ở trang Tiến bộ, mẹo nhớ ở Bảng mã (`AiAskButton`).
+- Bôi đen chữ ở bất kỳ đâu → nút "Hỏi AI" cạnh vùng chọn (`AiSelectionAsk`). Ctrl/⌘ + K mở/đóng trợ lý ở mọi trang.
+- Trong lúc thi, trợ lý bị khóa (ẩn nút, không nhận câu hỏi) và chỉ mở lại khi đã có kết quả. Ở trang luyện thu, nội dung bản điện không được gửi trước khi người học bấm Kiểm tra.
+- Sửa lỗi: tóm tắt tiến độ người học trước đây luôn được gửi cho AI vì kiểm tra nhầm `consent.enabled` (đối tượng ref) thay vì `consent.enabled.value`.
