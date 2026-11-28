@@ -115,6 +115,7 @@ function scriptInfo(code, file) {
   for (const u of used) { const [nm, k] = u.split('@'); if (k === 'g' && !declared.has(nm) && !AUTO.has(nm) && !GLOBALS.has(nm) && !JS_GLOBALS.has(nm)) errors.push(`script: "${nm}" chưa khai báo / chưa import`) }
   return { errors, declared, refs }
 }
+const SVG_TAGS = new Set('linearGradient radialGradient clipPath foreignObject textPath feGaussianBlur feOffset feBlend feColorMatrix feMerge feMergeNode feFlood feComposite animateTransform'.split(' '))
 const JS_GLOBALS = new Set('window document navigator location localStorage sessionStorage setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame fetch URL Blob File FileReader AbortController Event CustomEvent Promise Uint8Array Uint16Array Int16Array Float32Array ArrayBuffer DataView TextEncoder TextDecoder crypto indexedDB matchMedia speechSynthesis SpeechSynthesisUtterance AudioContext OfflineAudioContext AudioBuffer HTMLElement HTMLInputElement HTMLTextAreaElement HTMLSelectElement HTMLDivElement KeyboardEvent ClipboardEvent MouseEvent Node Element confirm alert prompt performance structuredClone queueMicrotask btoa atob escape history process import'.split(' '))
 
 // ---------- phân tích template ----------
@@ -219,8 +220,8 @@ function checkTemplate(root, declared, refs, file, errors) {
       if (an === 'v-for' || an.startsWith('#') || an.startsWith('v-slot') || an === 'slot-scope') continue
       if (an.startsWith(':') || an.startsWith('v-bind:') || an.startsWith('@') || an.startsWith('v-on:') || an.startsWith('v-model') || /^v-(if|else-if|show|html|text)$/.test(an) || an === 'v-bind') checkExpr(av, inner, el.line, an)
     }
-    // thẻ component có tồn tại không?
-    if (!/^[a-z][a-z0-9]*$/.test(el.tag) && el.tag !== 'template' && el.tag !== 'slot' && el.tag !== 'component' && !el.tag.startsWith('#')) {
+    // thẻ component có tồn tại không? (bỏ qua thẻ SVG viết hoa giữa chữ như linearGradient, clipPath)
+    if (!/^[a-z][a-z0-9]*$/.test(el.tag) && !SVG_TAGS.has(el.tag) && el.tag !== 'template' && el.tag !== 'slot' && el.tag !== 'component' && !el.tag.startsWith('#')) {
       const n = pascal(el.tag)
       if (!COMPONENTS.has(n) && !declared.has(n) && !declared.has(el.tag)) errors.push(`template dòng ${el.line}: component <${el.tag}> không tồn tại (kiểm tra tên/thư mục trong app/components)`)
     }

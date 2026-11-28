@@ -97,5 +97,30 @@ export function importRecords(recs: DbRecord<any>[]): number {
 export const allRecords = (): Omit<DbRecord<any>, 'dirty'>[] =>
   [...mem.values()].filter(r => r.type !== 'meta').map(({ dirty: _d, ...r }) => r)
 
+/** Có dữ liệu cá nhân nào trên máy không (bỏ qua bản ghi meta). */
+/** Máy có LỊCH SỬ LUYỆN TẬP thật (buổi luyện, lượt gõ, kế hoạch tự tạo) — không tính cài đặt mặc định tạo khi mở app. */
+const HISTORY_TYPES = new Set(['session', 'keying', 'practice-plan'])
+export const hasLocalData = (): boolean => [...mem.values()].some(r => HISTORY_TYPES.has(r.type) && !r.deleted)
+
+/** Đánh dấu mọi bản ghi là chưa gửi (đưa dữ liệu khách trên máy vào tài khoản vừa đăng nhập). */
+export function markAllDirty(): number {
+  let n = 0
+  for (const r of mem.values()) if (r.type !== 'meta') { r.dirty = 1; persist(r); n++ }
+  if (n) emit('local', [])
+  return n
+}
+
+/** Xóa toàn bộ dữ liệu cá nhân trên máy (đăng xuất trên máy dùng chung). */
+export async function clearAllLocal(): Promise<void> {
+  const ids = [...mem.keys()]
+  mem.clear()
+  if (idb) {
+    await new Promise<void>((res) => { try { const rq = store('readwrite').clear(); rq.onsuccess = () => res(); rq.onerror = () => res() } catch { res() } })
+  } else {
+    try { for (const id of ids) localStorage.removeItem(LS + id) } catch { /* bỏ qua */ }
+  }
+  emit('remote', ids)
+}
+
 /** Chỉ dùng trong kiểm thử: xóa sạch bộ nhớ. */
 export function __resetForTests(): void { mem.clear(); subs.clear(); ready = false; idb = null }

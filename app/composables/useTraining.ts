@@ -162,7 +162,7 @@ export function useTraining(variant: TrainVariant) {
     })
   }
   function play() {
-    if (!text.value.trim()) { push('Chưa có bản điện để phát.'); return }
+    if (!text.value.trim()) { push('Chưa có bản điện để phát.', 'warn'); return }
     focusMode.value = true
     if (settings.s.hideAnswerByDefault) show.value = false
     speaker.stop(); playNow(text.value, nr.value)
@@ -239,7 +239,7 @@ export function useTraining(variant: TrainVariant) {
       if (exp.value.answers) files.push({ name: `${exp.value.name}_dap_an.txt`, data: lines.join('\n') })
       saveFile(`${exp.value.name}.zip`, makeZip(files))
       push('Đã tạo tệp nén chứa các bản điện MP3.', 'ok')
-    } catch (e) { push('Không thể ghi tệp: ' + ((e as Error)?.message || 'lỗi không xác định')) }
+    } catch (e) { push('Không thể ghi tệp: ' + ((e as Error)?.message || 'lỗi không xác định'), 'error') }
     busy.value = false
   }
 

@@ -3,6 +3,9 @@ import { RESUMABLE } from '~/config/navigation'
 
 const route = useRoute()
 const isChatPage = computed(() => route.path === '/chat')
+// Cán bộ không luyện tập → không có thanh điều hướng các mục học ở đáy màn hình.
+const authState = useAuth()
+const isAdmin = computed(() => authState.loggedIn.value && authState.isManager.value)
 const drawer = ref(false)
 const lastPage = useSyncedRecord<{ page: string; t: number } | null>('last-page', 'pref', null)
 
@@ -45,14 +48,18 @@ watch(() => route.path, (p) => {
         <span>Luyện tín hiệu tập trung · Có thể dùng khi không có mạng</span>
       </footer>
     </main>
-    <LayoutBottomNav v-if="!isChatPage" class="lg:hidden" @more="drawer = true" />
+    <LayoutBottomNav v-if="!isChatPage && !isAdmin" class="lg:hidden" @more="drawer = true" />
     <LayoutDrawer v-model:open="drawer" />
-    <PageGuide />
-    <ChatLauncher />
-    <AiSelectionAsk />
-    <FloatingAssistTab />
+    <!-- Cán bộ: khu quản lý gọn, không có nút nổi che bảng (trợ giúp đã có nút ? trên thanh trên cùng) -->
+    <template v-if="!isAdmin">
+      <PageGuide />
+      <ChatLauncher />
+      <AiSelectionAsk />
+      <FloatingAssistTab />
+    </template>
   </div>
   <SettingsDialog />
+  <AccountWatcher />
   <SystemDialogHost />
   <Toaster />
 </template>

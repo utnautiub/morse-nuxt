@@ -44,11 +44,11 @@ function editPlan(plan: PracticePlan) {
   formOpen.value = true
 }
 function addStep() {
-  if (draftSteps.value.length >= 8) { push('Mỗi lộ trình có tối đa 8 bước.'); return }
+  if (draftSteps.value.length >= 8) { push('Mỗi lộ trình có tối đa 8 bước.', 'warn'); return }
   draftSteps.value.push(makeStep())
 }
 function removeStep(index: number) {
-  if (draftSteps.value.length <= 1) { push('Lộ trình cần có ít nhất một bước.'); return }
+  if (draftSteps.value.length <= 1) { push('Lộ trình cần có ít nhất một bước.', 'warn'); return }
   draftSteps.value.splice(index, 1)
 }
 function cleanSteps(): PracticePlanStep[] {
@@ -63,12 +63,12 @@ function cleanSteps(): PracticePlanStep[] {
   }))
 }
 function savePlan() {
-  if (!draftTitle.value.trim()) { push('Hãy đặt tên cho lộ trình.'); return }
+  if (!draftTitle.value.trim()) { push('Hãy đặt tên cho lộ trình.', 'warn'); return }
   const steps = cleanSteps()
-  if (!steps.length) { push('Hãy thêm ít nhất một bước luyện.'); return }
+  if (!steps.length) { push('Hãy thêm ít nhất một bước luyện.', 'warn'); return }
   if (editingId.value) {
     const ok = plansStore.update(editingId.value, { title: draftTitle.value, description: draftDescription.value, steps })
-    if (!ok) { push('Chỉ có thể sửa lộ trình do bạn tạo.'); return }
+    if (!ok) { push('Chỉ có thể sửa lộ trình do bạn tạo.', 'warn'); return }
     push('Đã cập nhật lộ trình của bạn.', 'ok')
   } else {
     plansStore.create({ source: 'user', title: draftTitle.value, description: draftDescription.value, steps })

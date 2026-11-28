@@ -28,7 +28,9 @@ const bestCpm = computed(() => {
 
 <template>
   <div class="flex flex-col gap-6" data-guide="page-root">
-    <div data-guide="progress-intro"><LayoutPageHead title="Tiến bộ" desc="Lịch sử luyện tập, biểu đồ tiến bộ, ký tự yếu và mục tiêu của bạn. Dữ liệu lưu trên thiết bị, không cần mạng." /></div>
+    <div data-guide="progress-intro"><LayoutPageHead title="Tiến bộ" desc="Lịch sử luyện tập, biểu đồ tiến bộ, ký tự yếu và mục tiêu của bạn. Dữ liệu lưu trên thiết bị, không cần mạng; khi đăng nhập sẽ đồng bộ theo tài khoản." /></div>
+    <ProgressAccountStrip />
+    <ProgressUnitTarget />
     <Card data-guide="progress-exam">
       <CardHeader class="flex-row flex-wrap items-center justify-between gap-3">
         <div><CardTitle>Thống kê thi</CardTitle><CardDescription>{{ examSessions.length }} bài thi đã hoàn thành</CardDescription></div>
@@ -48,6 +50,10 @@ const bestCpm = computed(() => {
       <ProgressTile :icon="Clock" label="Thời gian luyện" :value="Math.round(minutes7)" unit="phút / 7 ngày" :sub="`Tổng cộng ${Math.round(st.totalMin)} phút`" />
       <ProgressTile :icon="Percent" :label="`Chính xác ${days} ngày`" :value="accAvg == null ? '–' : Math.round(accAvg * 100)" :unit="accAvg == null ? '' : '%'" :sub="`${inRange.c} bài trong khoảng`" />
       <ProgressTile :icon="Trophy" label="Tốc độ tốt nhất" :value="bestCpm || '–'" :unit="bestCpm ? 'chữ/phút' : ''" :sub="`Khi đạt ≥ ${settings.goals.acc}% (30 ngày)`" />
+    </div>
+    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <ProgressActivityCard />
+      <ProgressMasteryCard />
     </div>
     <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" data-guide="progress-details">
       <div class="flex min-w-0 flex-col gap-5">

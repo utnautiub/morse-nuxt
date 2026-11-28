@@ -284,6 +284,55 @@ html[data-palette="signal"] {
     background: hsl(var(--muted));
   }
 
+  /* Bảng dữ liệu (trang quản lý, bảng xếp hạng): đầu bảng nhạt, chữ hoa nhỏ, dòng thoáng, rê chuột đổi nền. */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: .875rem;
+  }
+  .data-table thead th {
+    padding: .65rem 1rem;
+    background: hsl(var(--muted) / .6);
+    border-bottom: 1px solid hsl(var(--border));
+    color: hsl(var(--muted-foreground));
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .data-table tbody td {
+    padding: .8rem 1rem;
+    border-bottom: 1px solid hsl(var(--border) / .65);
+    vertical-align: middle;
+  }
+  .data-table tbody tr:last-child td { border-bottom: 0; }
+  .data-table tbody tr { transition: background-color .15s; }
+  .data-table tbody tr:hover td { background: hsl(var(--muted) / .35); }
+  .data-table tbody tr.is-selected td { background: hsl(var(--primary) / .05); }
+  .data-table .num { text-align: right; font-family: var(--font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; }
+  .data-table .empty td { padding: 2.5rem 1rem; text-align: center; color: hsl(var(--muted-foreground)); }
+  /* Thẻ chứa bảng: bảng tràn sát mép thẻ. */
+  .table-card { overflow: hidden; }
+  .table-card .table-scroll { overflow-x: auto; }
+
+  /* Nút có chữ (Đăng nhập, Quản lý, tên tài khoản): rộng theo nội dung, không xuống dòng. */
+  .header-action.header-action--wide {
+    display: inline-flex;
+    width: auto;
+    min-width: 38px;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    padding: 0 .7rem;
+    white-space: nowrap;
+    font-size: .75rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
   .help-action[aria-current="page"] {
     border-color: hsl(var(--primary) / .42);
     background: hsl(var(--muted));
@@ -514,12 +563,9 @@ html[data-palette="signal"] {
   }
 
   .select-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 70;
+    position: fixed;
+    z-index: 1000;
     max-height: min(300px, 50vh);
-    width: 100%;
     overflow: auto;
     border: 1px solid hsl(var(--border));
     border-radius: .7rem;
@@ -8593,4 +8639,20 @@ body.training-focus-active main.app-main>*:not(footer) {
 
 .chat-launcher-suggestions {
   scrollbar-width: none;
+}
+
+/* Nút đầu trang khu quản lý: máy tính xếp hàng ngang; điện thoại thành lưới 2 cột đều nhau, nút lẻ cuối (nút chính) trải hết hàng. */
+.manage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+@media (max-width: 639px) {
+  .manage-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .manage-actions > *, .manage-actions > * > .select-trigger { width: 100% !important; min-width: 0; }
+  .manage-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+/* Hàng bộ lọc trên bảng: điện thoại thành lưới 2 cột, ô tìm kiếm trải hết hàng. */
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+@media (max-width: 639px) {
+  .filter-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-bar > *, .filter-bar > * > .select-trigger { width: 100% !important; min-width: 0; }
+  .filter-bar > button:last-child:nth-child(even) { grid-column: 1 / -1; }
+  .filter-bar > .filter-search { grid-column: 1 / -1; }
 }

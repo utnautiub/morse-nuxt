@@ -5,6 +5,8 @@ import { buildTimeline, DIGITS, LETTERS } from '~/utils/morse'
 import { toPlayOpts } from '~/utils/audio'
 import { makeExamSequence, scoreExamResponses, type ExamResponse } from '~/utils/stats'
 import { alignSummary, EXAM_AI_LOCK, weakFromAlign } from '~/utils/ai-prompts'
+import { gradeLabel } from '~/config/grading'
+import type { AssignmentStart, PendingAssignment, SubmitResult } from '~/composables/useExamAssignments'
 
 type ExamMode = 'basic' | 'advanced'
 type ExamStage = 'letters' | 'digits'
@@ -42,6 +44,28 @@ const pausedFrom = ref<ExamState>('playing')
 let nextTimer: ReturnType<typeof setTimeout> | undefined
 let animationTimer: ReturnType<typeof setTimeout> | undefined
 let saved = false
+
+// ---- Bài kiểm tra do cán bộ giao (?assignment=<id>): đề và tốc độ do server quyết định, server chấm lại.
+const assignments = useExamAssignments()
+const assignmentId = computed(() => typeof route.query.assignment === 'string' ? route.query.assignment : '')
+const assignInfo = ref<PendingAssignment | null>(null)
+const assigned = ref<AssignmentStart | null>(null)
+const assignResult = ref<SubmitResult | null>(null)
+const assignQueued = ref(false)
+const assignError = ref('')
+const assignBusy = ref(false)
+const blurCount = ref(0)
+async function loadAssignment() {
+  assignError.value = ''
+  if (!assignmentId.value) { assignInfo.value = null; return }
+  assignments.activeAssignment.value = assignmentId.value
+  await assignments.refresh()
+  assignInfo.value = assignments.pending.value.find(a => a.id === assignmentId.value) ?? null
+  if (!assignInfo.value?.exam) { assignError.value = 'Bài kiểm tra không còn mở hoặc bạn đã nộp bài.'; return }
+  if (assignInfo.value.exam.mode !== mode.value) { await navigateTo({ path: `/exam/${assignInfo.value.exam.mode}`, query: { assignment: assignmentId.value } }, { replace: true }); return }
+  speed.value = assignInfo.value.exam.speed
+}
+function onExamBlur() { if (assigned.value && ['playing', 'answering', 'between'].includes(state.value)) blurCount.value++ }
 
 const currentTargets = computed(() => stage.value === 'letters' ? letterTargets.value : digitTargets.value)
 const currentResponses = computed(() => stage.value === 'letters' ? letterResponses.value : digitResponses.value)
@@ -109,13 +133,32 @@ function makeCells(which: ExamStage): ExamCell[] {
 }
 const letterCells = computed(() => makeCells('letters'))
 const digitCells = computed(() => makeCells('digits'))
-function startExam() {
+async function startExam() {
+  if (assignmentId.value) {
+    if (assignBusy.value || assignResult.value || assignQueued.value) return
+    assignBusy.value = true
+    try {
+      assigned.value = await assignments.start(assignmentId.value)
+    } catch (e) {
+      assignError.value = (e as Error).message
+      return
+    } finally { assignBusy.value = false }
+  }
   clearTimers()
   focusMode.value = true
   player.stop()
-  speed.value = clampSpeed(speed.value)
-  letterTargets.value = makeExamSequence(LETTERS, QUESTIONS_PER_STAGE)
-  digitTargets.value = makeExamSequence(DIGITS, QUESTIONS_PER_STAGE)
+  if (assigned.value) {
+    speed.value = assigned.value.exam.speed
+    letterTargets.value = assigned.value.letters.slice(0, QUESTIONS_PER_STAGE)
+    digitTargets.value = assigned.value.digits.slice(0, QUESTIONS_PER_STAGE)
+    blurCount.value = 0
+    assignResult.value = null
+    startAutosave()
+  } else {
+    speed.value = clampSpeed(speed.value)
+    letterTargets.value = makeExamSequence(LETTERS, QUESTIONS_PER_STAGE)
+    digitTargets.value = makeExamSequence(DIGITS, QUESTIONS_PER_STAGE)
+  }
   letterResponses.value = []
   digitResponses.value = []
   animationCell.value = null
@@ -196,21 +239,26 @@ async function exitExam() {
   if (isActive.value) {
     const confirmed = await systemDialog.confirm({
       title: 'Kết thúc bài thi?',
-      description: 'Bài thi chưa hoàn thành sẽ không được lưu. Bạn có thể tiếp tục bài thi hiện tại nếu chọn Hủy.',
+      description: assigned.value
+        ? 'Bài kiểm tra chưa nộp. Vào lại sẽ phải làm từ đầu (khi cán bộ chưa đóng bài). Nếu cán bộ đóng bài, hệ thống chấm phần bạn đã làm.'
+        : 'Bài thi chưa hoàn thành sẽ không được lưu. Bạn có thể tiếp tục bài thi hiện tại nếu chọn Hủy.',
       confirmText: 'Kết thúc thi',
       cancelText: 'Tiếp tục thi',
       destructive: true,
     })
     if (!confirmed) return
   }
+  stopAutosave()
+  if (assigned.value) void autosave(true)
   clearTimers()
   player.stop()
   state.value = 'ready'
   focusMode.value = false
   document.body.classList.remove('exam-focus-active')
-  void navigateTo('/exam')
+  void navigateTo(assigned.value ? '/account' : '/exam')
 }
 function finishExam() {
+  stopAutosave()
   clearTimers()
   player.stop()
   state.value = 'finished'
@@ -218,9 +266,11 @@ function finishExam() {
   animationCell.value = null
   if (saved || letterResponses.value.length !== QUESTIONS_PER_STAGE || digitResponses.value.length !== QUESTIONS_PER_STAGE) return
   const result = scoreExamResponses(allResponses.value)
+  const durationS = Math.max(1, Math.round((performance.now() - startedAt.value) / 1000))
+  if (assigned.value) void submitAssigned(durationS)
   sessions.record({
     mode: `exam-${mode.value}`,
-    name: `${speedConfig.value.label} · hai đợt`,
+    name: assigned.value ? `Kiểm tra: ${assigned.value.exam.title}` : `${speedConfig.value.label} · hai đợt`,
     kind: 'letters+digits',
     cpm: speed.value,
     groups: QUESTIONS_PER_STAGE * 2,
@@ -230,6 +280,76 @@ function finishExam() {
     ...result,
   })
   saved = true
+}
+// ---- Tự lưu bài làm dở lên máy chủ; cán bộ đóng bài thì hệ thống thu bài, máy học viên dừng ngay.
+const closedByTeacher = ref(false)
+let autosaveTimer: ReturnType<typeof setInterval> | undefined
+let lastSavedKey = ''
+const draftPayload = () => ({
+  assignment_id: assigned.value!.assignment_id,
+  letters: letterResponses.value.map(r => r.answer),
+  digits: digitResponses.value.map(r => r.answer),
+  response_ms: allResponses.value.map(r => r.responseMs || 0),
+  blur_count: blurCount.value,
+  duration_s: Math.max(1, Math.round((performance.now() - startedAt.value) / 1000)),
+})
+async function autosave(force = false) {
+  if (!assigned.value || assignResult.value || state.value === 'ready' || state.value === 'finished') return
+  const p = draftPayload()
+  const key = `${p.letters.join('')}|${p.digits.join('')}|${p.blur_count}`
+  if (!force && key === lastSavedKey) {
+    // Không có câu mới: vẫn hỏi định kỳ để biết bài đã bị đóng chưa (gửi gọn, cách 15 giây).
+    if (Date.now() - lastCheckAt < 15000) return
+  }
+  lastSavedKey = key; lastCheckAt = Date.now()
+  const r = await assignments.progress(p)
+  if (r.closed) onClosedByTeacher(r.result ?? null)
+}
+let lastCheckAt = 0
+function onClosedByTeacher(result: SubmitResult | null) {
+  if (closedByTeacher.value) return
+  closedByTeacher.value = true
+  stopAutosave()
+  clearTimers()
+  player.stop()
+  state.value = 'finished'
+  focusMode.value = false
+  animationCell.value = null
+  document.body.classList.remove('exam-focus-active')
+  if (result) assignResult.value = result
+  else assignError.value = 'Cán bộ đã đóng bài trước khi bạn bắt đầu làm.'
+  saved = true
+}
+function startAutosave() {
+  stopAutosave()
+  lastSavedKey = ''; lastCheckAt = 0; closedByTeacher.value = false
+  autosaveTimer = setInterval(() => { void autosave() }, 5000)
+}
+function stopAutosave() { if (autosaveTimer) clearInterval(autosaveTimer); autosaveTimer = undefined }
+// Lưu ngay sau mỗi câu trả lời (không chờ tới nhịp 5 giây).
+watch(() => allResponses.value.length, () => { if (assigned.value) void autosave() })
+onBeforeUnmount(stopAutosave)
+
+let lastDuration = 0
+async function submitAssigned(durationS: number) {
+  if (!assigned.value) return
+  if (durationS) lastDuration = durationS
+  assignBusy.value = true
+  assignError.value = ''
+  try {
+    const r = await assignments.submit({
+      assignment_id: assigned.value.assignment_id,
+      letters: letterResponses.value.map(r => r.answer),
+      digits: digitResponses.value.map(r => r.answer),
+      response_ms: allResponses.value.map(r => r.responseMs || 0),
+      blur_count: blurCount.value,
+      duration_s: lastDuration,
+    })
+    if (r) assignResult.value = r
+    else assignQueued.value = true
+  } catch (e) {
+    assignError.value = (e as Error).message
+  } finally { assignBusy.value = false }
 }
 function cellClass(cell: ExamCell) {
   return {
@@ -263,10 +383,15 @@ function returnToExamFocus() {
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('morse:exit-focus', onGlobalFocusExit)
+  window.addEventListener('blur', onExamBlur)
+  void loadAssignment()
 })
+watch(assignmentId, () => { void loadAssignment() })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('morse:exit-focus', onGlobalFocusExit)
+  window.removeEventListener('blur', onExamBlur)
+  assignments.activeAssignment.value = null
   document.body.classList.remove('exam-focus-active')
   clearTimers()
   player.stop()
@@ -298,10 +423,23 @@ onBeforeUnmount(() => {
             <div class="rounded-lg border p-4"><div class="text-xs text-muted-foreground">Đợt 2</div><div class="mt-1 font-semibold">30 chữ số 0–9</div><p class="mt-1 text-xs leading-5 text-muted-foreground">Mở sau khi hoàn thành đợt chữ cái.</p></div>
           </div>
           <div class="flex items-start gap-3 rounded-lg bg-muted/50 p-3 text-sm"><ShieldCheck class="mt-0.5 size-4 shrink-0 text-primary" /><p class="leading-6">Bài thi chạy trên thiết bị. Kết quả chỉ được lưu sau khi hoàn thành đủ cả hai đợt; có thể tắt hiệu ứng điền để tập trung.</p></div>
-          <div data-guide="exam-mode-start"><MorseTransportControls state="idle" mode="activity" start-label="Bắt đầu thi" @start="startExam" /></div>
+          <div data-guide="exam-mode-start"><MorseTransportControls v-if="!assignmentId || assignInfo?.exam" state="idle" mode="activity" :start-label="assignmentId ? 'Bắt đầu làm bài kiểm tra' : 'Bắt đầu thi'" @start="startExam" /></div>
         </CardContent>
       </Card>
-      <Card>
+      <Card v-if="assignmentId" class="border-primary/40">
+        <CardHeader><CardTitle>Bài kiểm tra được giao</CardTitle><CardDescription>Cán bộ trung đội đã đặt sẵn đề và tốc độ. Kết quả gửi thẳng cho cán bộ.</CardDescription></CardHeader>
+        <CardContent class="flex flex-col gap-3 text-sm">
+          <template v-if="assignInfo?.exam">
+            <div class="font-semibold">{{ assignInfo.exam.title }}</div>
+            <div class="flex justify-between"><span class="text-muted-foreground">Tốc độ</span><span class="font-mono">{{ assignInfo.exam.speed }} chữ/phút</span></div>
+            <div class="flex justify-between"><span class="text-muted-foreground">Số ký tự</span><span class="font-mono">{{ assignInfo.exam.per_stage }} + {{ assignInfo.exam.per_stage }}</span></div>
+            <p class="text-xs leading-5 text-muted-foreground">Không rời khỏi cửa sổ trong lúc làm bài: số lần chuyển cửa sổ được ghi lại.</p>
+          </template>
+          <p v-if="assignError" class="rounded-md bg-destructive/10 p-3 text-destructive">{{ assignError }}</p>
+          <p v-if="assignBusy" class="text-muted-foreground">Đang tải đề…</p>
+        </CardContent>
+      </Card>
+      <Card v-else>
         <CardHeader><CardTitle>Thiết lập</CardTitle><CardDescription>Chọn tốc độ trong khoảng cho phép của cấp độ.</CardDescription></CardHeader>
         <CardContent class="flex flex-col gap-5">
           <div class="flex flex-col gap-2">
@@ -334,7 +472,7 @@ onBeforeUnmount(() => {
         <div class="flex flex-wrap items-center gap-2">
           <Button v-if="isRunning && !focusMode" size="sm" variant="outline" @click="returnToExamFocus">Vào chế độ tập trung</Button>
           <MorseTransportControls v-if="isRunning" :state="state === 'paused' ? 'paused' : 'playing'" mode="activity" size="sm" pause-label="Tạm dừng" resume-label="Tiếp tục" stop-label="Kết thúc thi" @pause="pauseExam" @resume="resumeExam" @stop="exitExam" />
-          <MorseTransportControls v-else-if="state === 'finished'" state="finished" size="sm" restart-label="Thi lại" @start="startExam" />
+          <MorseTransportControls v-else-if="state === 'finished' && !assigned" state="finished" size="sm" restart-label="Thi lại" @start="startExam" />
         </div>
       </div>
 
@@ -346,6 +484,20 @@ onBeforeUnmount(() => {
         <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-primary transition-[width] duration-300" :style="{ width: `${stageProgress}%` }" /></div>
       </div>
 
+      <div v-if="state === 'finished' && assigned" class="rounded-xl border p-5" :class="assignResult ? 'border-primary/40 bg-primary/5' : assignQueued ? 'border-amber-500/40 bg-amber-500/5' : 'bg-card'">
+        <div class="text-sm font-semibold">{{ assigned.exam.title }}</div>
+        <p v-if="assignResult?.auto" class="mt-2 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+          <span class="mt-0.5">⏱</span><span><b>Cán bộ đã đóng bài — hệ thống đã thu bài và chấm.</b> Bạn đã làm {{ assignResult.answered ?? 0 }}/60 câu; câu chưa làm được tính sai.</span>
+        </p>
+        <div v-if="assignResult" class="mt-2 flex flex-wrap items-baseline gap-x-6 gap-y-1">
+          <span>Điểm <b class="font-mono text-3xl">{{ Number(assignResult.score).toFixed(1) }}</b><span class="text-muted-foreground"> / 10</span></span>
+          <span>Xếp loại <b class="text-lg">{{ assignResult.gradeLabel || gradeLabel(assignResult.grade) }}</b></span>
+          <span class="text-sm text-muted-foreground">Đã gửi kết quả cho cán bộ trung đội.</span>
+        </div>
+        <p v-else-if="assignQueued" class="mt-2 text-sm">Đang mất mạng: bài làm đã được lưu trên máy và <b>sẽ tự gửi</b> khi có mạng trở lại. Đừng đăng xuất trước khi gửi xong.</p>
+        <p v-else-if="assignBusy" class="mt-2 text-sm text-muted-foreground">Đang gửi bài…</p>
+        <div v-else-if="assignError" class="mt-2 flex flex-wrap items-center gap-3 text-sm text-destructive">{{ assignError }}<Button size="sm" variant="outline" @click="submitAssigned(0)">Gửi lại</Button></div>
+      </div>
       <div v-if="state === 'finished'" class="grid gap-3 sm:grid-cols-4">
         <div class="rounded-lg border bg-card p-4"><div class="text-xs text-muted-foreground">Độ chính xác</div><div class="mt-1 font-mono text-2xl font-semibold">{{ Math.round(metrics.acc * 100) }}%</div></div>
         <div class="rounded-lg border bg-card p-4"><div class="text-xs text-muted-foreground">Đúng</div><div class="mt-1 font-mono text-2xl font-semibold">{{ metrics.correct }}<span class="text-sm font-normal text-muted-foreground"> / 60</span></div></div>

@@ -28,14 +28,14 @@ function generate() {
   const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789'
   cfg.value.code = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => alphabet[b % alphabet.length]).join('')
 }
-async function sync() { if (!(await syncNow())) push('Chưa đồng bộ được (xem trạng thái).') }
+async function sync() { if (!(await syncNow())) push('Chưa đồng bộ được (xem trạng thái).', 'warn') }
 const exportFile = () => saveFile('morse-sao-luu-' + new Date().toISOString().slice(0, 10) + '.json', new Blob([exportJSON()], { type: 'application/json' }))
 async function importFile(e: Event) {
   const el = e.target as HTMLInputElement
   const f = el.files?.[0]
   el.value = ''
   if (!f) return
-  try { push(`Đã nhập ${importJSON(await f.text())} bản ghi mới từ tệp.`, 'ok') } catch (err) { push((err as Error).message) }
+  try { push(`Đã nhập ${importJSON(await f.text())} bản ghi mới từ tệp.`, 'ok') } catch (err) { push((err as Error).message, 'error') }
 }
 </script>
 

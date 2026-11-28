@@ -30,6 +30,16 @@ export default defineNuxtConfig({
     r2AccessKeyId: '',
     r2SecretAccessKey: '',
     r2BucketName: '',
+    // Supabase: service role key CHỈ ở server (NUXT_SUPABASE_SERVICE_ROLE_KEY).
+    supabaseServiceRoleKey: '',
+    public: {
+      // Tài khoản đơn vị đăng nhập bằng tên đăng nhập; Supabase cần email nên dùng email nội bộ không gửi thư.
+      // Công khai được: trình duyệt tự ghép <tên>@<miền> để đăng nhập thẳng với Supabase.
+      accountEmailDomain: 'tk.example.com',
+      // NUXT_PUBLIC_SUPABASE_URL / NUXT_PUBLIC_SUPABASE_ANON_KEY: công khai được (được RLS bảo vệ).
+      supabaseUrl: '',
+      supabaseAnonKey: '',
+    },
   },
   devtools: { enabled: false },
   modules: ['@pinia/nuxt', '@vite-pwa/nuxt'],

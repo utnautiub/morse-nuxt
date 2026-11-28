@@ -17,11 +17,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'morse-tc-'))
 const lines = ['export {}', 'declare global {']
 const seen = new Set()
 const add = (name, file) => { if (seen.has(name)) return; seen.add(name); lines.push(`  const ${name}: typeof import('${file.replace(/\.ts$/, '').replace(/\\/g, '/')}')['${name}']`) }
-const VUE = 'ref computed reactive watch onMounted onBeforeUnmount onScopeDispose nextTick toRaw useId'.split(' ')
+const VUE = 'ref shallowRef computed reactive watch onMounted onBeforeUnmount onScopeDispose nextTick toRaw useId'.split(' ')
 VUE.forEach(n => { seen.add(n); lines.push(`  const ${n}: typeof import('vue')['${n}']`) })
 lines.push('  type Ref<T = any> = import("vue").Ref<T>')
 lines.push('  const defineStore: typeof import("pinia")["defineStore"]')
-lines.push('  const useNuxtApp: () => any', '  const useState: <T>(key: string, init: () => T) => import("vue").Ref<T>', '  const navigateTo: (p: string) => any', '  const defineNuxtPlugin: (x: any) => any', '  const useRoute: () => any', '  const useHead: (x: any) => void')
+lines.push('  const useNuxtApp: () => any', '  const useState: <T>(key: string, init: () => T) => import("vue").Ref<T>', '  const navigateTo: (p: string) => any', '  const defineNuxtPlugin: (x: any) => any', '  const useRoute: () => any', '  const useHead: (x: any) => void', '  const useRuntimeConfig: () => any', '  const $fetch: any', '  const useRouter: () => any')
 for (const dir of ['composables', 'stores']) for (const f of walk(path.join(APP, dir)).filter(f => f.endsWith('.ts')))
   for (const m of fs.readFileSync(f, 'utf8').matchAll(/^export\s+(?:async\s+)?(?:function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm)) add(m[1], f)
 for (const f of fs.readdirSync(path.join(APP, 'utils')).filter(f => f.endsWith('.ts'))) for (const m of fs.readFileSync(path.join(APP, 'utils', f), 'utf8').matchAll(/^export\s+(?:async\s+)?(?:function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm)) add(m[1], path.join(APP, 'utils', f))
