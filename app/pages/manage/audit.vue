@@ -53,6 +53,9 @@ const rows = computed<Entry[]>(() => {
     && (!needle || [r.actor?.full_name, r.actor?.username, r.target, LABEL[r.action], summary(r.detail)].some(x => x?.toLowerCase().includes(needle))))
 })
 
+// Phân trang bảng (dùng chung TablePager)
+const { rows: pageRows, page, size: pageSize, total: pageTotal, pageCount } = usePaged(rows, { key: 'audit' })
+watch([q, kind], () => { page.value = 1 })
 // Chi tiết
 const open = ref(false)
 const current = ref<Entry | null>(null)
@@ -78,7 +81,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString('vi-VN', { dateStyle: 
           <tbody>
             <TableSkeleton v-if="pending" :cols="6" :rows="8" />
             <template v-else>
-              <tr v-for="r in rows" :key="r.id" class="cursor-pointer" tabindex="0" @click="show(r)" @keydown.enter="show(r)">
+              <tr v-for="r in pageRows" :key="r.id" class="cursor-pointer" tabindex="0" @click="show(r)" @keydown.enter="show(r)">
                 <td class="whitespace-nowrap font-mono text-xs text-muted-foreground">{{ new Date(r.at).toLocaleString('vi-VN') }}</td>
                 <td class="font-medium">{{ r.actor?.full_name || r.actor?.username || '—' }}</td>
                 <td><span class="inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium" :class="tone(r.action)">{{ LABEL[r.action] || r.action }}</span></td>
@@ -91,6 +94,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString('vi-VN', { dateStyle: 
           </tbody>
         </table>
       </div>
+      <TablePager v-model:page="page" v-model:size="pageSize" :total="pageTotal" :page-count="pageCount" unit="thao tác" />
     </Card>
 
     <Dialog v-model:open="open" title="Chi tiết thao tác" :description="current ? fmt(current.at) : ''">

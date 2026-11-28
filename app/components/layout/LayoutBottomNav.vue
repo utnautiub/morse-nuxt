@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { Ellipsis } from '@lucide/vue'
-import { BOTTOM } from '~/config/navigation'
+
+// 5 mục đầu theo thứ tự người dùng tự sắp xếp (Giao diện → Sắp xếp thanh điều hướng)
+const navOrder = useNavOrder()
+const bottomItems = computed(() => navOrder.bottom.value.map(i => ({ to: i.to, label: i.short, icon: i.icon, match: i.match })))
 
 const route = useRoute()
-const isMobile = useMobile(760)
+// Dưới 768px: thanh dưới; từ 768px trở lên đã có thanh ngang trên cùng (không để khoảng giữa thiếu điều hướng)
+const isMobile = useMobile(767)
 const emit = defineEmits<{ (e: 'more'): void }>()
 const navRef = ref<HTMLElement | null>(null)
 
@@ -176,10 +180,10 @@ function onPointerUp(event: PointerEvent) {
   if (suppressTimer) clearTimeout(suppressTimer)
   suppressTimer = setTimeout(() => { suppressClick.value = false }, 500)
 
-  if (index === BOTTOM.length) {
+  if (index === bottomItems.value.length) {
     emit('more')
-  } else if (index >= 0 && BOTTOM[index]) {
-    const nextPath = BOTTOM[index]!.to
+  } else if (index >= 0 && bottomItems.value[index]) {
+    const nextPath = bottomItems.value[index]!.to
     if (route.path !== nextPath) void navigateTo(nextPath)
   }
   resetGesture(220)
@@ -222,7 +226,7 @@ onBeforeUnmount(() => {
       <span class="nav-liquid-highlight" />
     </span>
     <NuxtLink
-      v-for="(b, index) in BOTTOM"
+      v-for="(b, index) in bottomItems"
       :key="b.to"
       :data-nav-index="index"
       :to="b.to"
@@ -240,7 +244,7 @@ onBeforeUnmount(() => {
       type="button"
       data-nav-index="5"
       class="mobile-bottom-tab flex flex-col items-center justify-center font-medium"
-      :class="{ 'is-preview': isDragging && previewIndex === BOTTOM.length }"
+      :class="{ 'is-preview': isDragging && previewIndex === bottomItems.length }"
       aria-label="Mở menu đầy đủ"
       @click="emit('more')"
     >

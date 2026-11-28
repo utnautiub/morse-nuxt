@@ -52,7 +52,7 @@ test.describe('Theo dõi học viên trực tiếp', () => {
     await td.page.goto('/manage')
     await td.page.getByRole('link', { name: 'Trần Minh Bảo' }).click()
     await expect(td.page.getByRole('heading', { name: 'Trần Minh Bảo' })).toBeVisible()
-    await expect(td.page.getByText('Lịch sử luyện tập gần đây')).toBeVisible()
+    await expect(td.page.getByText('Lịch sử luyện tập', { exact: true })).toBeVisible()
     await expect(td.page.locator('table.data-table tbody tr').first()).not.toContainText('Chưa có buổi luyện')
     expect(td.errors).toEqual([])
     await td.ctx.close()

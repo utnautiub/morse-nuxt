@@ -128,3 +128,36 @@ test.describe('Quản lý tài khoản', () => {
     await other.close(); await ctx.close()
   })
 })
+
+test.describe('Phân trang bảng', () => {
+  test('danh sách tài khoản dài: chia trang, chuyển trang, đổi số dòng (nhớ lựa chọn)', async ({ browser }) => {
+    const { ctx, page, errors } = await loginAs(browser, 'admin')
+    await page.goto('/manage/accounts')
+    // Bỏ lọc "Cán bộ đại đội" để xem toàn tiểu đoàn
+    await page.getByRole('combobox').filter({ hasText: 'Cán bộ đại đội' }).click()
+    await page.getByRole('option', { name: 'Mọi vai trò' }).click()
+    const rows = page.locator('table.data-table tbody tr')
+    const pager = page.getByRole('navigation', { name: 'Phân trang' })
+    const total = Number((await page.getByText(/\d+ tài khoản$/).first().innerText()).match(/(\d+) tài khoản/)?.[1] ?? 0)
+    test.skip(total <= 20, 'Cần hơn 20 tài khoản để thử phân trang')
+    await expect(pager).toContainText(`1–20 / ${total}`)
+    await expect(rows).toHaveCount(20)
+    await pager.getByRole('button', { name: 'Trang 2' }).click()
+    await expect(pager).toContainText(`21–${Math.min(40, total)}`)
+    await expect(pager.getByRole('button', { name: 'Trang 2' })).toHaveAttribute('aria-current', 'page')
+    // Đổi số dòng mỗi trang → về trang 1, và được nhớ khi quay lại
+    await pager.getByRole('combobox', { name: 'Số dòng mỗi trang' }).click()
+    await page.getByRole('option', { name: '10 tài khoản' }).click()
+    await expect(rows).toHaveCount(10)
+    await expect(pager).toContainText(`1–10 / ${total}`)
+    // Tìm kiếm → về trang 1, ít kết quả thì ẩn thanh phân trang
+    await page.getByPlaceholder('Tìm họ tên, tên đăng nhập…').fill('e2e.hv1')
+    await expect(pager).toHaveCount(0)
+    await page.reload()
+    await page.getByRole('combobox').filter({ hasText: 'Cán bộ đại đội' }).click()
+    await page.getByRole('option', { name: 'Mọi vai trò' }).click()
+    await expect(rows).toHaveCount(10)
+    expect(errors).toEqual([])
+    await ctx.close()
+  })
+})

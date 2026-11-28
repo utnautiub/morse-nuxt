@@ -32,19 +32,37 @@ export const isInternalEmail = (email: string | undefined, event?: H3Event) => !
 
 export interface AuthContext { userId: string; profile: Profile }
 
+/*
+ * Bộ nhớ đệm xác thực ngắn hạn (20 giây, trong một tiến trình máy chủ): các lần gọi API liên tiếp của cùng
+ * một phiên khỏi phải hỏi Supabase 2 lượt (xác thực token + đọc hồ sơ) mỗi lần. Khi sửa hồ sơ / khóa / đổi
+ * mật khẩu thì gọi `forgetAuth()` để hiệu lực ngay.
+ */
+const AUTH_TTL = 20_000
+const authCache = new Map<string, { ctx: AuthContext; at: number }>()
+export function forgetAuth(userId?: string) {
+  if (!userId) { authCache.clear(); return }
+  for (const [k, v] of authCache) if (v.ctx.userId === userId) authCache.delete(k)
+}
+
 /** Đọc Bearer token, xác thực với Supabase và nạp hồ sơ. */
 export async function requireUser(event: H3Event, roles?: AppRole[]): Promise<AuthContext> {
   const header = getHeader(event, 'authorization') || ''
   const token = header.startsWith('Bearer ') ? header.slice(7) : ''
   if (!token) throw createError({ statusCode: 401, statusMessage: 'Chưa đăng nhập.' })
-  const sb = supabaseAdmin(event)
-  const { data, error } = await sb.auth.getUser(token)
-  if (error || !data.user) throw createError({ statusCode: 401, statusMessage: 'Phiên đăng nhập hết hạn.' })
-  const { data: profile } = await sb.from('profiles').select('*').eq('id', data.user.id).maybeSingle<Profile>()
-  if (!profile) throw createError({ statusCode: 403, statusMessage: 'Tài khoản chưa có hồ sơ.' })
-  if (profile.disabled) throw createError({ statusCode: 403, statusMessage: 'Tài khoản đã bị khóa.' })
-  if (roles && !roles.includes(profile.role)) throw createError({ statusCode: 403, statusMessage: 'Không có quyền thực hiện thao tác này.' })
-  return { userId: data.user.id, profile }
+  let ctx = authCache.get(token)?.at && Date.now() - authCache.get(token)!.at < AUTH_TTL ? authCache.get(token)!.ctx : null
+  if (!ctx) {
+    const sb = supabaseAdmin(event)
+    const { data, error } = await sb.auth.getUser(token)
+    if (error || !data.user) throw createError({ statusCode: 401, statusMessage: 'Phiên đăng nhập hết hạn.' })
+    const { data: profile } = await sb.from('profiles').select('*').eq('id', data.user.id).maybeSingle<Profile>()
+    if (!profile) throw createError({ statusCode: 403, statusMessage: 'Tài khoản chưa có hồ sơ.' })
+    ctx = { userId: data.user.id, profile }
+    if (authCache.size > 500) authCache.clear()
+    authCache.set(token, { ctx, at: Date.now() })
+  }
+  if (ctx.profile.disabled) throw createError({ statusCode: 403, statusMessage: 'Tài khoản đã bị khóa.' })
+  if (roles && !roles.includes(ctx.profile.role)) throw createError({ statusCode: 403, statusMessage: 'Không có quyền thực hiện thao tác này.' })
+  return ctx
 }
 
 /** Danh sách id trung đội mà cán bộ được thao tác (admin: mọi trung đội). */

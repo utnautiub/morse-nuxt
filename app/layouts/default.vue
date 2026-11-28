@@ -45,10 +45,10 @@ watch(() => route.path, (p) => {
       <slot />
       <footer v-if="!isChatPage" class="mt-16 flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-[11px] text-muted-foreground">
         <span class="font-mono uppercase tracking-[0.15em]">Morse</span>
-        <span>Luyện tín hiệu tập trung · Có thể dùng khi không có mạng</span>
+        <span>Huấn luyện thu tín hiệu báo Morse</span>
       </footer>
     </main>
-    <LayoutBottomNav v-if="!isChatPage && !isAdmin" class="lg:hidden" @more="drawer = true" />
+    <LayoutBottomNav v-if="!isChatPage && !isAdmin" class="md:hidden" @more="drawer = true" />
     <LayoutDrawer v-model:open="drawer" />
     <!-- Cán bộ: khu quản lý gọn, không có nút nổi che bảng (trợ giúp đã có nút ? trên thanh trên cùng) -->
     <template v-if="!isAdmin">
@@ -61,5 +61,6 @@ watch(() => route.path, (p) => {
   <SettingsDialog />
   <AccountWatcher />
   <SystemDialogHost />
+  <LayoutNavOrderDialog />
   <Toaster />
 </template>

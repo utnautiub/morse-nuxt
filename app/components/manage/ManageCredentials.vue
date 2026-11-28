@@ -23,6 +23,8 @@ async function load(action = 'list', ids?: string[]) {
   loading.value = true
   try { rows.value = await authFetch<Cred[]>('/api/manage/users/credentials', { action, unit_id: unit.value.replace(/^c:/, ''), ids }) } catch (e) { push((e as Error).message, 'error') } finally { loading.value = false }
 }
+// Phân trang bảng (dùng chung TablePager)
+const { rows: pageRows, page, size: pageSize, total: pageTotal, pageCount } = usePaged(rows, { key: 'creds' })
 watch(open, (v) => { if (v) { unit.value = props.defaultUnit ?? ''; void load() } })
 watch(unit, () => { if (open.value) void load() })
 
@@ -95,7 +97,7 @@ async function copy(r: Cred) {
           <thead class="sticky top-0 z-10"><tr><th>Họ và tên</th><th>Tên đăng nhập</th><th>Mật khẩu tạm</th><th class="w-24" /></tr></thead>
           <tbody>
             <TableSkeleton v-if="loading && !rows.length" :cols="4" :rows="4" />
-            <tr v-for="r in rows" v-else :key="r.id">
+            <tr v-for="r in pageRows" v-else :key="r.id">
               <td><div class="font-semibold">{{ r.full_name }}</div><div class="text-xs text-muted-foreground">{{ r.unit }}</div></td>
               <td class="font-mono">{{ r.username }}</td>
               <td><span v-if="r.password" class="rounded bg-muted px-2 py-1 font-mono font-semibold tracking-wide">{{ r.password }}</span><span v-else class="text-xs text-amber-700 dark:text-amber-400">Không còn lưu</span></td>
@@ -108,6 +110,7 @@ async function copy(r: Cred) {
           </tbody>
         </table>
       </div>
+      <TablePager v-model:page="page" v-model:size="pageSize" :total="pageTotal" :page-count="pageCount" unit="tài khoản" />
 
       <div class="flex flex-wrap justify-end gap-2">
         <Button variant="outline" :disabled="!withPw.length" @click="printSlips"><Printer />In phiếu phát ({{ withPw.length }})</Button>

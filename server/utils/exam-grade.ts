@@ -43,7 +43,9 @@ export async function gradeAndSave(event: H3Event, a: ExamAssignment, input: Exa
   const patch: Record<string, unknown> = {
     status: 'submitted', submitted_at: new Date().toISOString(), auto_submitted: auto,
     score, acc: Math.round(r.acc * 10000) / 10000, correct: r.correct, wrong: r.wrong + r.missed, n: r.n, grade: grade.id,
-    per: r.per, conf: r.conf, responses: rows, blur_count: input.blur_count, duration_s: input.duration_s || null,
+    // KHÔNG lưu đáp án vào bài làm (học viên đọc được bài của mình ⇒ lộ đề cho người đang làm). Chỉ lưu câu trả lời;
+    // đáp án ghép lại ở server (/api/exams/result) từ exam_keys khi được phép xem.
+    per: r.per, conf: r.conf, responses: rows.map(x => ({ answer: x.answer, responseMs: x.responseMs })), blur_count: input.blur_count, duration_s: input.duration_s || null,
   }
   const save = (p: Record<string, unknown>) => sb.from('exam_assignments').update(p).eq('id', a.id).eq('status', 'started').select('id')
   let { data, error } = await save(patch)

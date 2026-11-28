@@ -95,4 +95,58 @@ test.describe('Kiểm tra (giao bài → làm → đóng bài/thu bài → chấ
     expect(dl.suggestedFilename()).toMatch(/^bang-diem-.*\.xlsx$/)
     await td.ctx.close()
   })
+
+  test('xem lại chi tiết bài: học viên xem bài mình (đáp án ẩn tới khi đóng bài), cán bộ xem đủ', async ({ browser }) => {
+    const { data: ex } = await db().from('exams').select('id').eq('title', 'E2E chấm điểm').order('created_at', { ascending: false }).limit(1).single()
+    const { data: asg } = await db().from('exam_assignments').select('id, responses').eq('exam_id', ex!.id).eq('user_id', U('hv2').id).single()
+    // Bài làm lưu trong CSDL KHÔNG chứa đáp án (học viên đọc được dòng của mình)
+    expect(JSON.stringify(asg!.responses)).not.toContain('target')
+    const hvApi = await apiAs('hv2')
+    const { data: own } = await hvApi.sb.from('exam_assignments').select('*').eq('id', asg!.id).single()
+    expect(JSON.stringify(own)).not.toContain('target')
+
+    // API: học viên khi bài còn mở → không có đối chiếu; người khác → 404; cán bộ → đủ 60 câu
+    const mine = await hvApi.call<{ answers: unknown; key_hidden: boolean; result: { score: number } }>('/api/exams/result', { assignment_id: asg!.id })
+    expect(mine.status).toBe(200)
+    expect(mine.data.answers).toBeNull()
+    expect(mine.data.key_hidden).toBe(true)
+    expect((await (await apiAs('hv1')).call('/api/exams/result', { assignment_id: asg!.id })).status).toBe(404)
+    expect((await (await apiAs('td2')).call('/api/exams/result', { assignment_id: asg!.id })).status).toBe(404)
+    const full = await (await apiAs('td1')).call<{ answers: { letters: { ok: boolean }[]; digits: { ok: boolean }[] } }>('/api/exams/result', { assignment_id: asg!.id })
+    expect(full.data.answers!.letters).toHaveLength(30)
+    expect(full.data.answers!.digits.filter(x => !x.ok)).toHaveLength(15)
+
+    // Giao diện học viên: bấm bài trong "Kết quả kiểm tra"
+    const hv = await loginAs(browser, 'hv2')
+    await hv.page.goto('/account')
+    await hv.page.getByRole('button', { name: 'Xem chi tiết E2E chấm điểm' }).click()
+    const dlg = hv.page.getByRole('dialog', { name: 'E2E chấm điểm' })
+    await expect(dlg).toContainText('7.5')
+    await expect(dlg).toContainText('Khá')
+    await expect(dlg).toContainText('sau khi cán bộ đóng bài')
+    await expect(dlg.getByText('Chữ số', { exact: true })).toHaveCount(0)
+
+    // Giao diện cán bộ: nút "Xem bài làm" trong bảng kết quả
+    const td = await loginAs(browser, 'td1')
+    await td.page.goto(`/manage/exams/${ex!.id}`)
+    await td.page.getByRole('button', { name: 'Xem bài làm của Trần Minh Bảo' }).click()
+    const tdDlg = td.page.getByRole('dialog', { name: 'E2E chấm điểm' })
+    await expect(tdDlg.getByText('Chữ số', { exact: true })).toBeVisible()
+    await expect(tdDlg).toContainText('sai / bỏ trống 15/30')
+    await tdDlg.getByRole('button', { name: 'Đóng' }).first().click()
+
+    // Đóng bài → học viên thấy bảng đối chiếu
+    await td.page.getByRole('button', { name: 'Đóng bài', exact: true }).click()
+    await td.page.getByRole('button', { name: 'Đóng bài & chấm' }).click()
+    await expect(td.page.getByRole('button', { name: 'Mở lại' })).toBeVisible()
+    await hv.page.reload()
+    await hv.page.getByRole('button', { name: 'Xem chi tiết E2E chấm điểm' }).click()
+    await expect(hv.page.getByRole('dialog', { name: 'E2E chấm điểm' }).getByText('Chữ số', { exact: true })).toBeVisible()
+    // Hồ sơ học viên (cán bộ) cũng mở được chi tiết
+    await td.page.goto(`/manage/student/${U('hv2').id}`)
+    await td.page.getByRole('button', { name: 'Xem chi tiết E2E chấm điểm' }).click()
+    await expect(td.page.getByRole('dialog', { name: 'E2E chấm điểm' })).toContainText('7.5')
+    expect(hv.errors).toEqual([]); expect(td.errors).toEqual([])
+    await hv.ctx.close(); await td.ctx.close()
+  })
 })

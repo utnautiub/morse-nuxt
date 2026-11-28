@@ -78,4 +78,27 @@ export async function expectNoHorizontalOverflow(page: Page) {
   expect.soft(over, 'Trang bị tràn ngang').toBeLessThanOrEqual(1)
 }
 
+/**
+ * Các phần tử trên thanh trên cùng có đè lên nhau không (chữ chồng chữ khi thiếu chỗ).
+ * Trả danh sách cặp bị chồng, VD ["Huấn luyện ↔ 15 chữ/phút"].
+ */
+export async function headerOverlaps(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const header = document.querySelector('header.site-header')
+    if (!header) return []
+    const items = [...header.querySelectorAll<HTMLElement>('a, button, .font-mono, .brand-copy')]
+      .filter((el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.display !== 'none' && !el.closest('[role="menu"], [role="dialog"], .header-popover') })
+    const name = (el: HTMLElement) => (el.getAttribute('aria-label') || el.innerText || el.className).trim().replace(/\s+/g, ' ').slice(0, 30)
+    const out: string[] = []
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const a = items[i]!, b = items[j]!
+      if (a.contains(b) || b.contains(a)) continue
+      const r = a.getBoundingClientRect(), q = b.getBoundingClientRect()
+      const w = Math.min(r.right, q.right) - Math.max(r.left, q.left), h = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top)
+      if (w > 2 && h > 2) out.push(`${name(a)} ↔ ${name(b)}`)
+    }
+    return out
+  })
+}
+
 export const test = base

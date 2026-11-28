@@ -5554,7 +5554,7 @@ body.mobile-menu-open {
   display: none !important;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .layout-bottom-nav {
     display: grid !important;
   }
@@ -5838,7 +5838,7 @@ body.mobile-menu-open {
   }
 }
 
-@media (min-width: 761px) {
+@media (min-width: 768px) {
 
   /* Make the mobile tab bar impossible to display over desktop content. */
   body:not(.reflex-focus-active) .layout-bottom-nav {
@@ -8655,4 +8655,22 @@ body.training-focus-active main.app-main>*:not(footer) {
   .filter-bar > *, .filter-bar > * > .select-trigger { width: 100% !important; min-width: 0; }
   .filter-bar > button:last-child:nth-child(even) { grid-column: 1 / -1; }
   .filter-bar > .filter-search { grid-column: 1 / -1; }
+}
+
+/* Thanh phân trang dưới bảng (TablePager) */
+.table-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; border-top: 1px solid hsl(var(--border)); padding: .75rem 1rem; }
+@media (max-width: 639px) { .table-pager { justify-content: center; } .table-pager > p { width: 100%; text-align: center; } }
+
+/* Thanh trên cùng khi phải thu gọn tối đa: mục điều hướng sát nhau hơn */
+.site-header-inner.is-squeezed { gap: .75rem; }
+.site-header-inner.is-squeezed .nav-link { padding-inline: .55rem; }
+.header-popover.more-popover { width: 15rem; left: 0; right: auto; }
+
+/* Nút tài khoản: có tên → ảnh lệch trái một chút; chỉ còn ảnh (điện thoại / thanh thu gọn) → ô vuông, ảnh ở giữa */
+.account-chip .account-chip-avatar { margin-left: -.25rem; border-radius: .45rem; }
+.account-chip.is-icon { width: 38px; padding: 0; }
+.account-chip.is-icon .account-chip-avatar { margin-left: 0; }
+@media (max-width: 639px) {
+  .account-chip { width: 35px; min-width: 35px; padding: 0; }
+  .account-chip .account-chip-avatar { margin-left: 0; }
 }

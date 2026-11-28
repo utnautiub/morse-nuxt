@@ -53,11 +53,13 @@ test.describe('Phân quyền', () => {
   test('API: đại đội quản lý trung đội + học viên của mình, không vượt phạm vi', async () => {
     const dd = await apiAs('company')
     // Được: tạo học viên / cán bộ trung đội trong đại đội mình, sửa học viên, lập + xóa trung đội của mình
-    const mk = await dd.call<{ id: string }>('/api/manage/users/create', { full_name: 'Phan Văn Tạm', role: 'student', unit_id: S().platoonIds[1] })
+    // (tài khoản tạm: không đặt lại mật khẩu tài khoản test dùng chung, kẻo các kịch bản sau không đăng nhập được)
+    const mk = await dd.call<{ id: string }>('/api/manage/users/create', { full_name: 'Phan Văn Tạm', role: 'platoon', unit_id: S().platoonIds[1] })
     expect(mk.status).toBe(200)
+    expect((await dd.call('/api/manage/users/update', { id: mk.data.id, action: 'reset-password' })).status).toBe(200)
+    expect((await dd.call('/api/manage/users/update', { id: mk.data.id, role: 'student', unit_id: S().platoonIds[0] })).status).toBe(200)
     await db().auth.admin.deleteUser(mk.data.id)
     expect((await dd.call('/api/manage/users/update', { id: U('hv1').id, full_name: U('hv1').full_name })).status).toBe(200)
-    expect((await dd.call('/api/manage/users/update', { id: U('td2').id, action: 'reset-password' })).status).toBe(200)
     const pl = await dd.call<{ id: string }>('/api/manage/units', { action: 'create', kind: 'platoon', name: 'TĐ Kiểm thử tạm' })
     expect(pl.status).toBe(200)
     expect((await dd.call('/api/manage/units', { action: 'delete', id: pl.data.id })).status).toBe(200)

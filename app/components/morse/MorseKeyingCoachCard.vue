@@ -5,7 +5,7 @@ import { requestPersonalKeying } from '~/utils/gemini-personal'
 import { localKeyingAdvice, summarizeKeying, type KeyingSource } from '~/utils/keying-coach'
 import type { KeyingAnalysis } from '~/utils/morse'
 
-/** Lời khuyên ngoại tuyến (luôn có) và nhận xét của AI (tùy chọn, chỉ gửi bản tóm tắt số liệu sau khi người dùng đồng ý). */
+/** Lời khuyên tự động (luôn có) và nhận xét của AI (tùy chọn, chỉ gửi bản tóm tắt số liệu sau khi người dùng đồng ý). */
 const props = defineProps<{ analysis: KeyingAnalysis; source: KeyingSource }>()
 
 const aiConsent = useAiConsent()
@@ -37,7 +37,7 @@ async function ensureConsent(): Promise<boolean> {
     confirmText: 'Đồng ý và tiếp tục',
     cancelText: 'Để sau',
   })
-  if (!accepted) { notice.value = 'Chưa gửi dữ liệu nào. Bạn vẫn dùng được lời khuyên ngoại tuyến.'; return false }
+  if (!accepted) { notice.value = 'Chưa gửi dữ liệu nào. Bạn vẫn dùng được lời khuyên tự động.'; return false }
   aiConsent.setEnabled(true)
   return true
 }
@@ -59,7 +59,7 @@ async function askAi() {
       ? `Nhận xét do ${response.model} tạo; key cá nhân không đi qua máy chủ ứng dụng.`
       : `Đã nhận xét bằng AI demo (${response.model || 'model mặc định của website'}). Có thể tiếp tục dùng; áp dụng giới hạn tốc độ chung.`
   } catch (error: unknown) {
-    notice.value = `${errorMessage(error, 'Chưa gọi được Gemini.')} Lời khuyên ngoại tuyến vẫn dùng được.`
+    notice.value = `${errorMessage(error, 'Chưa gọi được Gemini.')} Lời khuyên tự động vẫn dùng được.`
   } finally {
     busy.value = false
   }

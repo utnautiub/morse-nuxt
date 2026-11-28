@@ -172,8 +172,8 @@ async function askAi() {
       : `Đã giải thích bằng AI demo (${response.model || 'model mặc định của website'}). Có thể tiếp tục hỏi; áp dụng giới hạn tốc độ chung.`
   } catch (error: unknown) {
     if (!localExplanation.value) explainOffline()
-    const fallback = 'Chưa gọi được Gemini. Gợi ý ngoại tuyến vẫn có thể sử dụng.'
-    notice.value = `${getAiErrorMessage(error, fallback)} Gợi ý ngoại tuyến vẫn có thể sử dụng.`
+    const fallback = 'Chưa gọi được Gemini. Gợi ý tự động vẫn có thể sử dụng.'
+    notice.value = `${getAiErrorMessage(error, fallback)} Gợi ý tự động vẫn có thể sử dụng.`
   } finally {
     explanationBusy.value = false
   }
@@ -213,7 +213,7 @@ async function improvePlan() {
   } catch (error: unknown) {
     aiPlan.value = null
     aiPlanFocus.value = []
-    notice.value = `${getAiErrorMessage(error, 'Gemini chưa trả về kế hoạch hợp lệ.')} Kế hoạch ngoại tuyến bên dưới vẫn dùng được.`
+    notice.value = `${getAiErrorMessage(error, 'Gemini chưa trả về kế hoạch hợp lệ.')} Kế hoạch tự động bên dưới vẫn dùng được.`
   } finally {
     planBusy.value = false
   }
@@ -391,7 +391,7 @@ function labelForKind(kind: PracticeStep['kind']) {
           <div class="eyebrow">GIAI ĐOẠN 02</div>
           <h2 class="mt-1 text-lg font-semibold tracking-tight">Giải thích lỗi và cách sửa</h2>
           <p class="mt-1 text-sm text-muted-foreground">Có thể hỏi về một cặp ký tự, hoặc lấy giải thích dựa trên thống
-            kê ngoại tuyến.</p>
+            kê, không cần AI.</p>
         </div>
       </div>
       <label class="mb-2 block text-sm font-medium" for="coach-question">Bạn muốn hiểu điều gì?</label>
@@ -414,7 +414,7 @@ function labelForKind(kind: PracticeStep['kind']) {
         </button>
       </div>
       <div v-if="localExplanation" class="mt-4 rounded-lg border bg-muted/30 p-4" role="status" aria-live="polite">
-        <div class="mb-2 flex flex-wrap items-center gap-2"><b class="text-sm">Gợi ý ngoại tuyến</b><span
+        <div class="mb-2 flex flex-wrap items-center gap-2"><b class="text-sm">Gợi ý tự động</b><span
             class="rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground">TRÊN THIẾT BỊ</span></div>
         <p class="whitespace-pre-line text-sm leading-6">{{ localExplanation }}</p>
         <div v-if="suggestedPair.length >= 2" class="mt-3 flex flex-wrap gap-3 border-t pt-3">
@@ -488,7 +488,7 @@ function labelForKind(kind: PracticeStep['kind']) {
         <div class="min-w-0 flex-1">
           <div class="eyebrow">GIAI ĐOẠN 03</div>
           <h2 class="mt-1 text-lg font-semibold tracking-tight">Kế hoạch luyện tập thích ứng</h2>
-          <p class="mt-1 text-sm text-muted-foreground">Kế hoạch nền luôn tạo được ngoại tuyến; AI có thể cá nhân hóa
+          <p class="mt-1 text-sm text-muted-foreground">Kế hoạch nền luôn tạo được không cần AI; AI có thể cá nhân hóa
             thêm từ bản tóm tắt bạn đồng ý chia sẻ.</p>
         </div>
       </div>
@@ -566,7 +566,7 @@ function labelForKind(kind: PracticeStep['kind']) {
       role="status" aria-live="polite">{{ notice }}</p>
     <div class="flex items-start gap-3 rounded-lg border border-dashed p-4 text-xs leading-5 text-muted-foreground">
       <Clock class="mt-0.5 size-4 shrink-0" />
-      <p>Phân tích và kế hoạch nền hoạt động ngoại tuyến. AI demo có tối đa 20 lượt trong 24 giờ cho mỗi địa chỉ mạng,
+      <p>Phân tích và kế hoạch nền hoạt động không cần AI. AI demo có tối đa 20 lượt trong 24 giờ cho mỗi địa chỉ mạng,
         dùng chung giữa chatbot, giải thích, kế hoạch và nhận xét luyện phát; Google có thể áp dụng quota riêng. Key
         demo chỉ nằm ở máy chủ. Khi nhập key cá nhân tại Cài đặt, các chức năng AI dùng key đó và mở khóa lựa chọn
         model/giới hạn đầu ra. Ứng dụng không gửi key cá nhân qua máy chủ Morse Personal và vẫn dùng bảng mã chuẩn để

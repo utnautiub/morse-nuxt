@@ -50,11 +50,12 @@ const unitIds = computed(() => selected.value === ALL ? m.platoons.value.map(u =
 const now = ref(Date.now())
 // Danh sách + trạng thái + lịch sử 45 ngày, có bộ nhớ đệm: quay lại trang/trung đội cũ hiện ngay, tải mới ở nền.
 const { data: snap, loading, pending, refresh: loadMembers } = useCached(
-  () => unitIds.value.length ? `roster:${unitIds.value.join(',')}` : '',
+  // Tổng hợp nhiều đơn vị chỉ cần số liệu gần (bảng so sánh dùng 7 ngày) ⇒ tải 14 ngày cho nhanh; một trung đội tải đủ 45 ngày.
+  () => unitIds.value.length ? `roster:${overview.value ? 'sum' : 'one'}:${unitIds.value.join(',')}` : '',
   async () => {
     const list = await m.members(unitIds.value)
     const ids = list.map(s => s.id)
-    const [p, h] = await Promise.all([m.presence(ids), m.sessions(ids, 45)])
+    const [p, h] = await Promise.all([m.presence(ids), m.sessions(ids, overview.value ? 14 : 45)])
     return { students: list, pres: p, hist: h }
   },
 )
@@ -120,6 +121,8 @@ const rows = computed<Row[]>(() => students.value.map((p) => {
   }
 }).sort((a, b) => ({ active: 0, idle: 1, offline: 2 })[a.live] - ({ active: 0, idle: 1, offline: 2 })[b.live] || a.p.full_name.localeCompare(b.p.full_name, 'vi')))
 
+// Phân trang: bảng học viên + bản đồ ký tự yếu dùng chung; bảng so sánh riêng. Về trang 1 khi đổi đơn vị.
+const { rows: pageRows, page, size: pageSize, total: pageTotal, pageCount } = usePaged(rows, { key: 'roster' })
 const onlineIds = computed(() => rows.value.filter(r => r.live !== 'offline').map(r => r.p.id))
 /** Đang học = đang trực tuyến, có thao tác, và ở trong bài hoặc trên một trang học. */
 const isStudying = (r: Row) => r.live === 'active' && (!!r.presence?.activity?.focus || isLearningPage(r.presence?.page))
@@ -154,6 +157,8 @@ const summary = computed<SumRow[]>(() => byCompany.value
     return { key: `c:${c.id}`, label: c.name, sub: `${ids.size} trung đội`, ...agg(rows.value.filter(r => ids.has(r.p.unit_id ?? ''))) }
   })
   : m.platoons.value.filter(u => unitIds.value.includes(u.id)).map(u => ({ key: u.id, label: m.platoonLabel(u.id), sub: '', ...agg(rows.value.filter(r => r.p.unit_id === u.id)) })))
+const { rows: sumRows, page: sumPage, size: sumSize, total: sumTotal, pageCount: sumPages } = usePaged(summary, { key: 'summary' })
+watch(selected, () => { page.value = 1; sumPage.value = 1 })
 function agg(rs: Row[]) {
   const accs = rs.map(r => r.weekAcc).filter((x): x is number => x != null)
   const merged: Record<string, [number, number]> = {}
@@ -255,7 +260,7 @@ function doing(r: Row): string {
           <tbody>
             <TableSkeleton v-if="pending" :cols="8" :rows="3" />
             <template v-else>
-            <tr v-for="s in summary" :key="s.key">
+            <tr v-for="s in sumRows" :key="s.key">
               <td><button type="button" class="font-semibold text-primary hover:underline" @click="selected = s.key">{{ s.label }}</button><div v-if="s.sub" class="text-xs text-muted-foreground">{{ s.sub }}</div></td>
               <td class="num">{{ s.total }}</td>
               <td class="num">{{ s.online }}</td>
@@ -270,6 +275,7 @@ function doing(r: Row): string {
           </tbody>
         </table>
       </div>
+      <TablePager v-model:page="sumPage" v-model:size="sumSize" :total="sumTotal" :page-count="sumPages" :unit="byCompany ? 'đại đội' : 'trung đội'" />
     </Card>
 
     <!-- Theo dõi trực tiếp -->
@@ -278,14 +284,14 @@ function doing(r: Row): string {
         <table class="data-table min-w-[880px]">
           <thead>
             <tr>
-              <th v-if="m.canAssign.value" class="w-10"><Checkbox :checked="allSelected" :indeterminate="!allSelected && selectedIds.length > 0" label="Chọn tất cả" @update:checked="selectedIds = $event ? rows.map(r => r.p.id) : []" /></th>
+              <th v-if="m.canAssign.value" class="w-10"><Checkbox :checked="allSelected" :indeterminate="!allSelected && selectedIds.length > 0" label="Chọn tất cả học viên (mọi trang)" @update:checked="selectedIds = $event ? rows.map(r => r.p.id) : []" /></th>
               <th>Học viên</th><th>Trạng thái</th><th class="num">Hôm nay</th><th>Buổi gần nhất</th><th class="num">Chính xác 7 ngày</th><th>Ký tự yếu</th>
             </tr>
           </thead>
           <tbody>
             <TableSkeleton v-if="pending" :cols="m.canAssign.value ? 7 : 6" />
             <template v-else>
-              <tr v-for="r in rows" :key="r.p.id" :class="selectedIds.includes(r.p.id) ? 'is-selected' : ''">
+              <tr v-for="r in pageRows" :key="r.p.id" :class="selectedIds.includes(r.p.id) ? 'is-selected' : ''">
                 <td v-if="m.canAssign.value"><Checkbox :checked="selectedIds.includes(r.p.id)" :label="`Chọn ${r.p.full_name}`" @update:checked="toggle(r.p.id)" /></td>
                 <td>
                   <NuxtLink :to="`/manage/student/${r.p.id}`" class="font-semibold text-foreground no-underline hover:text-primary">{{ r.p.full_name || r.p.username }}</NuxtLink>
@@ -311,6 +317,7 @@ function doing(r: Row): string {
           </tbody>
         </table>
       </div>
+      <TablePager v-model:page="page" v-model:size="pageSize" :total="pageTotal" :page-count="pageCount" unit="học viên" />
     </Card>
 
     <!-- Bản đồ nhiệt -->
@@ -333,13 +340,14 @@ function doing(r: Row): string {
               <td class="sticky left-0 bg-card pr-2 text-left font-sans text-xs">Cả trung đội</td>
               <td v-for="c in CHARS" :key="c" class="h-7 rounded" :class="heatClass(unitHeat[c])" :title="unitHeat[c] ? `${c}: ${Math.round(unitHeat[c]!.acc * 100)}%` : c">{{ unitHeat[c] && unitHeat[c]!.raw >= 3 ? Math.round(unitHeat[c]!.acc * 100) : '' }}</td>
             </tr>
-            <tr v-for="r in rows" :key="r.p.id">
+            <tr v-for="r in pageRows" :key="r.p.id">
               <td class="sticky left-0 max-w-[160px] truncate bg-card pr-2 text-left font-sans text-xs"><NuxtLink :to="`/manage/student/${r.p.id}`" class="no-underline hover:underline">{{ r.p.full_name || r.p.username }}</NuxtLink></td>
               <td v-for="c in CHARS" :key="c" class="h-7 rounded" :class="heatClass(r.table[c])" :title="r.table[c] ? `${c}: ${Math.round(r.table[c]!.acc * 100)}% (${r.table[c]!.raw} lần)` : `${c}: chưa có dữ liệu`">{{ r.table[c] && r.table[c]!.raw >= 3 ? Math.round(r.table[c]!.acc * 100) : '' }}</td>
             </tr>
           </tbody>
         </table>
       </CardContent>
+      <TablePager v-model:page="page" v-model:size="pageSize" :total="pageTotal" :page-count="pageCount" unit="học viên" />
     </Card>
 
     <ManageTargetDialog v-model:open="targetOpen" :unit="selectedUnit" />

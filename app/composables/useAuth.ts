@@ -59,15 +59,16 @@ async function loadProfile(): Promise<void> {
   const sb = useSupabase()
   const uid = session.value?.user.id
   if (!sb || !uid) { profile.value = null; return }
-  const { data } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle<Profile>()
+  // Hồ sơ và danh sách đơn vị tải SONG SONG (bảng đơn vị nhỏ, ai đăng nhập cũng được đọc) — bớt một lượt chờ mạng.
+  const [{ data }, { data: u }] = await Promise.all([
+    sb.from('profiles').select('*').eq('id', uid).maybeSingle<Profile>(),
+    sb.from('units').select('*').order('name'),
+  ])
   profile.value = data
-  if (data && isManager(data.role)) {
-    const { data: u } = await sb.from('units').select('*').order('name')
-    units.value = (u || []) as Unit[]
-  } else if (data?.unit_id) {
-    const { data: u } = await sb.from('units').select('*').eq('id', data.unit_id)
-    units.value = (u || []) as Unit[]
-  } else units.value = []
+  const all = (u || []) as Unit[]
+  if (data && isManager(data.role)) units.value = all
+  else if (data?.unit_id) units.value = all.filter(x => x.id === data.unit_id)
+  else units.value = []
 }
 
 /** Đồng bộ dữ liệu luyện tập theo tài khoản qua hàm SQL sync_records. */
@@ -127,7 +128,8 @@ async function doApplySession(s: Session | null, force = false): Promise<void> {
   if (!force && prev === s.user.id && profile.value) return          // chỉ làm mới token
   await loadProfile()
   if (!profile.value || profile.value.disabled) { setSyncTransport(null); return }
-  setSyncTransport(await adoptAccount(s.user.id) ? accountTransport(sb) : null)
+  // Cán bộ không luyện tập ⇒ không đồng bộ dữ liệu luyện tập (bớt một lượt gọi máy chủ mỗi lần mở trang).
+  setSyncTransport(!isManager(profile.value.role) && await adoptAccount(s.user.id) ? accountTransport(sb) : null)
 }
 
 /** Khởi động một lần (plugins/auth.client.ts). */

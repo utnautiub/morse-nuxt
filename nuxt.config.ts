@@ -109,13 +109,25 @@ export default defineNuxtConfig({
       // Vercel trả HTML shell từ serverless function, nên Workbox không tự thấy
       // một index.html tĩnh. Cache trang gốc trong lúc cài SW để app khởi động offline.
       additionalManifestEntries: [{ url: '/', revision: pwaShellRevision }],
-      globPatterns: ['**/*.{js,css,html,png,svg,ico,mp3,webmanifest}'],     // gồm cả chunk mã hóa MP3 cục bộ và âm thanh (public/audio)
+      // Ứng dụng cần mạng (tài khoản, bài kiểm tra) ⇒ KHÔNG tải trước cả ứng dụng (~4,7 MB, 230+ tệp) ở lần mở đầu:
+      // chỉ tải trước phần vỏ; mã, ảnh, âm thanh lưu dần khi thực sự dùng (lần sau mở tức thì).
+      globPatterns: ['**/*.{css,webmanifest}', 'icons/*.png'],
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       cleanupOutdatedCaches: true,
       runtimeCaching: [
-        { // API không được lưu cache; offline thì giao diện tự chuyển sang giải thích cục bộ.
+        { // API không được lưu cache.
           urlPattern: /\/api\//,
           handler: 'NetworkOnly',
+        },
+        { // Mã ứng dụng: tên tệp có mã băm (không đổi nội dung) ⇒ lưu lâu, dùng ngay từ bộ nhớ.
+          urlPattern: /\/_nuxt\/.+\.(?:js|css)$/,
+          handler: 'CacheFirst',
+          options: { cacheName: 'morse-code', expiration: { maxEntries: 400, maxAgeSeconds: 60 * 24 * 3600 } },
+        },
+        { // Ảnh, âm thanh: dùng bản đã lưu, cập nhật ngầm.
+          urlPattern: /\.(?:png|svg|ico|mp3|woff2?)$/,
+          handler: 'StaleWhileRevalidate',
+          options: { cacheName: 'morse-assets', expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 3600 } },
         },
       ],
     },

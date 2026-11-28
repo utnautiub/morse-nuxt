@@ -51,7 +51,7 @@ export const OVERVIEW_GUIDE: PageGuideScript = {
     {
       target: 'site-navigation',
       title: 'Chatbot, cài đặt và trợ giúp',
-      description: 'Thanh điều hướng giúp chuyển nhanh giữa các khu vực. Chatbot hỗ trợ hỏi đáp và luyện tương tác; Cài đặt quản lý âm thanh, giao diện, AI và ngoại tuyến; Trợ giúp giải thích các chức năng.',
+      description: 'Thanh điều hướng giúp chuyển nhanh giữa các khu vực. Chatbot hỗ trợ hỏi đáp và luyện tương tác; Cài đặt quản lý âm thanh, giao diện và AI; Trợ giúp giải thích các chức năng.',
       links: [{ label: 'Chatbot', path: '/chat' }, { label: 'Cài đặt', path: '/settings' }, { label: 'Trợ giúp', path: '/help' }],
     },
     {

@@ -30,7 +30,7 @@ const isActive = (to: string) => to === '/manage' ? route.path === '/manage' || 
     <LayoutPageHead eyebrow="QUẢN LÝ HUẤN LUYỆN" :settings="false" :title="title" :desc="desc || `${ROLE_LABEL[role!]} · ${auth.profile.value?.full_name || auth.profile.value?.username}`">
       <div class="manage-actions"><slot name="actions" /></div>
     </LayoutPageHead>
-    <nav class="flex flex-wrap gap-1 rounded-xl border bg-card p-1 lg:hidden" aria-label="Quản lý">
+    <nav class="flex flex-wrap gap-1 rounded-xl border bg-card p-1 md:hidden" aria-label="Quản lý">
       <NuxtLink v-for="l in links" :key="l.to" :to="l.to" :aria-current="isActive(l.to) ? 'page' : undefined"
         class="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-medium no-underline transition-colors"
         :class="isActive(l.to) ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'">

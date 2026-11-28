@@ -1,7 +1,7 @@
 // Đổi mật khẩu (bắt buộc ở lần đăng nhập đầu với tài khoản do cán bộ cấp).
 import { createError, defineEventHandler, readBody } from 'h3'
 import { PASSWORD_MIN } from '../../../app/types/account'
-import { audit, clearTempPassword, requireUser, supabaseAdmin, supabaseAnon } from '../../utils/supabase'
+import { audit, clearTempPassword, forgetAuth, requireUser, supabaseAdmin, supabaseAnon } from '../../utils/supabase'
 
 export default defineEventHandler(async (event) => {
   const { userId, profile } = await requireUser(event)
@@ -21,6 +21,7 @@ export default defineEventHandler(async (event) => {
   const { error } = await sb.auth.admin.updateUserById(userId, { password: next })
   if (error) throw createError({ statusCode: 400, statusMessage: 'Không đổi được mật khẩu: ' + error.message })
   await sb.from('profiles').update({ must_change_password: false, updated_at: new Date().toISOString() }).eq('id', userId)
+  forgetAuth(userId)
   await clearTempPassword(event, userId)   // đã có mật khẩu riêng ⇒ xóa bản lưu mật khẩu tạm
   await audit(event, userId, 'password.change', profile.username)
   return { ok: true }

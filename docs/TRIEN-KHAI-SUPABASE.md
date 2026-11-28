@@ -65,6 +65,8 @@ Kiểm tra: đăng ký thử một người dùng tự do; thư xác nhận đ�
 
 ## 4. Biến môi trường trên Vercel
 
+> Máy chủ API chạy ở **Singapore** (`vercel.json` → `"regions": ["sin1"]`), cùng khu vực với Supabase, để mỗi thao tác không phải đi vòng qua Mỹ. Nếu tạo dự án Supabase ở khu vực khác, đổi mã khu vực này cho khớp.
+
 **Vercel → Project → Settings → Environment Variables** (Production và Preview):
 
 | Tên | Giá trị |

@@ -157,7 +157,7 @@ onBeforeUnmount(() => storyObserver?.disconnect())
           <button type="button" class="story-button story-button-primary" @click="jumpTo('story-reflex')">Chơi thử Morse <ArrowRight class="size-4" /></button>
           <button type="button" class="story-button story-button-quiet" @click="jumpTo('story-learn')">Khám phá chức năng <ArrowDown class="size-4" /></button>
         </div>
-        <div class="story-traits"><span><i /> Tập trung cá nhân</span><span><i /> Lưu tiến bộ trên thiết bị</span><span><i /> Ưu tiên ngoại tuyến</span></div>
+        <div class="story-traits"><span><i /> Tập trung cá nhân</span><span><i /> Theo dõi tiến bộ</span><span><i /> Lưu theo tài khoản</span></div>
       </div>
 
       <div class="story-hero-visual" data-story-reveal style="--reveal-delay: 140ms">

@@ -42,6 +42,11 @@ watch(bundle, (b) => {
 }, { immediate: true })
 
 const table = computed(() => charTable(list.value))
+// Phân trang bảng (dùng chung TablePager)
+const { rows: pageRows, page, size: pageSize, total: pageTotal, pageCount } = usePaged(list, { key: 'student-history' })
+const resultId = ref<string | null>(null)
+const resultOpen = ref(false)
+function openResult(id: string) { resultId.value = id; resultOpen.value = true }
 const weak = computed(() => Object.entries(table.value).filter(([, e]) => e.raw >= 3).sort((a, b) => a[1].acc - b[1].acc).slice(0, 10))
 const conf = computed(() => confusions(list.value))
 const series = computed(() => dailySeries(list.value, 30))
@@ -80,8 +85,8 @@ const fmt = (ts: number | string | null) => ts ? new Date(ts).toLocaleString('vi
 
     <p v-if="notFound" class="text-sm text-muted-foreground">Không tìm thấy học viên hoặc bạn không có quyền xem.</p>
     <template v-else-if="p">
-      <div class="grid gap-3 sm:grid-cols-5">
-        <div class="rounded-lg border bg-card p-4">
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div class="col-span-2 rounded-lg border bg-card p-4 lg:col-span-1">
           <div class="text-xs text-muted-foreground">Trạng thái</div>
           <div class="mt-1 flex items-center gap-2 font-semibold"><span class="size-2.5 rounded-full" :class="{ active: 'bg-emerald-500', idle: 'bg-amber-400', offline: 'bg-border' }[live]" />{{ { active: 'Đang học', idle: 'Không thao tác', offline: 'Offline' }[live] }}</div>
           <div class="mt-1 truncate text-xs text-muted-foreground">{{ live === 'offline' ? agoLabel(presence?.updated_at) : presence?.label }}</div>
@@ -93,8 +98,8 @@ const fmt = (ts: number | string | null) => ts ? new Date(ts).toLocaleString('vi
       </div>
 
       <div class="grid gap-4 lg:grid-cols-2">
-        <Card><CardContent class="pt-4"><MorseTrendChart :data="series" field="acc" title="Độ chính xác theo ngày (30 ngày)" unit="%" :scale="100" :max="100" :target="90" /></CardContent></Card>
-        <Card><CardContent class="pt-4"><MorseTrendChart :data="series" field="cpm" title="Tốc độ luyện theo ngày" unit=" chữ/phút" /></CardContent></Card>
+        <Card><CardHeader class="pb-0"><CardTitle class="text-base">Độ chính xác theo ngày</CardTitle><CardDescription>30 ngày gần nhất · vạch vàng: mốc 90%</CardDescription></CardHeader><CardContent class="pt-2"><MorseTrendChart :data="series" field="acc" title="Độ chính xác theo ngày (30 ngày)" unit="%" :scale="100" :max="100" :target="90" /></CardContent></Card>
+        <Card><CardHeader class="pb-0"><CardTitle class="text-base">Tốc độ luyện theo ngày</CardTitle><CardDescription>Chữ/phút trung bình mỗi ngày</CardDescription></CardHeader><CardContent class="pt-2"><MorseTrendChart :data="series" field="cpm" title="Tốc độ luyện theo ngày" unit=" chữ/phút" /></CardContent></Card>
       </div>
 
       <div class="grid gap-4 lg:grid-cols-2">
@@ -116,27 +121,27 @@ const fmt = (ts: number | string | null) => ts ? new Date(ts).toLocaleString('vi
         <Card>
           <CardHeader><CardTitle>Bài kiểm tra được giao</CardTitle></CardHeader>
           <CardContent class="flex flex-col gap-2 text-sm">
-            <div v-for="a in exams" :key="a.id" class="flex items-center justify-between gap-3 rounded-lg border p-3">
+            <button v-for="a in exams" :key="a.id" type="button" class="group flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left transition-colors hover:border-primary/40 hover:bg-muted/40" :aria-label="`Xem chi tiết ${a.exam?.title}`" @click="openResult(a.id)">
               <div class="min-w-0"><div class="truncate font-medium">{{ a.exam?.title }}</div><div class="text-xs text-muted-foreground">{{ fmt(a.submitted_at || a.created_at) }}<template v-if="a.blur_count"> · rời cửa sổ {{ a.blur_count }} lần</template></div></div>
               <div class="shrink-0 text-right">
                 <template v-if="a.status === 'submitted'"><b class="font-mono">{{ Number(a.score).toFixed(1) }}</b>/10 · {{ gradeLabel(a.grade) }}</template>
                 <span v-else class="text-muted-foreground">{{ { sent: 'Chưa làm', started: 'Đang làm', cancelled: 'Đã đóng' }[a.status as 'sent'] || a.status }}</span>
               </div>
-            </div>
+            </button>
             <p v-if="!exams.length" class="text-muted-foreground">Chưa được giao bài nào.</p>
           </CardContent>
         </Card>
       </div>
 
       <Card class="table-card">
-        <CardHeader><CardTitle>Lịch sử luyện tập gần đây</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Lịch sử luyện tập</CardTitle><CardDescription>{{ list.length }} buổi trong 90 ngày gần nhất</CardDescription></CardHeader>
         <div class="table-scroll">
           <table class="data-table min-w-[620px]">
             <thead><tr><th>Thời gian</th><th>Nội dung</th><th class="num">Tốc độ</th><th class="num">Số ký tự</th><th class="num">Chính xác</th><th class="num">Thời lượng</th></tr></thead>
             <tbody>
               <TableSkeleton v-if="pending" :cols="6" />
               <template v-else>
-                <tr v-for="s in list.slice(0, 30)" :key="s.id">
+                <tr v-for="s in pageRows" :key="s.id">
                   <td class="whitespace-nowrap text-muted-foreground">{{ fmt(s.ts) }}</td><td class="font-medium">{{ s.name || modeLabel(s.mode) }}</td><td class="num">{{ s.cpm ? Math.round(s.cpm) : '—' }}</td>
                   <td class="num">{{ s.n }}</td><td class="num"><span :class="s.acc >= 0.9 ? 'text-emerald-600' : s.acc >= 0.75 ? 'text-amber-600' : 'text-red-600'">{{ pct(s.acc) }}</span></td><td class="num">{{ Math.max(1, Math.round((s.sec || 0) / 60)) }} ph</td>
                 </tr>
@@ -145,7 +150,9 @@ const fmt = (ts: number | string | null) => ts ? new Date(ts).toLocaleString('vi
             </tbody>
           </table>
         </div>
+        <TablePager v-model:page="page" v-model:size="pageSize" :total="pageTotal" :page-count="pageCount" unit="buổi" />
       </Card>
     </template>
+    <ExamResultDialog v-model:open="resultOpen" :assignment-id="resultId" />
   </ManageShell>
 </template>

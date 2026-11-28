@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, ChartLine, Check, ClipboardCheck, History, Radar, Trophy, Users, X, Clock3, Cloud, CloudOff, Flame, Gauge, KeyRound, LayoutDashboard, LogOut, ShieldAlert, Sparkles, Target, Trash2, UserRound } from '@lucide/vue'
+import { ArrowRight, ChartLine, Check, ClipboardCheck, History, Radar, Trophy, Users, X, Clock3, Cloud, CloudOff, Flame, Gauge, KeyRound, LayoutDashboard, Lock, LogOut, ShieldAlert, Sparkles, Target, Trash2, UserRound } from '@lucide/vue'
 import { PASSWORD_MIN, ROLE_LABEL } from '~/types/account'
 import { gradeLabel } from '~/config/grading'
 
@@ -31,10 +31,15 @@ async function loadHistory() {
   if (!sb || p.value?.role !== 'student') return
   await assignments.refresh()
   const { data } = await sb.from('exam_assignments').select('id, status, score, grade, submitted_at, exam:exams(title, mode, speed)')
-    .eq('user_id', p.value.id).eq('status', 'submitted').order('submitted_at', { ascending: false }).limit(20)
+    .eq('user_id', p.value.id).eq('status', 'submitted').order('submitted_at', { ascending: false }).limit(100)
   history.value = (data || []) as unknown as DoneRow[]
 }
 watch(() => p.value?.id, () => { void loadHistory() }, { immediate: true })
+// Xem lại chi tiết bài đã làm
+const resultId = ref<string | null>(null)
+const resultOpen = ref(false)
+const showAllExams = ref(false)
+function openResult(id: string) { resultId.value = id; resultOpen.value = true }
 const examAvg = computed(() => history.value.length ? history.value.reduce((t, h) => t + Number(h.score || 0), 0) / history.value.length : null)
 
 // ---- Tổng quan luyện tập (tính từ dữ liệu đã đồng bộ về máy) ----
@@ -219,11 +224,13 @@ const settingTabs = computed(() => [
           <div v-if="examAvg != null" class="shrink-0 text-right text-xs text-muted-foreground">Điểm TB<br><b class="font-mono text-xl text-foreground">{{ examAvg.toFixed(1) }}</b></div>
         </CardHeader>
         <CardContent class="flex flex-col gap-2">
-          <div v-for="h in history.slice(0, 6)" :key="h.id" class="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
-            <div class="min-w-0"><div class="truncate font-medium">{{ h.exam?.title }}</div><div class="text-xs text-muted-foreground">Nộp lúc {{ fmt(h.submitted_at) }}</div></div>
+          <button v-for="h in (showAllExams ? history : history.slice(0, 6))" :key="h.id" type="button" class="group flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left text-sm transition-colors hover:border-primary/40 hover:bg-muted/40" :aria-label="`Xem chi tiết ${h.exam?.title}`" @click="openResult(h.id)">
+            <div class="min-w-0"><div class="truncate font-medium">{{ h.exam?.title }}</div><div class="text-xs text-muted-foreground">Nộp lúc {{ fmt(h.submitted_at) }} · <span class="text-primary group-hover:underline">Xem chi tiết</span></div></div>
             <div class="shrink-0 text-right"><span class="font-mono text-lg font-semibold">{{ Number(h.score ?? 0).toFixed(1) }}</span><span class="text-muted-foreground">/10</span><div class="text-xs text-muted-foreground">{{ gradeLabel(h.grade) }}</div></div>
-          </div>
+          </button>
           <p v-if="!history.length" class="py-4 text-center text-sm text-muted-foreground">Chưa có bài kiểm tra nào đã nộp.</p>
+          <Button v-if="history.length > 6" variant="ghost" size="sm" class="self-center" @click="showAllExams = !showAllExams">{{ showAllExams ? 'Thu gọn' : `Xem tất cả ${history.length} bài` }}</Button>
+          <ExamResultDialog v-model:open="resultOpen" :assignment-id="resultId" />
         </CardContent>
       </Card>
 
@@ -255,22 +262,26 @@ const settingTabs = computed(() => [
       <CardHeader><CardTitle class="flex items-center gap-2"><UserRound class="size-5" />Cài đặt tài khoản</CardTitle></CardHeader>
       <CardContent>
         <Tabs v-model="tab" :tabs="settingTabs">
-          <form v-if="tab === 'profile'" class="grid max-w-2xl gap-4 sm:grid-cols-2" @submit.prevent="saveProfile">
-            <Field label="Họ và tên"><Input v-model="form.full_name" maxlength="80" /></Field>
-            <Field label="Tên đăng nhập" hint="Không đổi được."><Input :model-value="p.username" disabled /></Field>
-            <Field label="Đơn vị" :hint="p.role === 'independent' ? 'Người dùng tự do không thuộc đơn vị.' : 'Do quản trị phân công.'"><Input :model-value="p.unit_id ? auth.unitName(p.unit_id) : '—'" disabled /></Field>
-            <div class="sm:col-span-2"><Button type="submit" :disabled="busy === 'profile'">Lưu hồ sơ</Button></div>
+          <form v-if="tab === 'profile'" class="flex max-w-2xl flex-col gap-5" @submit.prevent="saveProfile">
+            <Field label="Họ và tên"><div class="flex flex-wrap gap-2"><Input v-model="form.full_name" maxlength="80" class="min-w-0 flex-1 basis-60" /><Button type="submit" :disabled="busy === 'profile' || !form.full_name.trim() || form.full_name.trim() === p.full_name">Lưu</Button></div></Field>
+            <!-- Thông tin do hệ thống / cấp trên quản lý: hiện dạng chữ, không phải ô nhập bị khóa -->
+            <dl class="m-0 grid gap-x-6 gap-y-3 rounded-xl border bg-muted/25 p-4 text-sm sm:grid-cols-2">
+              <div class="min-w-0"><dt class="text-xs text-muted-foreground">Tên đăng nhập</dt><dd class="m-0 mt-0.5 flex items-center gap-1.5 font-mono font-medium"><Lock class="size-3.5 shrink-0 text-muted-foreground" /><span class="truncate">{{ p.username }}</span></dd></div>
+              <div class="min-w-0"><dt class="text-xs text-muted-foreground">Vai trò</dt><dd class="m-0 mt-0.5 font-medium">{{ ROLE_LABEL[p.role] }}</dd></div>
+              <div v-if="p.unit_id" class="min-w-0 sm:col-span-2"><dt class="text-xs text-muted-foreground">Đơn vị</dt><dd class="m-0 mt-0.5 font-medium">{{ auth.unitName(p.unit_id) }}</dd></div>
+              <p class="m-0 text-xs leading-5 text-muted-foreground sm:col-span-2">{{ p.role === 'independent' ? 'Tài khoản tự do: không thuộc đơn vị nào, dữ liệu chỉ mình bạn xem.' : p.role === 'admin' ? 'Tên đăng nhập và vai trò không đổi được.' : 'Tên đăng nhập không đổi được; đơn vị và vai trò do cán bộ cấp trên phân công.' }}</p>
+            </dl>
           </form>
 
-          <form v-else-if="tab === 'security'" class="grid max-w-2xl gap-4 sm:grid-cols-3" @submit.prevent="changePassword">
+          <form v-else-if="tab === 'security'" class="flex max-w-md flex-col gap-4" @submit.prevent="changePassword">
             <Field label="Mật khẩu hiện tại"><AccountPasswordInput v-model="pw.current" autocomplete="current-password" required /></Field>
             <Field :label="`Mật khẩu mới (≥ ${PASSWORD_MIN})`"><AccountPasswordInput v-model="pw.next" autocomplete="new-password" required /></Field>
             <Field label="Nhập lại"><AccountPasswordInput v-model="pw.again" autocomplete="new-password" required /></Field>
-            <div class="sm:col-span-3"><Button type="submit" :disabled="busy === 'pw'"><KeyRound />Đổi mật khẩu</Button></div>
+            <div><Button type="submit" :disabled="busy === 'pw'"><KeyRound />Đổi mật khẩu</Button></div>
           </form>
 
           <div v-else class="flex max-w-2xl flex-col gap-4 text-sm">
-            <p class="m-0 leading-6 text-muted-foreground">Lịch sử luyện tập lưu ngay trên máy (luyện được khi mất mạng) và tự gửi lên máy chủ khi có mạng. Khi đăng xuất, ứng dụng gửi nốt dữ liệu rồi xóa dữ liệu cá nhân khỏi máy này. <b class="text-foreground">Trên máy dùng chung, luôn đăng xuất sau khi học.</b></p>
+            <p class="m-0 leading-6 text-muted-foreground">Lịch sử luyện tập được lưu theo tài khoản trên máy chủ, đăng nhập máy nào cũng thấy. Khi đăng xuất, ứng dụng gửi nốt dữ liệu rồi xóa dữ liệu cá nhân khỏi máy này. <b class="text-foreground">Trên máy dùng chung, luôn đăng xuất sau khi học.</b></p>
             <div class="flex flex-wrap gap-2">
               <Button variant="outline" :disabled="busy === 'logout'" @click="logout"><LogOut />Đăng xuất khỏi máy này</Button>
               <Button v-if="p.role === 'independent'" variant="ghost" class="text-destructive" @click="deleteAccount"><Trash2 />Xóa tài khoản</Button>

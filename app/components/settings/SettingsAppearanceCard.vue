@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check } from '@lucide/vue'
+import { ArrowUpDown, Check } from '@lucide/vue'
 
 const theme = useAppTheme()
 const palettes = [
@@ -11,6 +11,7 @@ const palettes = [
 function onFontScale(event: Event) {
   theme.setFontScale((event.target as HTMLInputElement).valueAsNumber)
 }
+const openNavOrder = () => { navOrderOpen.value = true }
 </script>
 
 <template>
@@ -32,6 +33,9 @@ function onFontScale(event: Event) {
         <div class="flex justify-between text-[10px] text-muted-foreground"><span>Nhỏ</span><span>Mặc định</span><span>Lớn</span></div>
         <p class="mt-3 rounded-md border bg-background p-3 text-muted-foreground" :style="{ fontSize: `${theme.fontScale.value}em` }">Morse rõ ràng hơn khi bạn đọc ở cỡ chữ phù hợp.</p>
       </div>
+      <Field label="Thanh điều hướng" hint="Đưa mục hay dùng lên đầu. Trên điện thoại, 5 mục đầu nằm ở thanh dưới màn hình.">
+        <div><Button variant="outline" size="sm" @click="openNavOrder"><ArrowUpDown />Sắp xếp thanh điều hướng</Button></div>
+      </Field>
     </CardContent>
   </Card>
 </template>

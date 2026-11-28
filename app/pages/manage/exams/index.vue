@@ -28,6 +28,8 @@ const stat = (e: ExamRow) => {
 
 // Tạo bài mới
 const createOpen = ref(false)
+// Phân trang bảng (dùng chung TablePager)
+const { rows: pageRows, page, size: pageSize, total: pageTotal, pageCount } = usePaged(exams, { key: 'exams' })
 const unitId = ref('')
 const students = ref<Profile[]>([])
 const online = ref<string[]>([])
@@ -57,7 +59,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString('vi-VN', { dateStyle: 
           <tbody>
             <TableSkeleton v-if="pending" :cols="6" />
             <template v-else>
-              <tr v-for="e in exams" :key="e.id" class="cursor-pointer" @click="navigateTo(`/manage/exams/${e.id}`)">
+              <tr v-for="e in pageRows" :key="e.id" class="cursor-pointer" @click="navigateTo(`/manage/exams/${e.id}`)">
                 <td><NuxtLink :to="`/manage/exams/${e.id}`" class="font-semibold text-foreground no-underline hover:text-primary">{{ e.title }}</NuxtLink><div class="mt-0.5 text-xs text-muted-foreground">{{ e.mode === 'basic' ? 'Cơ bản' : 'Nâng cao' }} · {{ e.speed }} chữ/phút</div></td>
                 <td>{{ m.platoonLabel(e.unit_id) }}</td>
                 <td class="whitespace-nowrap text-muted-foreground">{{ fmt(e.created_at) }}</td>
@@ -75,6 +77,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString('vi-VN', { dateStyle: 
           </tbody>
         </table>
       </div>
+      <TablePager v-model:page="page" v-model:size="pageSize" :total="pageTotal" :page-count="pageCount" unit="bài" />
     </Card>
 
     <ManageExamCreate v-if="unitId" v-model:open="createOpen" :unit-id="unitId" :students="students" :selected="[]" :online="online" @created="(id) => navigateTo(`/manage/exams/${id}`)" />

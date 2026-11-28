@@ -88,6 +88,9 @@ const ranked = computed(() => {
     return { r, v, place }
   })
 })
+// Phân trang bảng (dùng chung TablePager)
+const { rows: pageRows, page, size: pageSize, total: pageTotal, pageCount } = usePaged(ranked, { key: 'rank' })
+watch([scope, unit, days, metric], () => { page.value = 1 })
 const podium = computed(() => ranked.value.filter(x => x.place != null && x.place <= 3).slice(0, 3))
 const mine = computed(() => ranked.value.find(x => x.r.is_me))
 const rankedCount = computed(() => ranked.value.filter(x => x.place != null).length)
@@ -179,7 +182,7 @@ async function toggleOptIn() {
           <tbody>
             <TableSkeleton v-if="pending" :cols="showUnitCol ? 9 : 8" />
             <template v-else>
-              <tr v-for="x in ranked" :key="x.r.user_id" :class="x.r.is_me ? 'is-selected' : ''">
+              <tr v-for="x in pageRows" :key="x.r.user_id" :class="x.r.is_me ? 'is-selected' : ''">
                 <td>
                   <span v-if="x.place && x.place <= 3" class="inline-flex items-center gap-1 font-mono font-bold" :class="medal[x.place - 1]"><Trophy class="size-4" />{{ x.place }}</span>
                   <span v-else-if="x.place" class="font-mono text-muted-foreground">{{ x.place }}</span>
@@ -199,6 +202,7 @@ async function toggleOptIn() {
           </tbody>
         </table>
       </div>
+      <TablePager v-model:page="page" v-model:size="pageSize" :total="pageTotal" :page-count="pageCount" unit="người" />
     </Card>
     <p class="m-0 text-xs text-muted-foreground">Số liệu tổng hợp từ các buổi luyện đã đồng bộ lên máy chủ trong {{ days }} ngày gần nhất. Cùng giá trị thì cùng hạng; người chưa đủ điều kiện ở tiêu chí đang chọn xếp cuối, không có hạng.</p>
   </div>

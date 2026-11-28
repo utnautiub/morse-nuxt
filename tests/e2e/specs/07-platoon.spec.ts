@@ -72,7 +72,7 @@ test.describe('Cán bộ trung đội', () => {
     await expect(td.page.locator('tr', { hasText: 'Trần Minh Bảo' })).toContainText('Chưa làm')
     // Cho An làm lại
     await td.page.getByRole('button', { name: 'Cho Nguyễn Văn An làm lại' }).click()
-    await td.page.getByRole('alertdialog').getByRole('button', { name: 'Cho làm lại' }).click()
+    await td.page.locator('.system-dialog-panel').getByRole('button', { name: 'Cho làm lại' }).click()
     await expect(td.page.locator('tr', { hasText: 'Nguyễn Văn An' })).toContainText('Chưa làm')
     // Đóng → mở lại
     await td.page.getByRole('button', { name: 'Đóng bài', exact: true }).click()
@@ -80,7 +80,7 @@ test.describe('Cán bộ trung đội', () => {
     await expect(td.page.getByRole('button', { name: 'Mở lại' })).toBeVisible()
     await expect(td.page.getByRole('button', { name: 'Giao thêm' })).toHaveCount(0)
     await td.page.getByRole('button', { name: 'Mở lại' }).click()
-    await td.page.getByRole('alertdialog').getByRole('button', { name: 'Mở lại' }).click()
+    await td.page.locator('.system-dialog-panel').getByRole('button', { name: 'Mở lại' }).click()
     await expect(td.page.getByRole('button', { name: 'Đóng bài', exact: true })).toBeVisible()
     // Trung đội khác không đụng được bài này
     const td2 = await apiAs('td2')
@@ -88,7 +88,7 @@ test.describe('Cán bộ trung đội', () => {
     expect((await td2.call('/api/manage/exams', { action: 'retake', assignment_id: asg!.id })).status).toBe(404)
     // Xóa bài
     await td.page.getByRole('button', { name: 'Xóa bài' }).click()
-    await td.page.getByRole('alertdialog').getByRole('button', { name: 'Xóa bài' }).click()
+    await td.page.locator('.system-dialog-panel').getByRole('button', { name: 'Xóa bài' }).click()
     await td.page.waitForURL(/\/manage\/exams$/)
     await expect(td.page.getByRole('link', { name: 'E2E quản lý bài' })).toHaveCount(0)
     const { data: gone } = await db().from('exams').select('id').eq('id', examId)

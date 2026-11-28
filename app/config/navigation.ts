@@ -37,7 +37,24 @@ export const NAV: NavGroup[] = [
   ] },
 ]
 
-/** Điều hướng nhanh trên điện thoại; mục cuối cùng là nút mở toàn bộ menu. */
+/**
+ * Các mục chính của người học — dùng chung cho thanh trên cùng (máy tính) và thanh dưới (điện thoại).
+ * Người dùng tự sắp xếp thứ tự (kéo thả): máy tính hiện theo thứ tự, thiếu chỗ thì mục cuối vào menu "Thêm";
+ * điện thoại lấy 5 mục đầu cho thanh dưới.
+ */
+export interface MainNavItem { id: string; to: string; label: string; short: string; icon: Component; match: string[]; menu?: 'training' }
+export const LEARNER_MAIN: MainNavItem[] = [
+  { id: 'code', to: '/code', label: 'Bảng mã', short: 'Bảng mã', icon: BookOpen, match: ['/code'] },
+  { id: 'learn', to: '/learn', label: 'Học ký hiệu', short: 'Học', icon: AudioLines, match: ['/learn'] },
+  { id: 'reflex', to: '/reflex', label: 'Phản xạ', short: 'Phản xạ', icon: Activity, match: ['/reflex'] },
+  { id: 'training', to: '/train/speed', label: 'Luyện tập', short: 'Luyện', icon: Gauge, match: ['/train', '/plans', '/exam', '/write', '/send', '/audio'], menu: 'training' },
+  { id: 'progress', to: '/progress', label: 'Tiến bộ', short: 'Tiến bộ', icon: ChartLine, match: ['/progress'] },
+  { id: 'rank', to: '/leaderboard', label: 'Xếp hạng', short: 'Xếp hạng', icon: Trophy, match: ['/leaderboard'] },
+  { id: 'coach', to: '/coach', label: 'Huấn luyện viên AI', short: 'HLV AI', icon: BrainCircuit, match: ['/coach'] },
+]
+export const BOTTOM_COUNT = 5
+
+/** Điều hướng nhanh trên điện thoại (mặc định); mục cuối cùng là nút mở toàn bộ menu. */
 export const BOTTOM: NavItem[] = [
   { to: '/code', label: 'Bảng mã', icon: BookOpen, match: ['/code'] },
   { to: '/reflex', label: 'Phản xạ', icon: Activity, match: ['/reflex'] },

@@ -6,7 +6,8 @@ const CFG = 'morse:sync', META = 'morse:syncmeta'
 const lsj = <T>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) as T : d } catch { return d } }
 
 export interface SyncConfig { url: string; code: string }
-export const getSyncCfg = (): SyncConfig => ({ url: '', code: '', ...lsj<Partial<SyncConfig>>(CFG, {}) })
+// Đồng bộ kiểu cũ (máy chủ riêng + mã đồng bộ) đã bỏ: dữ liệu đồng bộ theo TÀI KHOẢN (Supabase). Luôn trả cấu hình rỗng.
+export const getSyncCfg = (): SyncConfig => ({ url: '', code: '' })
 const meta = () => lsj<{ seq: number; device: string }>(META, { seq: 0, device: '' })
 const setMeta = (m: { seq: number; device: string }) => { try { localStorage.setItem(META, JSON.stringify(m)) } catch { /* bỏ qua */ } }
 export function deviceId(): string {

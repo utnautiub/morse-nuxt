@@ -164,8 +164,6 @@ const demo = () => player.play(buildTimeline('CQ CQ DE MORSE K', toTimingOpts(se
       <div class="flex min-w-0 flex-col gap-5">
         <SettingsAppearanceCard />
         <SettingsPresetsCard />
-        <SettingsNamesCard />
-        <SettingsSyncCard />
         <SettingsAppCard />
       </div>
     </div>

@@ -3,7 +3,7 @@
 //   action 'reissue' : cấp mật khẩu mới cho các tài khoản `ids` (mặc định: những tài khoản chưa có mật khẩu lưu)
 import { createError, defineEventHandler, readBody } from 'h3'
 import type { Profile, Unit } from '../../../../app/types/account'
-import { audit, randomPassword, readTempPasswords, requireUser, saveTempPassword, supabaseAdmin } from '../../../utils/supabase'
+import { audit, forgetAuth, randomPassword, readTempPasswords, requireUser, saveTempPassword, supabaseAdmin } from '../../../utils/supabase'
 import { canManageUser, managerScope } from '../../../utils/manage'
 
 export default defineEventHandler(async (event) => {
@@ -41,6 +41,7 @@ export default defineEventHandler(async (event) => {
       const password = randomPassword()
       const { error } = await sb.auth.admin.updateUserById(p.id, { password })
       if (error) continue
+      forgetAuth(p.id)
       await saveTempPassword(event, p.id, password)
       saved[p.id] = password
     }

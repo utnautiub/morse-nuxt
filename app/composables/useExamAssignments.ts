@@ -39,7 +39,9 @@ export function useExamAssignments() {
       .select('id, status, created_at, exam:exams(id, title, mode, speed, per_stage, status)')
       .eq('user_id', uid).in('status', ['sent', 'started']).order('created_at', { ascending: false })
     const queued = new Set(readQueue().map(q => q.assignment_id))
-    pending.value = ((data || []) as unknown as PendingAssignment[]).filter(a => a.exam && !queued.has(a.id) && (a.exam.status === 'open' || a.status === 'started'))
+    // Chỉ bài CÒN MỞ: bài đã đóng thì cán bộ đã thu/chấm (hoặc ghi "không làm") — không nhắc học viên nữa.
+    pending.value = ((data || []) as unknown as PendingAssignment[])
+      .filter(a => a.exam && !queued.has(a.id) && a.exam.status === 'open')
   }
 
   const start = (id: string) => authFetch<AssignmentStart>('/api/exams/start', { assignment_id: id })

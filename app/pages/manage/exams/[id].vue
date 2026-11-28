@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Download, Lock, LockOpen, RotateCcw, Trash2, UserPlus } from '@lucide/vue'
+import { ArrowLeft, Download, FileSearch, Lock, LockOpen, RotateCcw, Trash2, UserPlus } from '@lucide/vue'
 import type { Exam, ExamAssignment, PresenceRow, Profile } from '~/types/account'
 import { GRADE_THRESHOLDS, gradeLabel } from '~/config/grading'
 import { saveFile } from '~/utils/files'
@@ -37,6 +37,8 @@ let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => { timer = setInterval(() => { if (document.visibilityState === 'visible' && exam.value?.status === 'open') void load() }, 5000) })
 onBeforeUnmount(() => clearInterval(timer))
 
+// Phân trang bảng (dùng chung TablePager)
+const { rows: pageRows, page, size: pageSize, total: pageTotal, pageCount } = usePaged(rows, { key: 'exam-rows' })
 const done = computed(() => rows.value.filter(r => r.status === 'submitted'))
 const avg = computed(() => done.value.length ? done.value.reduce((t, r) => t + Number(r.score || 0), 0) / done.value.length : null)
 const dist = computed(() => GRADE_THRESHOLDS.map(g => ({ ...g, count: done.value.filter(r => r.grade === g.id).length })))
@@ -66,7 +68,9 @@ Sau khi đóng, không ai làm hay nộp thêm được.`,
   if (!ok) return
   try {
     const out = await authFetch<{ graded: number; skipped: number }>('/api/manage/exams', { action: 'close', id: exam.value.id })
-    push(`Đã thu và chấm ${out.graded} bài đang làm${out.skipped ? `; ${out.skipped} người không làm` : ''}.`, 'ok', { title: 'Đã đóng bài' })
+    exam.value = { ...exam.value, status: 'closed' }          // đổi nút ngay, không chờ tải lại
+    const parts = [out.graded ? `Đã thu và chấm ${out.graded} bài đang làm` : '', out.skipped ? `${out.skipped} người không làm` : ''].filter(Boolean)
+    push(parts.length ? `${parts.join('; ')}.` : 'Mọi học viên đã nộp bài trước khi đóng.', 'ok', { title: 'Đã đóng bài' })
     await load()
   } catch (e) { push((e as Error).message, 'error') }
 }
@@ -77,7 +81,7 @@ async function examAction(body: Record<string, unknown>, ok: string): Promise<bo
 async function reopenExam() {
   if (!exam.value) return
   if (await dialog.confirm({ title: 'Mở lại bài kiểm tra?', description: 'Mở lại để giao thêm cho người vắng hoặc cho làm lại. Kết quả đã chấm vẫn giữ nguyên.', confirmText: 'Mở lại' }))
-    await examAction({ action: 'reopen', id: exam.value.id }, 'Đã mở lại bài.')
+    if (await examAction({ action: 'reopen', id: exam.value.id }, 'Đã mở lại bài.') && exam.value) exam.value = { ...exam.value, status: 'open' }
 }
 async function deleteExam() {
   if (!exam.value) return
@@ -117,6 +121,9 @@ async function submitAdd() {
   if (!exam.value || !addPick.value.length) return
   if (await examAction({ action: 'add', id: exam.value.id, user_ids: addPick.value }, `Đã giao thêm cho ${addPick.value.length} học viên.`)) addOpen.value = false
 }
+const resultId = ref<string | null>(null)
+const resultOpen = ref(false)
+function openResult(id: string) { resultId.value = id; resultOpen.value = true }
 const canRetake = (r: ExamAssignment) => m.canAssign.value && exam.value?.status === 'open' && r.status !== 'sent'
 
 async function exportXlsx() {
@@ -148,7 +155,7 @@ async function exportXlsx() {
       <Button v-if="m.canAct.value && exam?.status === 'open'" size="sm" @click="closeExam"><Lock />Đóng bài</Button>
     </template>
 
-    <div class="grid gap-3 sm:grid-cols-4">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <div class="rounded-lg border bg-card p-4"><div class="text-xs text-muted-foreground">Đã nộp</div><div class="mt-1 font-mono text-2xl font-semibold">{{ done.length }}<span class="text-sm font-normal text-muted-foreground">/{{ rows.length }}</span></div></div>
       <div class="rounded-lg border bg-card p-4"><div class="text-xs text-muted-foreground">Đang làm</div><div class="mt-1 font-mono text-2xl font-semibold text-amber-600">{{ rows.filter(r => r.status === 'started').length }}</div></div>
       <div class="rounded-lg border bg-card p-4"><div class="text-xs text-muted-foreground">Điểm trung bình</div><div class="mt-1 font-mono text-2xl font-semibold">{{ avg == null ? '—' : avg.toFixed(1) }}</div></div>
@@ -161,11 +168,11 @@ async function exportXlsx() {
     <Card class="table-card">
       <div class="table-scroll">
         <table class="data-table min-w-[820px]">
-          <thead><tr><th>Học viên</th><th>Trạng thái</th><th class="num">Điểm</th><th>Xếp loại</th><th class="num">Đúng</th><th class="num">Thời gian</th><th class="num">Rời cửa sổ</th><th>Online</th><th v-if="m.canAssign.value" class="w-12" /></tr></thead>
+          <thead><tr><th>Học viên</th><th>Trạng thái</th><th class="num">Điểm</th><th>Xếp loại</th><th class="num">Đúng</th><th class="num">Thời gian</th><th class="num">Rời cửa sổ</th><th>Online</th><th class="w-20" /></tr></thead>
           <tbody>
-            <TableSkeleton v-if="!loaded" :cols="m.canAssign.value ? 9 : 8" />
+            <TableSkeleton v-if="!loaded" :cols="9" />
             <template v-else>
-              <tr v-for="r in rows" :key="r.id">
+              <tr v-for="r in pageRows" :key="r.id">
                 <td><NuxtLink :to="`/manage/student/${r.user_id}`" class="font-semibold text-foreground no-underline hover:text-primary">{{ r.user?.full_name || r.user?.username }}</NuxtLink><div class="font-mono text-xs text-muted-foreground">{{ r.user?.username }}</div></td>
                 <td><span class="font-medium" :class="statusClass(r)">{{ statusLabel(r) }}</span><span v-if="r.status === 'started'" class="text-xs text-muted-foreground"> · {{ answeredOf(r) }}/60 câu · từ {{ fmtTime(r.started_at) }}</span><span v-if="r.status === 'submitted' && r.auto_submitted" class="ml-1.5 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300" title="Cán bộ đóng bài khi học viên đang làm — hệ thống thu bài và chấm phần đã làm">THU BÀI</span><span v-if="r.status === 'submitted'" class="text-xs text-muted-foreground"> · {{ fmtTime(r.submitted_at) }}</span></td>
                 <td class="num text-base font-bold">{{ r.status === 'submitted' ? Number(r.score).toFixed(1) : '' }}</td>
@@ -174,16 +181,19 @@ async function exportXlsx() {
                 <td class="num">{{ dur(r.duration_s) }}</td>
                 <td class="num" :class="r.blur_count > 2 ? 'font-semibold text-destructive' : ''">{{ r.blur_count || '' }}</td>
                 <td><span class="inline-block size-2.5 rounded-full" :class="{ active: 'bg-emerald-500', idle: 'bg-amber-400', offline: 'bg-border' }[liveState(pres[r.user_id], now)]" /></td>
-                <td v-if="m.canAssign.value" class="text-right"><Button v-if="canRetake(r)" size="icon-sm" variant="ghost" title="Cho làm lại" :aria-label="`Cho ${r.user?.full_name} làm lại`" @click="retake(r)"><RotateCcw /></Button></td>
+                <td class="whitespace-nowrap text-right"><Button v-if="r.status === 'submitted'" size="icon-sm" variant="ghost" title="Xem bài làm" :aria-label="`Xem bài làm của ${r.user?.full_name}`" @click="openResult(r.id)"><FileSearch /></Button><Button v-if="canRetake(r)" size="icon-sm" variant="ghost" title="Cho làm lại" :aria-label="`Cho ${r.user?.full_name} làm lại`" @click="retake(r)"><RotateCcw /></Button></td>
               </tr>
               <tr v-if="!rows.length" class="empty"><td colspan="9">Không tìm thấy bài kiểm tra.</td></tr>
             </template>
           </tbody>
         </table>
       </div>
+      <TablePager v-model:page="page" v-model:size="pageSize" :total="pageTotal" :page-count="pageCount" unit="học viên" />
     </Card>
 
     <p v-if="exam?.status === 'closed' && m.canAssign.value" class="-mt-2 text-xs text-muted-foreground">Bài đã đóng. Cần giao thêm hoặc cho ai làm lại? Bấm <b>Mở lại</b>.</p>
+
+    <ExamResultDialog v-model:open="resultOpen" :assignment-id="resultId" />
 
     <Dialog v-model:open="addOpen" title="Giao thêm bài kiểm tra" description="Học viên trong trung đội chưa được giao bài này (người đang online được chọn sẵn).">
       <div class="flex flex-col gap-3">

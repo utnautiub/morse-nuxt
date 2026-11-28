@@ -73,7 +73,7 @@ test.describe('Đăng nhập & tài khoản', () => {
     const { ctx, page } = await loginAs(browser, 'hv3')
     const field = page.getByLabel('Họ và tên')
     await field.fill('Lê Quốc Cường Mới')
-    await page.getByRole('button', { name: 'Lưu hồ sơ' }).click()
+    await page.getByRole('button', { name: 'Lưu', exact: true }).click()
     await expect(page.getByText('Đã lưu hồ sơ.')).toBeVisible()
     const api = await apiAs('hv3')
     const { data } = await api.sb.from('profiles').select('full_name').eq('id', U('hv3').id).single()

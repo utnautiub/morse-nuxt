@@ -17,6 +17,10 @@ const {
   dismiss: dismissSheet,
 } = useBottomSheetDrag({ open, panel, dismiss: () => { open.value = false }, backdropOpacity: .55, breakpoint: 640, settleDuration: 360 })
 
+// Có cuộn nội dung → hiện đường kẻ dưới đầu hộp thoại
+const scrolled = ref(false)
+const onBodyScroll = (e: Event) => { scrolled.value = (e.target as HTMLElement).scrollTop > 4 }
+watch(open, (v) => { if (v) scrolled.value = false })
 const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') dismissSheet() }
 watch(open, (value) => {
   if (!import.meta.client) return
@@ -41,7 +45,7 @@ onBeforeUnmount(() => { if (import.meta.client) window.removeEventListener('keyd
         role="dialog"
         aria-modal="true"
         :aria-label="props.title"
-        class="relative max-h-[92vh] w-full max-w-xl overflow-auto rounded-xl border bg-card shadow-2xl max-sm:rounded-b-none max-sm:rounded-t-2xl mobile-dialog-sheet-panel"
+        class="relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border bg-card shadow-2xl max-sm:rounded-b-none max-sm:rounded-t-2xl mobile-dialog-sheet-panel"
         :class="{ 'is-sheet-entered': sheetEntered, 'is-sheet-dragging': sheetDragging, 'is-sheet-dismissing': sheetClosing }"
         :style="sheetPanelStyle"
       >
@@ -56,13 +60,14 @@ onBeforeUnmount(() => { if (import.meta.client) window.removeEventListener('keyd
           @keydown.enter.prevent="dismissSheet()"
           @keydown.space.prevent="dismissSheet()"
         ><span class="sheet-drag-handle" aria-hidden="true" /></button>
-        <Button variant="ghost" size="icon" class="absolute right-2 top-2" aria-label="Đóng" @click="dismissSheet()"><X /></Button>
-        <div class="flex flex-col gap-1 p-5 pb-1 pr-12">
-          <h3 class="text-base font-semibold">{{ props.title }}</h3>
+        <!-- Đầu hộp thoại KHÔNG cuộn: tiêu đề + nút đóng luôn nhìn thấy; chỉ phần nội dung cuộn -->
+        <div class="relative flex shrink-0 flex-col gap-1 border-b border-transparent p-5 pb-3 pr-14" :class="{ 'border-border': scrolled }">
+          <h3 class="text-base font-semibold leading-snug">{{ props.title }}</h3>
           <p v-if="props.description" class="text-sm text-muted-foreground">{{ props.description }}</p>
+          <Button variant="ghost" size="icon" class="absolute right-2.5 top-2.5" aria-label="Đóng" title="Đóng (Esc)" @click="dismissSheet()"><X /></Button>
         </div>
-        <div class="p-5 py-4"><slot /></div>
-        <div v-if="$slots.footer" class="flex flex-wrap justify-end gap-2 px-5 pb-5 max-sm:[&>*]:flex-1"><slot name="footer" /></div>
+        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 pt-1" @scroll.passive="onBodyScroll"><slot /></div>
+        <div v-if="$slots.footer" class="flex shrink-0 flex-wrap justify-end gap-2 border-t px-5 py-3.5 max-sm:[&>*]:flex-1"><slot name="footer" /></div>
       </div>
     </div>
   </Teleport>

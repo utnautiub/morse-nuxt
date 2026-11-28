@@ -85,6 +85,9 @@ const shown = computed<Profile[]>(() => {
   return list
 })
 // Đếm theo đúng tập đang xem (đã lọc vai trò + tìm kiếm, chưa lọc trạng thái) ⇒ con số khớp với bảng.
+// Phân trang (về trang 1 khi đổi bộ lọc / sắp xếp / đơn vị)
+const { rows: pageRows, page, size: pageSize, total: pageTotal, pageCount } = usePaged(shown, { key: 'accounts' })
+watch([q, fRole, fStatus, sortBy, filterUnit], () => { page.value = 1 })
 const counted = computed(() => {
   const needle = fold(q.value.trim())
   return people.value.filter(p => (!fRole.value || p.role === fRole.value)
@@ -340,7 +343,7 @@ async function deleteUnit(u: Unit) {
           <tbody>
             <TableSkeleton v-if="pending" :cols="6" />
             <template v-else>
-              <tr v-for="p in shown" :key="p.id" :class="p.disabled ? 'opacity-60' : ''">
+              <tr v-for="p in pageRows" :key="p.id" :class="p.disabled ? 'opacity-60' : ''">
                 <td>
                   <div class="flex items-center gap-3">
                     <span class="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary">{{ initialsOf(p) }}</span>
@@ -364,6 +367,7 @@ async function deleteUnit(u: Unit) {
           </tbody>
         </table>
       </div>
+      <TablePager v-model:page="page" v-model:size="pageSize" :total="pageTotal" :page-count="pageCount" unit="tài khoản" />
     </Card>
 
     <!-- Thêm / sửa -->
