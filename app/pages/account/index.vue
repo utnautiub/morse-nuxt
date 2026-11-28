@@ -87,7 +87,7 @@ async function changePassword() {
     await auth.changePassword(pw.value.current, pw.value.next)
     pw.value = { current: '', next: '', again: '' }
     push(wasForced ? 'Đã đổi mật khẩu. Bạn có thể sử dụng hệ thống.' : 'Đã đổi mật khẩu.', 'ok')
-    if (wasForced || route.query.force) await navigateTo(auth.isManager.value ? '/manage' : '/')
+    if (wasForced || route.query.force) await navigateTo(auth.isManager.value ? MANAGER_HOME : '/')
   } catch (e) { push((e as Error).message, 'error') } finally { busy.value = '' }
 }
 async function logout() {
@@ -121,6 +121,7 @@ const pwRules = computed(() => [
   { ok: !!pw.value.again && pw.value.next === pw.value.again, label: 'Hai lần nhập khớp nhau' },
 ])
 const manageLinks = computed(() => [
+  { to: '/manage/overview', icon: LayoutDashboard, title: 'Tổng quan đơn vị', desc: 'Xu hướng, ai cần chú ý, kết quả kiểm tra', show: true },
   { to: '/manage', icon: Radar, title: 'Theo dõi học viên', desc: 'Ai đang học, học gì, ký tự yếu', show: true },
   { to: '/manage/exams', icon: ClipboardCheck, title: p.value?.role === 'admin' ? 'Kết quả kiểm tra' : 'Giao bài kiểm tra', desc: p.value?.role === 'admin' ? 'Điểm kiểm tra các đại đội' : 'Giao bài, xem điểm trực tiếp', show: true },
   { to: '/manage/accounts', icon: Users, title: p.value?.role === 'platoon' ? 'Tài khoản học viên' : 'Đơn vị & tài khoản', desc: p.value?.role === 'admin' ? 'Lập đại đội, cấp tài khoản cán bộ đại đội' : p.value?.role === 'company' ? 'Lập trung đội, cấp tài khoản cán bộ và học viên' : 'Tạo, nhập Excel, đặt lại mật khẩu', show: true },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ClipboardCheck, History, Radar, Trophy, Users } from '@lucide/vue'
+import { ClipboardCheck, History, LayoutDashboard, Radar, Trophy, Users } from '@lucide/vue'
 import { ROLE_LABEL } from '~/types/account'
 
 /** Khung chung các trang quản lý: chặn quyền, tiêu đề, thanh điều hướng theo vai trò. */
@@ -16,6 +16,7 @@ watch(() => [auth.ready.value, auth.loggedIn.value, allowed.value] as const, ([r
 }, { immediate: true })
 
 const links = computed(() => [
+  { to: '/manage/overview', label: 'Tổng quan', icon: LayoutDashboard, show: true },
   { to: '/manage', label: 'Theo dõi', icon: Radar, show: true },
   { to: '/manage/exams', label: 'Kiểm tra', icon: ClipboardCheck, show: true },
   { to: '/manage/accounts', label: role.value === 'platoon' ? 'Tài khoản' : 'Đơn vị & tài khoản', icon: Users, show: true },

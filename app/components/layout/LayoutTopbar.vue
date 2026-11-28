@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AudioLines, BookOpen, Check, ArrowUpDown, ChartLine, ChevronDown, CircleHelp, FileAudio, Gauge, BrainCircuit,
+  AudioLines, BookOpen, Check, ArrowUpDown, LayoutDashboard, ChartLine, ChevronDown, CircleHelp, FileAudio, Gauge, BrainCircuit,
   Keyboard, Palette, PencilLine, Settings2, Sparkles, Timer, ClipboardCheck, History, Radar, Trophy, Users,
 } from '@lucide/vue'
 import type { Component } from 'vue'
@@ -18,6 +18,7 @@ const mustChange = computed(() => !!auth.profile.value?.must_change_password)
 const manageLinks = computed(() => {
   const role = auth.profile.value?.role
   return [
+    { id: 'overview', to: '/manage/overview', label: 'Tổng quan', icon: LayoutDashboard, show: true },
     { id: 'monitor', to: '/manage', label: 'Theo dõi', icon: Radar, show: true },
     { id: 'exams', to: '/manage/exams', label: 'Kiểm tra', icon: ClipboardCheck, show: true },
     { id: 'accounts', to: '/manage/accounts', label: role === 'platoon' ? 'Tài khoản' : 'Đơn vị & tài khoản', icon: Users, show: true },
@@ -177,7 +178,7 @@ function openNavOrder() { moreMenuOpen.value = false; themeMenuOpen.value = fals
   <header class="site-header sticky top-0 z-40 border-b bg-background/92 backdrop-blur-xl" data-guide="site-navigation">
     <div
       ref="headerInner" class="site-header-inner mx-auto flex min-h-[72px] w-full max-w-[1320px] items-center gap-5 px-6 max-xl:gap-4 max-lg:min-h-[62px] max-lg:px-4" :class="{ 'is-squeezed': squeeze >= 2 }">
-      <NuxtLink :to="managerNav ? '/manage' : '/'" class="group flex shrink-0 items-center gap-3 text-foreground no-underline"
+      <NuxtLink :to="managerNav ? MANAGER_HOME : '/'" class="group flex shrink-0 items-center gap-3 text-foreground no-underline"
         :aria-label="managerNav ? 'Về trang quản lý' : 'Về trang giới thiệu Morse'">
         <span class="brand-mark"><img src="/icons/morse-logo.png" alt="" width="36" height="36" /></span>
         <span class="brand-copy flex flex-col leading-none" :class="{ 'sr-only': squeeze >= 3 }">

@@ -31,6 +31,7 @@ const bestCpm = computed(() => {
     <div data-guide="progress-intro"><LayoutPageHead title="Tiến bộ" desc="Lịch sử luyện tập, biểu đồ tiến bộ, ký tự yếu và mục tiêu của bạn. Dữ liệu lưu trên thiết bị, không cần mạng; khi đăng nhập sẽ đồng bộ theo tài khoản." /></div>
     <ProgressAccountStrip />
     <ProgressUnitTarget />
+    <ProgressExamsCard />
     <Card data-guide="progress-exam">
       <CardHeader class="flex-row flex-wrap items-center justify-between gap-3">
         <div><CardTitle>Thống kê thi</CardTitle><CardDescription>{{ examSessions.length }} bài thi đã hoàn thành</CardDescription></div>

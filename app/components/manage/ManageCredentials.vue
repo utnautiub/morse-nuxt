@@ -2,6 +2,7 @@
 import { Copy, Download, KeyRound, Printer, RefreshCw } from '@lucide/vue'
 import { saveFile } from '~/utils/files'
 import { writeTable } from '~/utils/xlsx'
+import { copyToClipboard } from '~/utils/clipboard'
 
 /**
  * Danh sách tài khoản CHƯA đổi mật khẩu kèm mật khẩu tạm (máy chủ lưu mã hóa tới khi học viên tự đổi).
@@ -74,7 +75,12 @@ function printSlips() {
   w.document.close()
 }
 async function copy(r: Cred) {
-  try { await navigator.clipboard.writeText(`Tên đăng nhập: ${r.username}\nMật khẩu: ${r.password}`); push(`Đã chép tài khoản của ${r.full_name}.`, 'ok') } catch { push('Không chép được.', 'warn') }
+  if (await copyToClipboard(`Tên đăng nhập: ${r.username}\nMật khẩu: ${r.password}`)) push(`Đã chép tài khoản của ${r.full_name}.`, 'ok', { duration: 2000 })
+  else push('Không chép được — hãy bôi đen rồi nhấn Ctrl+C.', 'warn')
+}
+/** Bấm đúp vào tên đăng nhập / mật khẩu: chép riêng giá trị đó. */
+async function copyOne(text: string, label: string) {
+  if (await copyToClipboard(text)) push(`Đã sao chép ${label}.`, 'ok', { duration: 2000 })
 }
 </script>
 
@@ -99,8 +105,8 @@ async function copy(r: Cred) {
             <TableSkeleton v-if="loading && !rows.length" :cols="4" :rows="4" />
             <tr v-for="r in pageRows" v-else :key="r.id">
               <td><div class="font-semibold">{{ r.full_name }}</div><div class="text-xs text-muted-foreground">{{ r.unit }}</div></td>
-              <td class="font-mono">{{ r.username }}</td>
-              <td><span v-if="r.password" class="rounded bg-muted px-2 py-1 font-mono font-semibold tracking-wide">{{ r.password }}</span><span v-else class="text-xs text-amber-700 dark:text-amber-400">Không còn lưu</span></td>
+              <td class="cursor-copy select-all font-mono" title="Bấm đúp để sao chép" @dblclick="copyOne(r.username, 'tên đăng nhập')">{{ r.username }}</td>
+              <td><span v-if="r.password" class="cursor-copy select-all rounded bg-muted px-2 py-1 font-mono font-semibold tracking-wide" title="Bấm đúp để sao chép" @dblclick="copyOne(r.password!, 'mật khẩu')">{{ r.password }}</span><span v-else class="text-xs text-amber-700 dark:text-amber-400">Không còn lưu</span></td>
               <td class="text-right">
                 <Button v-if="r.password" size="sm" variant="ghost" title="Chép tài khoản" @click="copy(r)"><Copy /></Button>
                 <Button size="sm" variant="ghost" title="Cấp mật khẩu mới" :disabled="busy" @click="reissue([r.id])"><KeyRound /></Button>

@@ -2,7 +2,7 @@ import { apiAs, db, expect, login, loginAs, test, timed, U, watchErrors } from '
 
 test.describe('Đăng nhập & tài khoản', () => {
   test('mỗi vai trò đăng nhập vào đúng trang', async ({ browser }) => {
-    const cases: [string, RegExp][] = [['admin', /\/manage$/], ['company', /\/manage$/], ['td1', /\/manage$/], ['hv1', /\/account$/], ['tudo', /\/account$/]]
+    const cases: [string, RegExp][] = [['admin', /\/manage\/overview$/], ['company', /\/manage\/overview$/], ['td1', /\/manage\/overview$/], ['hv1', /\/account$/], ['tudo', /\/account$/]]
     for (const [key, where] of cases) {
       const { ctx, page, errors } = await timed(`đăng nhập ${key}`, 8000, () => loginAs(browser, key))
       await expect(page).toHaveURL(where)

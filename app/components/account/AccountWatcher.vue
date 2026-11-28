@@ -35,7 +35,7 @@ watch(() => [auth.loggedIn.value && auth.isManager.value, route.path] as const, 
     warned = true
     push('Muốn tự luyện, hãy đăng nhập bằng tài khoản người dùng riêng.', 'info', { title: 'Tài khoản cán bộ chỉ dùng để quản lý' })
   }
-  void navigateTo(path === '/leaderboard' ? '/manage/leaderboard' : '/manage', { replace: true })
+  void navigateTo(path === '/leaderboard' ? '/manage/leaderboard' : MANAGER_HOME, { replace: true })
 }, { immediate: true })
 
 async function check() {

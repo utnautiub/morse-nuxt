@@ -58,10 +58,8 @@ const canManage = computed(() => m.canAct.value && p.value?.role === 'student')
 
 async function resetPassword() {
   if (!p.value || !(await dialog.confirm({ title: `Đặt lại mật khẩu cho ${p.value.full_name}?`, description: 'Hệ thống tạo mật khẩu mới; học viên phải đổi mật khẩu ở lần đăng nhập tiếp theo.', confirmText: 'Đặt lại' }))) return
-  try {
-    const out = await authFetch<{ username: string; password: string }>('/api/manage/users/update', { id: p.value.id, action: 'reset-password' })
-    await dialog.alert({ title: 'Mật khẩu mới', description: `Tên đăng nhập: ${out.username}\nMật khẩu: ${out.password}\n\nGhi lại và đưa cho học viên. Mật khẩu này chỉ hiện một lần.` })
-  } catch (e) { push((e as Error).message, 'error') }
+  const id = p.value.id
+  await useCredentialNotice().show({ title: 'Đặt lại mật khẩu', who: p.value.full_name }, () => authFetch<{ username: string; password: string }>('/api/manage/users/update', { id, action: 'reset-password' }))
 }
 async function toggleLock() {
   if (!p.value) return

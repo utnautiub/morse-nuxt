@@ -146,6 +146,12 @@ test.describe('Kiểm tra (giao bài → làm → đóng bài/thu bài → chấ
     await td.page.goto(`/manage/student/${U('hv2').id}`)
     await td.page.getByRole('button', { name: 'Xem chi tiết E2E chấm điểm' }).click()
     await expect(td.page.getByRole('dialog', { name: 'E2E chấm điểm' })).toContainText('7.5')
+    // Trang Tiến bộ của học viên cũng có danh sách bài kiểm tra, mở được chi tiết
+    await hv.page.goto('/progress')
+    const card = hv.page.getByTestId('progress-exams')
+    await expect(card.getByText('Bài kiểm tra được giao')).toBeVisible()
+    await card.getByRole('row', { name: 'Xem chi tiết E2E chấm điểm' }).click()
+    await expect(hv.page.getByRole('dialog', { name: 'E2E chấm điểm' }).getByText('Chữ số', { exact: true })).toBeVisible()
     expect(hv.errors).toEqual([]); expect(td.errors).toEqual([])
     await hv.ctx.close(); await td.ctx.close()
   })

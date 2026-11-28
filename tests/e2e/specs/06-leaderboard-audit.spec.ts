@@ -1,4 +1,4 @@
-import { expect, loginAs, test, timed, U } from '../fixtures'
+import { apiAs, expect, loginAs, S, test, timed, U } from '../fixtures'
 
 test.describe('Bảng xếp hạng', () => {
   test('học viên: xếp hạng trung đội theo phút luyện, thấy "Hạng của bạn"', async ({ browser }) => {
@@ -40,6 +40,17 @@ test.describe('Bảng xếp hạng', () => {
 })
 
 test.describe('Nhật ký thao tác', () => {
+  test('đại đội thấy thao tác của cán bộ trung đội thuộc quyền; trung đội khác không thấy', async () => {
+    const td = await apiAs('td1')
+    const r = await td.call<{ exam: { id: string } }>('/api/manage/exams', { title: 'E2E nhật ký', mode: 'basic', speed: 15, unit_id: S().platoonIds[0], user_ids: [U('hv1').id] })
+    const au = await (await apiAs('company')).call<{ target: string; actor: { username: string } | null }[]>('/api/manage/audit', {})
+    expect(au.status).toBe(200)
+    expect(au.data.some(x => x.target === 'E2E nhật ký' && x.actor?.username === 'e2e.td1')).toBe(true)
+    const au2 = await (await apiAs('td2')).call<{ target: string }[]>('/api/manage/audit', {})
+    expect(au2.data.some(x => x.target === 'E2E nhật ký')).toBe(false)
+    await td.call('/api/manage/exams', { action: 'delete', id: r.data.exam.id })
+  })
+
   test('quản trị xem nhật ký, mở chi tiết, tìm kiếm', async ({ browser }) => {
     const ad = await loginAs(browser, 'admin')
     await ad.page.goto('/manage/audit')

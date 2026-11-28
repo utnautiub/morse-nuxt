@@ -52,7 +52,7 @@ export async function apiAs(key: string) {
   const { data, error } = await sb.auth.signInWithPassword({ email: u.email, password: u.password })
   if (error || !data.session) throw new Error(`Đăng nhập API ${key}: ${error?.message}`)
   const token = data.session.access_token
-  const base = `http://localhost:${process.env.E2E_PORT || 3457}`
+  const base = process.env.E2E_BASE_URL?.replace(/\/$/, '') || `http://localhost:${process.env.E2E_PORT || 3457}`
   return {
     sb, token, user: u,
     async call<T = Record<string, unknown>>(path: string, body: unknown = {}): Promise<{ status: number; data: T }> {

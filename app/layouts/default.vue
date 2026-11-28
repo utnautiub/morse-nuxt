@@ -62,5 +62,6 @@ watch(() => route.path, (p) => {
   <AccountWatcher />
   <SystemDialogHost />
   <LayoutNavOrderDialog />
+  <ManageCredentialNotice />
   <Toaster />
 </template>

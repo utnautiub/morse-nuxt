@@ -33,6 +33,8 @@ const validUnit = (v: string) => v === ALL ? platoonOptions.value.some(o => o.va
   : v.startsWith('c:') ? isAdmin.value && m.companies.value.some(c => `c:${c.id}` === v)
   : m.platoons.value.some(u => u.id === v)
 watch(platoonOptions, (opts) => {
+  // Chờ có danh sách đơn vị rồi mới chọn — tránh tạm chọn "Tổng hợp" rồi đổi sang đơn vị trên địa chỉ (tải 2 lần)
+  if (!auth.units.value.length) return
   const q = typeof route.query.unit === 'string' ? route.query.unit : ''
   if (!validUnit(selected.value)) selected.value = validUnit(q) ? q : opts[0]?.value ?? ''
 }, { immediate: true })

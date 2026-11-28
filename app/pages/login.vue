@@ -24,7 +24,7 @@ const redirect = computed(() => {
 function goHome() {
   const p = auth.profile.value
   if (p?.must_change_password) return navigateTo('/account?force=1')
-  return navigateTo(redirect.value || (auth.isManager.value ? '/manage' : '/account'))
+  return navigateTo(redirect.value || (auth.isManager.value ? MANAGER_HOME : '/account'))
 }
 // Đã đăng nhập (kể cả vừa bấm link xác nhận email) → chuyển trang.
 watch(() => auth.loggedIn.value, (v) => { if (v && !busy.value) void goHome() }, { immediate: true })

@@ -14,7 +14,7 @@ test.describe('Phân quyền', () => {
   test('cán bộ mở trang luyện tập → về trang quản lý + lời nhắc', async ({ browser }) => {
     const { ctx, page } = await loginAs(browser, 'td1')
     await page.goto('/train/koch')
-    await expect(page).toHaveURL(/\/manage$/)
+    await expect(page).toHaveURL(/\/manage\/overview$/)
     await expect(page.getByText('Tài khoản cán bộ chỉ dùng để quản lý')).toBeVisible()
     // Menu cán bộ không có mục học tập
     await expect(page.getByRole('navigation', { name: 'Điều hướng chính' }).getByText('Bảng mã')).toHaveCount(0)

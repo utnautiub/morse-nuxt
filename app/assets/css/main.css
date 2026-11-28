@@ -8674,3 +8674,8 @@ body.training-focus-active main.app-main>*:not(footer) {
   .account-chip { width: 35px; min-width: 35px; padding: 0; }
   .account-chip .account-chip-avatar { margin-left: 0; }
 }
+
+/* Đang mở hộp thoại: ẩn các nút nổi (Hướng dẫn, trợ lý) để không che nội dung hộp thoại */
+body:has([data-dialog-open]) .page-guide-launcher,
+body:has([data-dialog-open]) .chat-launcher-button,
+body:has([data-dialog-open]) .floating-assist-tab { visibility: hidden; opacity: 0; pointer-events: none; }

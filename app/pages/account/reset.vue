@@ -35,7 +35,7 @@ async function save() {
   saved.value = true
   await auth.finishRecovery()
   push('Đã đặt mật khẩu mới. Bạn đã được đăng nhập.', 'ok')
-  await navigateTo(auth.isManager.value ? '/manage' : '/account')
+  await navigateTo(auth.isManager.value ? MANAGER_HOME : '/account')
 }
 </script>
 

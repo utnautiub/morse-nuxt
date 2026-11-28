@@ -103,12 +103,12 @@ const canEdit = (p: Profile) => isAdmin.value
   || (isCompany.value && (p.role === 'student' || p.role === 'platoon') && scopeIds.value.has(p.unit_id ?? ''))
   || (role.value === 'platoon' && p.role === 'student')
 
-async function showPassword(username: string, password: string) {
-  await dialog.alert({ title: 'Mật khẩu đã cấp', description: `Tên đăng nhập: ${username}\nMật khẩu: ${password}\n\nGhi lại và đưa cho người dùng. Mật khẩu chỉ hiện một lần; lần đăng nhập đầu sẽ phải đổi.` })
-}
+// Hộp thoại tài khoản + mật khẩu (có trạng thái đang xử lý, nút sao chép, bấm đúp để sao chép)
+const credential = useCredentialNotice()
 async function resetPassword(p: Profile) {
   if (!(await dialog.confirm({ title: `Đặt lại mật khẩu cho ${p.full_name || p.username}?`, confirmText: 'Đặt lại' }))) return
-  try { const out = await authFetch<{ username: string; password: string }>('/api/manage/users/update', { id: p.id, action: 'reset-password' }); await showPassword(out.username, out.password) } catch (e) { push((e as Error).message, 'error') }
+  const out = await credential.show({ title: 'Đặt lại mật khẩu', who: p.full_name || p.username }, () => authFetch<{ username: string; password: string }>('/api/manage/users/update', { id: p.id, action: 'reset-password' }))
+  if (out) void load()
 }
 async function toggleLock(p: Profile) {
   try { await authFetch('/api/manage/users/update', { id: p.id, disabled: !p.disabled }); push(p.disabled ? 'Đã mở khóa.' : 'Đã khóa.', 'ok'); await load() } catch (e) { push((e as Error).message, 'error') }
@@ -153,7 +153,7 @@ async function saveForm() {
       // Tên đăng nhập để trống → máy chủ tự tạo từ họ tên (thêm số nếu trùng).
       const out = await authFetch<{ username: string; password: string }>('/api/manage/users/create', { ...form.value, username: form.value.username.trim() ? normalizeUsername(form.value.username) : '' })
       editOpen.value = false
-      await showPassword(out.username, out.password)
+      void credential.show({ title: 'Đã tạo tài khoản', who: form.value.full_name }, out)
     }
     editOpen.value = false
     await load()

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
 
-const props = defineProps<{ title: string; description?: string }>()
+/** size: 'md' (mặc định, ~576px) · 'lg' (~768px) · 'xl' (~1024px) cho nội dung nhiều cột như xem chi tiết bài làm. */
+const props = defineProps<{ title: string; description?: string; size?: 'md' | 'lg' | 'xl' }>()
+const widthClass = computed(() => ({ md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl' })[props.size ?? 'md'])
 const open = defineModel<boolean>('open', { default: false })
 const panel = ref<HTMLElement | null>(null)
 const {
@@ -45,8 +47,8 @@ onBeforeUnmount(() => { if (import.meta.client) window.removeEventListener('keyd
         role="dialog"
         aria-modal="true"
         :aria-label="props.title"
-        class="relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border bg-card shadow-2xl max-sm:rounded-b-none max-sm:rounded-t-2xl mobile-dialog-sheet-panel"
-        :class="{ 'is-sheet-entered': sheetEntered, 'is-sheet-dragging': sheetDragging, 'is-sheet-dismissing': sheetClosing }"
+        class="relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-xl border bg-card shadow-2xl max-sm:rounded-b-none max-sm:rounded-t-2xl mobile-dialog-sheet-panel"
+        :class="[widthClass, { 'is-sheet-entered': sheetEntered, 'is-sheet-dragging': sheetDragging, 'is-sheet-dismissing': sheetClosing }]"
         :style="sheetPanelStyle"
       >
         <button

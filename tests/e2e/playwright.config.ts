@@ -1,9 +1,11 @@
 // Kiểm thử đầu-cuối (E2E): chạy trên bản build (.output) + Supabase thật, dữ liệu test riêng (tự tạo, tự xóa).
 //   npm run test:e2e          (cần build trước: npx nuxt build)
 //   npm run test:e2e -- --grep "Kiểm tra"
+//   E2E_BASE_URL=https://morse.buituantu.com npm run test:e2e   (chạy trên bản đã deploy, không bật máy chủ cục bộ)
 import { defineConfig } from '@playwright/test'
 
 const PORT = Number(process.env.E2E_PORT || 3457)
+const REMOTE = process.env.E2E_BASE_URL?.replace(/\/$/, '')
 
 export default defineConfig({
   testDir: './specs',
@@ -18,7 +20,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['html', { outputFolder: './.report', open: 'never' }]],
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: REMOTE || `http://localhost:${PORT}`,
     channel: 'chrome',            // dùng Chrome đã cài sẵn, không cần tải trình duyệt
     headless: true,
     locale: 'vi-VN',
@@ -28,7 +30,7 @@ export default defineConfig({
     video: 'off',
     trace: 'retain-on-failure',
   },
-  webServer: {
+  webServer: REMOTE ? undefined : {
     command: 'node --env-file=.env .output/server/index.mjs',
     cwd: '../..',
     env: { PORT: String(PORT) },

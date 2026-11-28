@@ -32,6 +32,34 @@ test.describe('Cán bộ trung đội', () => {
     await td.ctx.close(); await hv.ctx.close()
   })
 
+  test('tổng quan: chỉ số tuần, xu hướng, cần chú ý; đại đội có so sánh trung đội', async ({ browser }) => {
+    const td = await loginAs(browser, 'td1')
+    await td.page.goto('/manage/overview')
+    await expect(td.page.getByRole('heading', { name: 'Tổng quan đơn vị' })).toBeVisible()
+    const tiles = td.page.getByTestId('overview-tiles')
+    await expect(tiles).toContainText('Học viên')
+    const { count: c1 } = await db().from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student').eq('disabled', false).eq('unit_id', S().platoonIds[0])
+    await expect(tiles.locator('> div').first()).toContainText(String(c1))
+    await expect(td.page.getByRole('heading', { name: 'Phút luyện trung bình mỗi người' })).toBeVisible()
+    // Học viên chưa luyện buổi nào → cần chú ý
+    const att = td.page.getByTestId('overview-attention')
+    await expect(att.getByRole('link', { name: /Phạm Học Viên Mới/ })).toContainText('Chưa luyện buổi nào')
+    await att.getByRole('link', { name: /Phạm Học Viên Mới/ }).click()
+    await expect(td.page).toHaveURL(/\/manage\/student\//)
+    expect(td.errors).toEqual([])
+    await td.ctx.close()
+
+    const dd = await loginAs(browser, 'company')
+    await dd.page.goto('/manage/overview')
+    await expect(dd.page.getByText('So sánh các trung đội')).toBeVisible()
+    await expect(dd.page.getByTitle(PLATOONS[1]!)).toBeVisible()                        // hàng so sánh trung đội
+    // Số học viên = mọi học viên (chưa khóa) của 2 trung đội trong đại đội (các kịch bản trước có thể đã thêm người)
+    const { count } = await db().from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student').eq('disabled', false).in('unit_id', S().platoonIds)
+    await expect(dd.page.getByTestId('overview-tiles').locator('> div').first()).toContainText(String(count))
+    expect(dd.errors).toEqual([])
+    await dd.ctx.close()
+  })
+
   test('xuất báo cáo tình hình luyện tập ra Excel', async ({ browser }) => {
     const td = await loginAs(browser, 'td1')
     await td.page.goto('/manage')

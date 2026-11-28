@@ -9,9 +9,9 @@ const PAGES: Record<string, string[]> = {
   guest: ['/', '/login', '/login?tab=register', '/login?tab=forgot', '/leaderboard', '/code', '/learn', '/progress', '/exam'],
   hv1: ['/account', '/progress', '/leaderboard', '/learn', '/train/koch', '/exam'],
   tudo: ['/account', '/progress', '/leaderboard'],
-  td1: ['/manage', '/manage?view=heat', '/manage/exams', '/manage/exams/:exam', '/manage/student/:hv1', '/manage/accounts', '/manage/leaderboard', '/manage/audit', '/account'],
-  company: ['/manage', '/manage?unit=:p1', '/manage/accounts', '/manage/exams', '/manage/leaderboard', '/manage/audit', '/account'],
-  admin: ['/manage', '/manage?unit=:company', '/manage/accounts', '/manage/audit', '/manage/exams', '/account'],
+  td1: ['/manage/overview', '/manage', '/manage?view=heat', '/manage/exams', '/manage/exams/:exam', '/manage/student/:hv1', '/manage/accounts', '/manage/leaderboard', '/manage/audit', '/account'],
+  company: ['/manage/overview', '/manage', '/manage?unit=:p1', '/manage/accounts', '/manage/exams', '/manage/leaderboard', '/manage/audit', '/account'],
+  admin: ['/manage/overview', '/manage', '/manage?unit=:company', '/manage/accounts', '/manage/audit', '/manage/exams', '/account'],
 }
 // Nhiều cỡ màn hình: điện thoại, máy tính bảng dọc, laptop nhỏ (ngưỡng đổi thanh điều hướng), máy tính, màn hình rộng
 const VIEWPORTS = {

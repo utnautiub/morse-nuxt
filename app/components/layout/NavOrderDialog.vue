@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, ClipboardCheck, GripVertical, History, Radar, RotateCcw, Trophy, Users } from '@lucide/vue'
+import { ArrowDown, ArrowUp, ClipboardCheck, GripVertical, History, LayoutDashboard, Radar, RotateCcw, Trophy, Users } from '@lucide/vue'
 import type { Component } from 'vue'
 import { BOTTOM_COUNT, LEARNER_MAIN } from '~/config/navigation'
 import type { NavKind } from '~/composables/useNavOrder'
@@ -14,7 +14,7 @@ const { push } = useToast()
 const kind = computed<NavKind>(() => auth.loggedIn.value && auth.isManager.value ? 'manager' : 'learner')
 
 const MANAGER_META: Record<string, { label: string; icon: Component }> = {
-  monitor: { label: 'Theo dõi', icon: Radar }, exams: { label: 'Kiểm tra', icon: ClipboardCheck },
+  overview: { label: 'Tổng quan', icon: LayoutDashboard }, monitor: { label: 'Theo dõi', icon: Radar }, exams: { label: 'Kiểm tra', icon: ClipboardCheck },
   accounts: { label: 'Tài khoản & đơn vị', icon: Users }, rank: { label: 'Xếp hạng', icon: Trophy }, audit: { label: 'Nhật ký', icon: History },
 }
 const meta = (id: string) => kind.value === 'manager' ? MANAGER_META[id] : LEARNER_MAIN.find(i => i.id === id)

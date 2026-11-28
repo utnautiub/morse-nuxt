@@ -36,8 +36,9 @@ test.describe('Quản lý tài khoản', () => {
     await dlg.getByRole('combobox').last().click()
     await page.getByRole('option', { name: new RegExp(PLATOONS[1]!) }).click()
     await dlg.getByRole('button', { name: 'Tạo tài khoản' }).click()
-    const shown = page.getByRole('alertdialog', { name: 'Mật khẩu đã cấp' })
-    await expect(shown).toContainText(/Tên đăng nhập: hoadt\d*/)
+    const shown = page.getByRole('dialog', { name: 'Đã tạo tài khoản' })
+    await expect(shown.getByTestId('cred-username')).toHaveText(/^hoadt\d*$/)
+    await expect(shown.getByTestId('cred-password')).toHaveText(/\S{8,}/)
     await shown.getByRole('button', { name: 'Đã hiểu' }).click()
     const { data } = await db().from('profiles').select('username, role, unit_id, must_change_password').eq('full_name', 'Đỗ Thị Hoa').eq('unit_id', S().platoonIds[1]).single()
     expect(data?.username).toMatch(/^hoadt\d*$/)
@@ -108,6 +109,33 @@ test.describe('Quản lý tài khoản', () => {
     await expect(page.getByText('Nguyễn Văn An')).toBeVisible()
     await expect(page.getByText('Lê Quốc Cường')).toHaveCount(0)        // hv3 thuộc TĐ2
     await expect(page.getByRole('button', { name: 'Trung đội', exact: true })).toHaveCount(0)  // không có khối quản lý đơn vị
+    await ctx.close()
+  })
+
+  test('đặt lại mật khẩu: hộp thoại hiện ngay (đang tạo…), có nút sao chép, bấm đúp để sao chép', async ({ browser }) => {
+    const { ctx, page, errors } = await loginAs(browser, 'td1')
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.goto('/manage/accounts')
+    await page.locator('tr', { hasText: 'Trần Minh Bảo' }).getByTitle('Đặt lại mật khẩu').click()
+    await page.locator('.system-dialog-panel').getByRole('button', { name: 'Đặt lại' }).click()
+    const dlg = page.getByRole('dialog', { name: 'Đặt lại mật khẩu', exact: true })
+    await expect(dlg).toBeVisible()                                         // mở ngay, không chờ máy chủ
+    await expect(dlg.getByTestId('cred-username')).toHaveText('e2e.hv2', { timeout: 15_000 })
+    const pw = (await dlg.getByTestId('cred-password').innerText()).trim()
+    expect(pw.length).toBeGreaterThanOrEqual(8)
+    await dlg.getByRole('button', { name: 'Sao chép mật khẩu tạm' }).click()
+    await expect(dlg.getByRole('button', { name: 'Sao chép mật khẩu tạm' })).toContainText('Đã chép')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(pw)
+    await dlg.getByTestId('cred-username').dblclick()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('e2e.hv2')
+    await dlg.getByRole('button', { name: 'Sao chép cả hai' }).click()
+    // Windows đổi \n thành \r\n trong bộ nhớ tạm
+    expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n')).toBe(`Tên đăng nhập: e2e.hv2\nMật khẩu: ${pw}`)
+    await dlg.getByRole('button', { name: 'Đã hiểu' }).click()
+    // Khôi phục mật khẩu test để các kịch bản sau đăng nhập được
+    await db().auth.admin.updateUserById(S().users.hv2!.id, { password: S().users.hv2!.password })
+    await db().from('profiles').update({ must_change_password: false }).eq('id', S().users.hv2!.id)
+    expect(errors).toEqual([])
     await ctx.close()
   })
 

@@ -1,7 +1,7 @@
 import { BOTTOM_COUNT, LEARNER_MAIN } from '~/config/navigation'
 
 export type NavKind = 'learner' | 'manager'
-export const MANAGER_IDS = ['monitor', 'exams', 'accounts', 'rank', 'audit']
+export const MANAGER_IDS = ['overview', 'monitor', 'exams', 'accounts', 'rank', 'audit']
 export const DEFAULT_ORDER: Record<NavKind, string[]> = { learner: LEARNER_MAIN.map(i => i.id), manager: MANAGER_IDS }
 
 /** Mở hộp thoại sắp xếp thanh điều hướng (dùng chung toàn ứng dụng). */

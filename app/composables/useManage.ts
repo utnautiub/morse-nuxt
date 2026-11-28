@@ -4,6 +4,9 @@ import type { Session } from '~/types'
 /** Trực tuyến nếu báo trạng thái trong vòng 75 giây (máy học viên gửi mỗi 15 giây; tab nền có thể bị trình duyệt làm chậm). */
 export const ONLINE_MS = 75_000
 
+/** Trang đầu tiên của cán bộ sau khi đăng nhập: Tổng quan đơn vị. */
+export const MANAGER_HOME = '/manage/overview'
+
 /** Các trang được tính là "đang học" (luyện, học, thi, phản xạ…). */
 const LEARNING = ['/learn', '/code', '/train', '/reflex', '/send', '/write', '/audio', '/exam', '/plans', '/practice', '/coach', '/chat']
 export const isLearningPage = (path: string | undefined | null) => !!path && LEARNING.some(p => path === p || path.startsWith(p + '/'))
