@@ -1,7 +1,7 @@
 // Công việc hằng ngày của cán bộ trung đội: chỉ tiêu luyện tập, báo cáo, quản lý bài kiểm tra đã giao, nhật ký.
 import ExcelJS from 'exceljs'
 import { apiAs, db, expect, loginAs, S, test, U } from '../fixtures'
-import { PLATOONS } from '../setup/data'
+import { COMPANY, PLATOONS } from '../setup/data'
 
 test.describe('Cán bộ trung đội', () => {
   test('đặt chỉ tiêu luyện tập → bảng theo dõi chấm đạt/chưa đạt, học viên thấy ngay', async ({ browser }) => {
@@ -58,6 +58,21 @@ test.describe('Cán bộ trung đội', () => {
     await expect(dd.page.getByTestId('overview-tiles').locator('> div').first()).toContainText(String(count))
     expect(dd.errors).toEqual([])
     await dd.ctx.close()
+  })
+
+  test('tổng quan đúng cấp: tiểu đoàn xem các đại đội, bấm vào đại đội xem các trung đội', async ({ browser }) => {
+    const ad = await loginAs(browser, 'admin')
+    await ad.page.goto('/manage/overview')
+    await expect(ad.page.getByText('So sánh các đại đội')).toBeVisible()
+    await expect(ad.page.getByText('Đại đội cần chú ý')).toBeVisible()
+    await expect(ad.page.getByText('Nổi bật tuần này')).toHaveCount(0)            // tiểu đoàn không xem tới từng học viên
+    await expect(ad.page.getByText('Học viên cần chú ý')).toHaveCount(0)
+    await ad.page.getByRole('button', { name: COMPANY, exact: true }).click()      // mở xem một đại đội
+    await expect(ad.page.getByText('So sánh các trung đội')).toBeVisible()
+    await expect(ad.page.getByText('Trung đội cần chú ý')).toBeVisible()
+    await expect(ad.page).toHaveURL(/unit=c%3A|unit=c:/)
+    expect(ad.errors).toEqual([])
+    await ad.ctx.close()
   })
 
   test('xuất báo cáo tình hình luyện tập ra Excel', async ({ browser }) => {

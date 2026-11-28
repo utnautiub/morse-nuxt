@@ -18,15 +18,31 @@ const route = useRoute()
 const router = useRouter()
 const DAY = 864e5
 
-// ---- phạm vi: '' = mọi đơn vị trong quyền; 'c:<id>' = một đại đội (tiểu đoàn); '<id>' = một trung đội
+/*
+ * Mỗi cấp nhìn ĐÚNG cấp ngay dưới mình:
+ *   tiểu đoàn → các ĐẠI ĐỘI · đại đội → các TRUNG ĐỘI · trung đội → các HỌC VIÊN
+ * Phạm vi: '' = đơn vị của mình; 'c:<id>' = một đại đội (tiểu đoàn mở xem); '<id>' = một trung đội (đại đội mở xem).
+ */
 const role = computed(() => auth.profile.value?.role)
 const scope = ref(typeof route.query.unit === 'string' ? route.query.unit : '')
 const scopeOptions = computed(() => {
   if (role.value === 'platoon') return []
-  const all = { value: '', label: role.value === 'admin' ? 'Toàn tiểu đoàn' : 'Cả đại đội' }
-  const companies = role.value === 'admin' ? m.companies.value.map(c => ({ value: `c:${c.id}`, label: c.name })) : []
-  return [all, ...companies, ...m.platoons.value.map(u => ({ value: u.id, label: m.platoonLabel(u.id) }))]
+  if (role.value === 'admin') return [{ value: '', label: 'Toàn tiểu đoàn' }, ...m.companies.value.map(c => ({ value: `c:${c.id}`, label: c.name }))]
+  return [{ value: '', label: 'Cả đại đội' }, ...m.platoons.value.map(u => ({ value: u.id, label: u.name }))]
 })
+type Level = 'battalion' | 'company' | 'platoon'
+const level = computed<Level>(() => role.value === 'platoon' || (scope.value && !scope.value.startsWith('c:')) ? 'platoon'
+  : role.value === 'admin' && !scope.value ? 'battalion' : 'company')
+/** Đại đội đang xem (cấp đại đội). */
+const companyId = computed(() => scope.value.startsWith('c:') ? scope.value.slice(2) : role.value === 'company' ? auth.profile.value?.unit_id ?? '' : '')
+/** Các đơn vị cấp dưới trực tiếp để so sánh: đại đội (tiểu đoàn) hoặc trung đội (đại đội). */
+interface Group { key: string; name: string; platoonIds: string[]; unitId: string }
+const groups = computed<Group[]>(() => level.value === 'battalion'
+  ? m.companies.value.map(c => ({ key: `c:${c.id}`, name: c.name, unitId: c.id, platoonIds: m.platoons.value.filter(u => u.parent_id === c.id).map(u => u.id) }))
+  : level.value === 'company'
+    ? m.platoons.value.filter(u => u.parent_id === companyId.value).map(u => ({ key: u.id, name: u.name, unitId: u.id, platoonIds: [u.id] }))
+    : [])
+const childLabel = computed(() => level.value === 'battalion' ? 'đại đội' : level.value === 'company' ? 'trung đội' : 'học viên')
 watch(scope, (v) => { void router.replace({ query: { ...route.query, unit: v || undefined } }) })
 const unitIds = computed(() => {
   const s = scope.value
@@ -34,23 +50,29 @@ const unitIds = computed(() => {
   if (s) return m.platoons.value.some(u => u.id === s) ? [s] : []
   return m.platoons.value.map(u => u.id)
 })
-const multi = computed(() => unitIds.value.length > 1)
+const multi = computed(() => level.value !== 'platoon')
 
 // ---- dữ liệu: học viên + 28 ngày luyện + trạng thái + bài kiểm tra 30 ngày
 interface ExamRow extends Exam { assignments: { user_id: string; status: string; score: number | null; grade: string | null; submitted_at: string | null }[] }
 const { data, pending, loading, refresh } = useCached(
-  () => unitIds.value.length ? `overview:${unitIds.value.join(',')}` : '',
+  () => auth.units.value.length ? `overview:${scope.value}:${unitIds.value.join(',')}` : '',
   async () => {
     const sb = useSupabase()
-    const students = (await m.members(unitIds.value)).filter(s => !s.disabled)
+    // Cán bộ cấp dưới trực tiếp: tiểu đoàn xem cán bộ đại đội; đại đội xem cán bộ trung đội
+    const cadreUnits = groups.value.map(g => g.unitId)
+    const [studentsAll, cadres] = await Promise.all([
+      m.members(unitIds.value),
+      cadreUnits.length ? m.members(cadreUnits, [level.value === 'battalion' ? 'company' : 'platoon']) : Promise.resolve([] as Profile[]),
+    ])
+    const students = studentsAll.filter(s => !s.disabled)
     const ids = students.map(s => s.id)
     const since = new Date(Date.now() - 30 * DAY).toISOString()
     const [hist, pres, examsRes] = await Promise.all([
       m.sessions(ids, 28),
       m.presence(ids),
-      sb ? sb.from('exams').select('*, assignments:exam_assignments(user_id, status, score, grade, submitted_at)').in('unit_id', unitIds.value).gte('created_at', since).order('created_at', { ascending: false }) : Promise.resolve({ data: [] }),
+      sb && unitIds.value.length ? sb.from('exams').select('*, assignments:exam_assignments(user_id, status, score, grade, submitted_at)').in('unit_id', unitIds.value).gte('created_at', since).order('created_at', { ascending: false }) : Promise.resolve({ data: [] }),
     ])
-    return { students, hist, pres, exams: ((examsRes as { data: unknown }).data || []) as ExamRow[] }
+    return { students, cadres: cadres.filter(c => !c.disabled), hist, pres, exams: ((examsRes as { data: unknown }).data || []) as ExamRow[] }
   },
 )
 const students = computed<Profile[]>(() => data.value?.students ?? [])
@@ -153,18 +175,41 @@ const recentExams = computed(() => exams.value.slice(0, 5).map((e) => {
   return { e, done: done.length, total: e.assignments.length, avg: done.length ? done.reduce((t, a) => t + Number(a.score || 0), 0) / done.length : null }
 }))
 
-// ---- so sánh trung đội (khi xem nhiều trung đội)
-const platoonRows = computed(() => m.platoons.value.filter(u => unitIds.value.includes(u.id)).map((u) => {
-  const ss = students.value.filter(s => s.unit_id === u.id)
+// ---- so sánh các đơn vị cấp dưới + đơn vị cần chú ý (tiểu đoàn: đại đội; đại đội: trung đội)
+function statsOf(ss: Profile[], fromDaysAgo: number) {
+  const a = today0 - (fromDaysAgo - 1) * DAY, b = a + 7 * DAY
   let min = 0, n = 0, ok = 0, practiced = 0
   for (const s of ss) {
-    const list = (hist.value[s.id] || []).filter(x => x.ts >= today0 - 6 * DAY)
+    const list = (hist.value[s.id] || []).filter(x => x.ts >= a && x.ts < b)
     if (list.length) practiced++
     for (const x of list) { min += (x.sec || 0) / 60; n += x.n || 0; ok += x.correct || 0 }
   }
-  return { u, total: ss.length, minPerDay: ss.length ? min / ss.length / 7 : 0, acc: n ? ok / n : null, rate: ss.length ? practiced / ss.length : 0 }
-}).sort((a, b) => b.minPerDay - a.minPerDay))
-const platoonMax = computed(() => Math.max(1, ...platoonRows.value.map(r => r.minPerDay)))
+  return { minPerDay: ss.length ? min / ss.length / 7 : 0, acc: n ? ok / n : null, rate: ss.length ? practiced / ss.length : 0 }
+}
+interface GroupRow { g: Group; total: number; cadres: number; minPerDay: number; prevMin: number; acc: number | null; rate: number; failRate: number | null; reasons: { text: string; level: 'critical' | 'warning' }[] }
+const groupRows = computed<GroupRow[]>(() => groups.value.map((g) => {
+  const ss = students.value.filter(s => g.platoonIds.includes(s.unit_id ?? ''))
+  const cw = statsOf(ss, 7), lw = statsOf(ss, 14)
+  const subs = submitted.value.filter(a => ss.some(s => s.id === a.user_id))
+  const failRate = subs.length ? subs.filter(a => a.grade === 'khong-dat').length / subs.length : null
+  const cadres = (data.value?.cadres ?? []).filter(c => c.unit_id === g.unitId).length
+  const reasons: GroupRow['reasons'] = []
+  if (!cadres) reasons.push({ text: level.value === 'battalion' ? 'Chưa có tài khoản cán bộ đại đội' : 'Chưa có cán bộ trung đội', level: 'critical' })
+  if (level.value === 'battalion' && !g.platoonIds.length) reasons.push({ text: 'Chưa lập trung đội', level: 'warning' })
+  if (g.platoonIds.length && !ss.length) reasons.push({ text: 'Chưa có học viên', level: 'warning' })
+  if (ss.length) {
+    if (cw.rate < 0.5) reasons.push({ text: `Chỉ ${Math.round(cw.rate * 100)}% học viên có luyện trong tuần`, level: cw.rate < 0.25 ? 'critical' : 'warning' })
+    if (lw.minPerDay > 1 && cw.minPerDay < lw.minPerDay * 0.7) reasons.push({ text: `Thời gian luyện giảm ${Math.round((1 - cw.minPerDay / lw.minPerDay) * 100)}% so với tuần trước`, level: 'warning' })
+    if (cw.acc != null && cw.acc < 0.8) reasons.push({ text: `Độ chính xác TB ${Math.round(cw.acc * 100)}%`, level: cw.acc < 0.7 ? 'critical' : 'warning' })
+    if (failRate != null && failRate > 0.3) reasons.push({ text: `${Math.round(failRate * 100)}% bài kiểm tra không đạt`, level: 'critical' })
+    if (level.value === 'company' && !targetOf(g.unitId)) reasons.push({ text: 'Chưa đặt chỉ tiêu luyện tập', level: 'warning' })
+  }
+  return { g, total: ss.length, cadres, minPerDay: cw.minPerDay, prevMin: lw.minPerDay, acc: cw.acc, rate: cw.rate, failRate, reasons }
+}))
+const comparison = computed(() => [...groupRows.value].sort((a, b) => b.minPerDay - a.minPerDay))
+const platoonMax = computed(() => Math.max(1, ...groupRows.value.map(r => r.minPerDay)))
+const unitAttention = computed(() => groupRows.value.filter(r => r.reasons.length)
+  .sort((a, b) => b.reasons.filter(x => x.level === 'critical').length - a.reasons.filter(x => x.level === 'critical').length || b.reasons.length - a.reasons.length))
 const pct = (x: number | null) => x == null ? '—' : `${Math.round(x * 100)}%`
 </script>
 
@@ -175,7 +220,10 @@ const pct = (x: number | null) => x == null ? '—' : `${Math.round(x * 100)}%`
       <Button variant="outline" size="sm" :disabled="loading" @click="refresh"><RefreshCw :class="loading ? 'animate-spin' : ''" />Làm mới</Button>
     </template>
 
-    <p v-if="!m.platoons.value.length && auth.units.value.length" class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Chưa có trung đội nào trong phạm vi quản lý.</p>
+    <div v-if="multi && auth.units.value.length && !groups.length" class="flex flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center">
+      <p class="m-0 text-sm text-muted-foreground">{{ level === 'battalion' ? 'Tiểu đoàn chưa có đại đội nào.' : 'Đại đội chưa lập trung đội nào.' }}</p>
+      <NuxtLink to="/manage/accounts" class="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline">{{ level === 'battalion' ? 'Lập đại đội' : 'Lập trung đội' }}<ArrowRight class="size-4" /></NuxtLink>
+    </div>
     <template v-else>
       <!-- Chỉ số chính -->
       <div class="grid grid-cols-2 gap-3 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:[grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]" data-testid="overview-tiles">
@@ -214,11 +262,27 @@ const pct = (x: number | null) => x == null ? '—' : `${Math.round(x * 100)}%`
           <!-- Cần chú ý -->
           <Card data-testid="overview-attention">
             <CardHeader class="flex-row items-start justify-between gap-3 pb-2">
-              <div><CardTitle class="flex items-center gap-2 text-base"><AlertTriangle class="size-4 text-amber-600" />Cần chú ý</CardTitle><CardDescription>Lâu chưa luyện, chính xác thấp, kiểm tra không đạt, hụt chỉ tiêu.</CardDescription></div>
-              <Badge v-if="!pending" :variant="attention.length ? 'outline' : 'success'">{{ attention.length ? `${attention.length} người` : 'Ổn cả' }}</Badge>
+              <div>
+                <CardTitle class="flex items-center gap-2 text-base"><AlertTriangle class="size-4 text-amber-600" />{{ level === 'platoon' ? 'Học viên cần chú ý' : `${childLabel[0]!.toUpperCase()}${childLabel.slice(1)} cần chú ý` }}</CardTitle>
+                <CardDescription>{{ level === 'platoon' ? 'Lâu chưa luyện, chính xác thấp, kiểm tra không đạt, hụt chỉ tiêu.' : `Chưa có cán bộ${level === 'battalion' ? ', chưa lập trung đội' : ', chưa đặt chỉ tiêu'}, ít người luyện, luyện giảm, chính xác thấp, kiểm tra không đạt nhiều.` }}</CardDescription>
+              </div>
+              <Badge v-if="!pending" :variant="(level === 'platoon' ? attention.length : unitAttention.length) ? 'outline' : 'success'">{{ (level === 'platoon' ? attention.length : unitAttention.length) ? `${level === 'platoon' ? attention.length : unitAttention.length} ${childLabel}` : 'Ổn cả' }}</Badge>
             </CardHeader>
             <CardContent class="flex flex-col gap-1.5">
               <div v-if="pending" class="flex flex-col gap-2"><div v-for="i in 3" :key="i" class="h-12 animate-pulse rounded-lg bg-muted" /></div>
+              <!-- Tiểu đoàn / đại đội: đơn vị cấp dưới cần chú ý; bấm để mở xem đơn vị đó -->
+              <template v-else-if="level !== 'platoon'">
+                <button v-for="r in unitAttention" :key="r.g.key" type="button" class="group flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border p-2.5 text-left transition-colors hover:border-primary/40 hover:bg-muted/40" @click="scope = r.g.key">
+                  <span class="min-w-[10rem] flex-1"><b class="block text-sm">{{ r.g.name }}</b><span class="text-xs text-muted-foreground">{{ r.total }} học viên<template v-if="level === 'battalion'"> · {{ r.g.platoonIds.length }} trung đội</template></span></span>
+                  <span class="flex flex-wrap gap-1">
+                    <span v-for="x in r.reasons" :key="x.text" class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium"
+                      :class="x.level === 'critical' ? 'bg-red-500/10 text-red-700 dark:text-red-300' : 'bg-amber-400/15 text-amber-800 dark:text-amber-300'">
+                      <AlertTriangle v-if="x.level === 'critical'" class="size-3" />{{ x.text }}</span>
+                  </span>
+                  <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                </button>
+                <p v-if="!unitAttention.length" class="m-0 rounded-lg bg-emerald-500/5 p-4 text-center text-sm text-emerald-700 dark:text-emerald-300">Các {{ childLabel }} đều ổn.</p>
+              </template>
               <template v-else>
                 <NuxtLink v-for="f in (showAllAttention ? attention : attention.slice(0, 6))" :key="f.p.id" :to="`/manage/student/${f.p.id}`"
                   class="group flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border p-2.5 text-foreground no-underline transition-colors hover:border-primary/40 hover:bg-muted/40">
@@ -265,8 +329,8 @@ const pct = (x: number | null) => x == null ? '—' : `${Math.round(x * 100)}%`
           </Card>
         </div>
         <div class="flex flex-col gap-4">
-          <!-- Nổi bật -->
-          <Card>
+          <!-- Nổi bật (học viên) — tiểu đoàn không xem tới từng học viên -->
+          <Card v-if="level !== 'battalion'">
             <CardHeader class="pb-2"><CardTitle class="flex items-center gap-2 text-base"><Award class="size-4 text-primary" />Nổi bật tuần này</CardTitle></CardHeader>
             <CardContent class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
               <div>
@@ -302,12 +366,12 @@ const pct = (x: number | null) => x == null ? '—' : `${Math.round(x * 100)}%`
           </Card>
           <!-- So sánh trung đội -->
           <Card v-if="multi">
-            <CardHeader class="pb-2"><CardTitle class="text-base">So sánh các trung đội</CardTitle><CardDescription>Phút luyện TB mỗi người mỗi ngày, 7 ngày</CardDescription></CardHeader>
+            <CardHeader class="pb-2"><CardTitle class="text-base">So sánh các {{ childLabel }}</CardTitle><CardDescription>Phút luyện TB mỗi người mỗi ngày, 7 ngày · bấm tên để xem chi tiết</CardDescription></CardHeader>
             <CardContent class="flex flex-col gap-3">
               <div v-if="pending" class="h-24 animate-pulse rounded bg-muted" />
               <template v-else>
-                <div v-for="r in platoonRows" :key="r.u.id" class="grid grid-cols-[minmax(0,8rem)_minmax(3rem,1fr)_auto] items-center gap-3 text-sm">
-                  <span class="truncate font-medium" :title="m.platoonLabel(r.u.id)">{{ r.u.name }}</span>
+                <div v-for="r in comparison" :key="r.g.key" class="grid grid-cols-[minmax(0,11rem)_minmax(3rem,1fr)_auto] items-center gap-3 text-sm">
+                  <button type="button" class="truncate text-left font-medium text-foreground hover:text-primary hover:underline" :title="`Xem ${r.g.name}`" @click="scope = r.g.key">{{ r.g.name }}</button>
                   <div class="h-5"><div class="h-full max-w-full rounded-r-[4px] bg-primary/70" :style="{ width: `${(r.minPerDay / platoonMax) * 100}%` }" /></div>
                   <span class="whitespace-nowrap text-right text-xs"><b class="font-mono text-sm">{{ r.minPerDay.toFixed(1) }}</b> ph · {{ pct(r.acc) }} · {{ Math.round(r.rate * 100) }}% luyện</span>
                 </div>

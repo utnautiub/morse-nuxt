@@ -226,16 +226,30 @@ async function downloadResult() {
 const platoonsOf = (c: Unit) => auth.units.value.filter(u => u.kind === 'platoon' && u.parent_id === c.id)
 /** Số tài khoản theo đơn vị (để hiện trên thẻ đơn vị). */
 const memberCount = (ids: string[]) => people.value.filter(p => ids.includes(p.unit_id ?? '')).length
-async function unitAction(body: Record<string, unknown>, ok: string) {
-  try { await authFetch('/api/manage/units', body); await auth.reloadProfile(); push(ok, 'ok') } catch (e) { push((e as Error).message, 'error') }
+async function unitAction(body: Record<string, unknown>, ok: string): Promise<Unit | null> {
+  try { const out = await authFetch<Unit>('/api/manage/units', body); await auth.reloadProfile(); if (ok) push(ok, 'ok'); return out ?? null } catch (e) { push((e as Error).message, 'error'); return null }
 }
 async function addCompany() {
-  const name = await dialog.prompt({ title: 'Thêm đại đội', inputLabel: 'Tên đại đội', placeholder: 'VD: Đại đội 1', confirmText: 'Thêm' })
-  if (name?.trim()) await unitAction({ action: 'create', kind: 'company', name }, 'Đã thêm đại đội.')
+  const name = (await dialog.prompt({ title: 'Thêm đại đội', inputLabel: 'Tên đại đội', placeholder: 'VD: Đại đội 1', confirmText: 'Thêm' }))?.trim()
+  if (!name) return
+  const made = await unitAction({ action: 'create', kind: 'company', name }, `Đã thêm ${name}.`)
+  // Lập luôn trung đội cho đại đội vừa tạo — khỏi phải tìm nút
+  if (made && await dialog.confirm({ title: `Thêm trung đội cho ${made.name} ngay?`, description: 'Có thể nhập nhiều trung đội một lần, cách nhau bằng dấu phẩy.', confirmText: 'Thêm trung đội', cancelText: 'Để sau' }))
+    await addPlatoon(made)
 }
+/** Thêm một hoặc nhiều trung đội (tên cách nhau bằng dấu phẩy / chấm phẩy). */
 async function addPlatoon(c: Unit) {
-  const name = await dialog.prompt({ title: `Thêm trung đội vào ${c.name}`, inputLabel: 'Tên trung đội', placeholder: 'VD: Trung đội 1', confirmText: 'Thêm' })
-  if (name?.trim()) await unitAction({ action: 'create', kind: 'platoon', name, parent_id: c.id }, 'Đã thêm trung đội.')
+  const raw = await dialog.prompt({ title: `Thêm trung đội vào ${c.name}`, inputLabel: 'Tên trung đội — nhiều trung đội: cách nhau bằng dấu phẩy', placeholder: 'VD: Trung đội 1, Trung đội 2, Trung đội 3', confirmText: 'Thêm' })
+  const names = [...new Set((raw || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean))]
+  if (!names.length) return
+  let ok = 0
+  const failed: string[] = []
+  for (const name of names) {
+    try { await authFetch('/api/manage/units', { action: 'create', kind: 'platoon', name, parent_id: c.id }); ok++ } catch (e) { failed.push(`${name}: ${(e as Error).message}`) }
+  }
+  await auth.reloadProfile()
+  if (ok) push(names.length === 1 ? `Đã thêm ${names[0]} vào ${c.name}.` : `Đã thêm ${ok} trung đội vào ${c.name}.`, 'ok')
+  if (failed.length) push(failed.join('\n'), 'error', { title: `${failed.length} trung đội chưa thêm được` })
 }
 async function renameUnit(u: Unit) {
   const name = await dialog.prompt({ title: 'Đổi tên đơn vị', inputLabel: 'Tên mới', defaultValue: u.name, confirmText: 'Lưu' })
@@ -258,7 +272,7 @@ async function deleteUnit(u: Unit) {
     <!-- Tiểu đoàn: các đại đội -->
     <Card v-if="isAdmin">
       <CardHeader class="flex-row flex-wrap items-center justify-between gap-3">
-        <div><CardTitle class="flex items-center gap-2"><Building2 class="size-5" />Các đại đội</CardTitle><CardDescription>Tiểu đoàn lập đại đội và cấp tài khoản cán bộ đại đội. Trung đội và học viên do đại đội tự quản lý.</CardDescription></div>
+        <div><CardTitle class="flex items-center gap-2"><Building2 class="size-5" />Các đại đội</CardTitle><CardDescription>Tiểu đoàn lập đại đội, trung đội và cấp tài khoản cán bộ. Đại đội cũng tự lập được trung đội của mình.</CardDescription></div>
         <Button size="sm" variant="outline" @click="addCompany"><Plus />Đại đội</Button>
       </CardHeader>
       <CardContent class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -273,10 +287,15 @@ async function deleteUnit(u: Unit) {
               <Button size="icon-sm" variant="ghost" title="Xóa" aria-label="Xóa" @click="deleteUnit(c)"><Trash2 /></Button>
             </span>
           </div>
-          <div class="flex flex-wrap gap-1">
-            <span v-for="p in platoonsOf(c)" :key="p.id" class="rounded-md bg-muted px-2 py-0.5 text-xs">{{ p.name }}</span>
-            <span v-if="!platoonsOf(c).length" class="text-xs text-muted-foreground">Đại đội chưa lập trung đội.</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span v-for="p in platoonsOf(c)" :key="p.id" class="group/pl inline-flex items-center gap-0.5 rounded-md bg-muted py-0.5 pl-2 pr-0.5 text-xs">
+              {{ p.name }}
+              <button type="button" class="grid size-5 place-items-center rounded text-muted-foreground opacity-50 transition-opacity hover:bg-card hover:text-foreground group-hover/pl:opacity-100" :aria-label="`Đổi tên ${p.name}`" title="Đổi tên" @click="renameUnit(p)"><Pencil class="size-3" /></button>
+              <button type="button" class="grid size-5 place-items-center rounded text-muted-foreground opacity-50 transition-opacity hover:bg-card hover:text-destructive group-hover/pl:opacity-100" :aria-label="`Xóa ${p.name}`" title="Xóa" @click="deleteUnit(p)"><Trash2 class="size-3" /></button>
+            </span>
+            <span v-if="!platoonsOf(c).length" class="text-xs text-muted-foreground">Chưa có trung đội.</span>
           </div>
+          <Button size="sm" variant="outline" class="mt-auto self-start" :aria-label="`Thêm trung đội vào ${c.name}`" @click="addPlatoon(c)"><Plus />Trung đội</Button>
         </div>
         <p v-if="!companies.length" class="text-sm text-muted-foreground">Chưa có đại đội. Bắt đầu bằng nút "Đại đội".</p>
       </CardContent>

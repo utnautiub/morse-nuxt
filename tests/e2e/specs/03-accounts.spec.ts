@@ -22,6 +22,35 @@ test.describe('Quản lý tài khoản', () => {
     await ctx.close()
   })
 
+  test('tiểu đoàn tạo đại đội rồi lập luôn nhiều trung đội trong một lần', async ({ browser }) => {
+    const { ctx, page, errors } = await loginAs(browser, 'admin')
+    await page.goto('/manage/accounts')
+    const sys = page.locator('.system-dialog-panel')
+    await page.getByRole('button', { name: 'Đại đội', exact: true }).click()
+    await sys.getByRole('textbox').fill('ĐĐ E2E tạm')
+    await sys.getByRole('button', { name: 'Thêm' }).click()
+    // Được hỏi lập trung đội ngay
+    await sys.getByRole('button', { name: 'Thêm trung đội' }).click()
+    await sys.getByRole('textbox').fill('TĐ E2E A, TĐ E2E B')
+    await sys.getByRole('button', { name: 'Thêm' }).click()
+    await expect(page.getByText('Đã thêm 2 trung đội vào ĐĐ E2E tạm.')).toBeVisible()
+    const card = page.locator('div.group', { hasText: 'ĐĐ E2E tạm' }).first()
+    await expect(card).toContainText('2 trung đội')
+    await expect(card).toContainText('TĐ E2E A')
+    await expect(card).toContainText('TĐ E2E B')
+    // Thêm tiếp bằng nút trên thẻ
+    await card.getByRole('button', { name: 'Thêm trung đội vào ĐĐ E2E tạm' }).click()
+    await sys.getByRole('textbox').fill('TĐ E2E C')
+    await sys.getByRole('button', { name: 'Thêm' }).click()
+    await expect(card).toContainText('3 trung đội')
+    // Dọn
+    const { data: c } = await db().from('units').select('id').eq('name', 'ĐĐ E2E tạm').single()
+    await db().from('units').delete().eq('parent_id', c!.id)
+    await db().from('units').delete().eq('id', c!.id)
+    expect(errors).toEqual([])
+    await ctx.close()
+  })
+
   test('đại đội thêm một tài khoản: chỉ cần họ tên → tự tạo tên đăng nhập + mật khẩu', async ({ browser }) => {
     const { ctx, page, errors } = await loginAs(browser, 'company')
     await timed('mở trang Tài khoản', 4000, async () => {
