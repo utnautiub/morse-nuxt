@@ -117,6 +117,17 @@ Lệnh tạo *Đại đội 1 (demo)* với 2 trung đội, 3 cán bộ và 12 h
 
 Kịch bản demo gợi ý: máy A đăng nhập `demo.td1` mở **Quản lý**; máy B đăng nhập `demo.hv1` vào *Luyện Koch*. Máy A thấy hv1 chuyển sang 🟢 "Đang luyện". Máy A bấm **Giao kiểm tra**, máy B hiện ngay hộp thoại; hv1 làm bài, nộp; điểm hiện trên máy A.
 
+### Dữ liệu luyện tập mẫu cho học viên đang có
+
+Khi đã có danh sách học viên thật nhưng họ chưa kịp luyện (trước buổi trình diễn):
+
+```bash
+node scripts/supabase-admin.mjs seed-week 14   # 14 ngày luyện mẫu + 1 bài kiểm tra đã chấm / trung đội
+node scripts/supabase-admin.mjs unseed-week    # xóa sạch dữ liệu mẫu, giữ nguyên dữ liệu thật
+```
+
+Mỗi học viên một kiểu (đều / thất thường / lười / chưa luyện), tiến bộ dần, có ký tự hay sai, giờ luyện sáng–trưa–tối. Bản ghi mẫu có mã `demo:` (học viên luyện thật thì lịch sử thật nằm riêng); bài kiểm tra mẫu ghi trong `scripts/.demo-seed.json`. Chạy lại `seed-week` sẽ thay dữ liệu mẫu cũ. **Khi trình bày, nói rõ đây là dữ liệu mẫu**, và chạy `unseed-week` trước khi đưa vào dùng thật.
+
 ## 8. Kiểm thử
 
 ```bash
