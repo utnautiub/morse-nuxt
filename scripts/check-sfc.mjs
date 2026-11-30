@@ -15,7 +15,7 @@ const rel = (p) => path.relative(ROOT, p)
 // ---------- tên tự động import (composables, utils, stores) và component ----------
 const AUTO = new Set(`ref computed reactive readonly shallowRef shallowReactive toRef toRefs toRaw unref isRef watch watchEffect watchPostEffect nextTick onMounted onBeforeMount onUnmounted onBeforeUnmount onUpdated onScopeDispose onActivated onDeactivated provide inject useSlots useAttrs useTemplateRef getCurrentInstance defineComponent h resolveComponent triggerRef customRef effectScope markRaw defineAsyncComponent useId
 defineProps defineEmits defineModel defineExpose withDefaults defineOptions defineSlots
-useRoute useRouter navigateTo definePageMeta useHead useSeoMeta useRuntimeConfig useNuxtApp $fetch useState useAsyncData useFetch defineNuxtPlugin defineNuxtRouteMiddleware useCookie createError showError useAppConfig onBeforeRouteLeave onBeforeRouteUpdate
+useRoute useRouter navigateTo definePageMeta useHead useSeoMeta useRuntimeConfig useNuxtApp $fetch useState useAsyncData useFetch defineNuxtPlugin defineNuxtRouteMiddleware useCookie createError showError clearError useError useAppConfig onBeforeRouteLeave onBeforeRouteUpdate
 defineStore storeToRefs acceptHMRUpdate`.split(/\s+/))
 for (const dir of ['composables', 'utils', 'stores']) {
   const d = path.join(APP, dir); if (!fs.existsSync(d)) continue

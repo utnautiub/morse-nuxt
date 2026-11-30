@@ -15,6 +15,8 @@ const OWNER = 'morse:owner'
 // Chế độ khôi phục mật khẩu: liên kết trong thư tạo phiên đăng nhập ngay, nhưng người dùng
 // chỉ được coi là đã đăng nhập sau khi đặt xong mật khẩu mới.
 const RECOVERY = 'morse:recovery'
+/** Bản sao hồ sơ + đơn vị trên máy (dùng khi mất mạng); xóa khi đăng xuất. */
+const PROFILE_CACHE = 'morse:profile'
 const recovering = ref(false)
 const recoveryName = ref('')
 let started = false
@@ -59,16 +61,39 @@ async function loadProfile(): Promise<void> {
   const sb = useSupabase()
   const uid = session.value?.user.id
   if (!sb || !uid) { profile.value = null; return }
+  // Mất mạng / mạng chập chờn: dùng bản hồ sơ đã lưu trên máy để vẫn "đang đăng nhập" (không bị coi như đăng xuất).
+  // Thư viện Supabase tự thử lại nhiều lần khi lỗi mạng ⇒ không chờ: đang ngoại tuyến thì dùng ngay bản lưu,
+  // còn có mạng thì chờ tối đa 6 giây.
+  const cacheKey = `${PROFILE_CACHE}:${uid}`
+  const useCache = (): boolean => {
+    try {
+      const c = JSON.parse(localStorage.getItem(cacheKey) || 'null') as { profile: Profile; units: Unit[] } | null
+      if (c?.profile) { profile.value = c.profile; units.value = c.units ?? []; return true }
+    } catch { /* bản lưu hỏng: bỏ qua */ }
+    return false
+  }
+  if (!navigator.onLine && useCache()) return
+  type Res<T> = { data: T | null; error: unknown }
+  const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), 6000))
   // Hồ sơ và danh sách đơn vị tải SONG SONG (bảng đơn vị nhỏ, ai đăng nhập cũng được đọc) — bớt một lượt chờ mạng.
-  const [{ data }, { data: u }] = await Promise.all([
-    sb.from('profiles').select('*').eq('id', uid).maybeSingle<Profile>(),
-    sb.from('units').select('*').order('name'),
+  const res = await Promise.race([
+    Promise.all([
+      sb.from('profiles').select('*').eq('id', uid).maybeSingle<Profile>() as unknown as Promise<Res<Profile>>,
+      sb.from('units').select('*').order('name') as unknown as Promise<Res<Unit[]>>,
+    ]),
+    timeout,
   ])
+  if (!res || res[0].error || res[1].error) {
+    if (useCache()) return
+    if (!res) return                                   // quá lâu, chưa có bản lưu: giữ nguyên trạng thái hiện tại
+  }
+  const [{ data }, { data: u }] = res!
   profile.value = data
   const all = (u || []) as Unit[]
   if (data && isManager(data.role)) units.value = all
   else if (data?.unit_id) units.value = all.filter(x => x.id === data.unit_id)
   else units.value = []
+  try { if (data) localStorage.setItem(cacheKey, JSON.stringify({ profile: data, units: units.value })) } catch { /* bộ nhớ đầy */ }
 }
 
 /** Đồng bộ dữ liệu luyện tập theo tài khoản qua hàm SQL sync_records. */
@@ -215,6 +240,7 @@ export function useAuth() {
     units.value = []
     await clearAllLocal()
     localStorage.removeItem(OWNER)
+    for (const k of Object.keys(localStorage)) if (k.startsWith(PROFILE_CACHE + ':')) localStorage.removeItem(k)
     resetSyncCursor()
     clearCached()
     return true

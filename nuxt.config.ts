@@ -13,6 +13,8 @@ export default defineNuxtConfig({
   modules: ['@vercel/analytics'],
   compatibilityDate: '2025-07-15',
   ssr: false,
+  // Lỗi thiếu mã trang do app/plugins/chunk-error.client.ts tự xử lý (mất mạng: không tải lại vào trang lỗi của trình duyệt)
+  experimental: { emitRouteChunkError: 'manual' },
   runtimeConfig: {
     // Chỉ phía máy chủ. Tuyệt đối không chuyển các khóa này vào runtimeConfig.public.
     geminiApiKey: '',
@@ -109,9 +111,10 @@ export default defineNuxtConfig({
       // Vercel trả HTML shell từ serverless function, nên Workbox không tự thấy
       // một index.html tĩnh. Cache trang gốc trong lúc cài SW để app khởi động offline.
       additionalManifestEntries: [{ url: '/', revision: pwaShellRevision }],
-      // Ứng dụng cần mạng (tài khoản, bài kiểm tra) ⇒ KHÔNG tải trước cả ứng dụng (~4,7 MB, 230+ tệp) ở lần mở đầu:
-      // chỉ tải trước phần vỏ; mã, ảnh, âm thanh lưu dần khi thực sự dùng (lần sau mở tức thì).
-      globPatterns: ['**/*.{css,webmanifest}', 'icons/*.png'],
+      // Tải trước TOÀN BỘ MÃ ỨNG DỤNG (~3 MB, chạy ngầm sau khi trang đã hiện) để mất mạng vẫn mở được mọi trang
+      // (thiếu mã trang ⇒ lỗi "Failed to fetch dynamically imported module"). Ảnh lớn, âm thanh: lưu dần khi dùng.
+      globPatterns: ['**/*.{js,css,html,svg,ico,webmanifest}', 'icons/*.png'],
+      globIgnores: ['images/**'],
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       cleanupOutdatedCaches: true,
       runtimeCaching: [
