@@ -117,6 +117,9 @@ export default defineNuxtConfig({
       globIgnores: ['images/**'],
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       cleanupOutdatedCaches: true,
+      // Lần mở đầu tiên: SW nhận quản lý ngay trang đang mở → mất mạng giữa chừng vẫn mở được các trang khác
+      // (chế độ "prompt": bản mới chỉ kích hoạt khi người dùng bấm cập nhật, nên không giành trang giữa lúc luyện)
+      clientsClaim: true,
       runtimeCaching: [
         { // API không được lưu cache.
           urlPattern: /\/api\//,

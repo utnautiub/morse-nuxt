@@ -11,8 +11,14 @@ for (const c of CASES) {
     const { ctx, page } = await loginAs(browser, c.role)
     await page.goto(c.start); await page.waitForLoadState('networkidle')
     // chờ service worker tải xong mã ứng dụng về máy
-    await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.active, undefined, { timeout: 30_000 })
-    await page.waitForTimeout(4000)
+    // (waitForFunction KHÔNG chờ hàm async — Promise luôn "đúng" — nên tự lặp trong trang)
+    expect(await page.evaluate(async () => {
+      for (let i = 0; i < 120; i++) {
+        if ((await navigator.serviceWorker.getRegistration())?.active?.state === 'activated' && navigator.serviceWorker.controller) return true
+        await new Promise(r => setTimeout(r, 500))
+      }
+      return false
+    }), 'service worker đã kích hoạt và quản lý trang').toBe(true)
     await ctx.setOffline(true)
     await expect(page.getByText('Mất kết nối mạng.').first()).toBeVisible()
     const bad: string[] = []
